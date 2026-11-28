@@ -49,7 +49,7 @@ module Admin
             field(:artist, label: 'アーティスト', readonly: true),
             field(:producer, label: 'プロデューサー', readonly: true),
             field(:delivery_deadline_on, label: '配信期限', type: :date, readonly: true),
-            field(:url, label: 'URL', type: :url),
+            field(:url, label: 'URL', type: :url, readonly: true),
             field(:joysound_url, label: 'JOYSOUND URL', type: :url)
           ],
           operations: [

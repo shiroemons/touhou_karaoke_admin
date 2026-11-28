@@ -90,12 +90,12 @@ module Admin
       end
     end
 
-    test 'strong parameters are backed by editable form fields' do
+    # 両方向で一致させる。入力欄があるのに受け取らないと、保存したと出て値が黙って捨てられる
+    test 'strong parameters match the editable form fields' do
       ResourceRegistry.all.each_value do |resource|
-        permitted_field_names = resource.form_fields.map { |field| field.name.to_sym }
-        flattened_parameters = flatten_parameter_keys(resource.strong_parameters)
+        editable_field_names = resource.form_fields.map { |field| field.name.to_sym }
 
-        assert(flattened_parameters.all? { |name| permitted_field_names.include?(name) }, "#{resource.key} has strong parameters not present in editable fields")
+        assert_equal editable_field_names.sort, flatten_parameter_keys(resource.strong_parameters).sort, resource.key
       end
     end
 
