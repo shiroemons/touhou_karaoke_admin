@@ -51,7 +51,8 @@ module Admin
 
       assert_select "tr[data-admin-record='#{joysound_song.id}']" do
         assert_select 'a.row-link[href=?]', admin_joysound_song_path(joysound_song), text: '登録済みの候補'
-        assert_select 'a[data-admin-registered][href=?] .sr-only', admin_song_path(song), text: /登録済み/
+        assert_select 'a[data-admin-registered][href=?]', admin_song_path(song), text: /\A登録済み/
+        assert_select 'a[data-admin-registered] .sr-only', text: '（配信曲を見る）'
         assert_select '[data-admin-unregistered]', 0
         assert_select '[data-admin-services] .badge', count: 2
         assert_select '[data-admin-services]', text: /家庭用/
@@ -175,6 +176,7 @@ module Admin
       assert_select 'a[href=?][target="_blank"]', 'https://example.com/joysound/detail'
       assert_select '[data-admin-detail-services]', text: /家庭用: あり.*スマホ: なし/m
       assert_select '[data-admin-detail-registration="registered"] a[href=?]', admin_song_path(song)
+      assert_select '[data-admin-detail-registration="registered"]', text: /登録済み/
     end
 
     test 'the detail page marks an unregistered candidate with the note about the Touhou check' do

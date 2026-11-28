@@ -75,7 +75,8 @@ module Admin
         assert_select 'a.row-link[href=?]', admin_joysound_music_post_path(registered), text: '登録済みのポスト'
         assert_select '[data-admin-artist]', text: '登録アーティスト'
         assert_select 'time[datetime="2026-12-25"]', text: '2026-12-25'
-        assert_select 'a[data-admin-registered][href=?] .sr-only', admin_song_path(song), text: /登録済み/
+        assert_select 'a[data-admin-registered][href=?]', admin_song_path(song), text: /\A登録済み/
+        assert_select 'a[data-admin-registered] .sr-only', text: '（配信曲を見る）'
       end
     end
 
@@ -209,6 +210,7 @@ module Admin
       assert_select 'a[href=?][target="_blank"]', 'https://example.com/music-post/detail'
       assert_select '[data-admin-detail-joysound-url] a[href=?][target="_blank"]', 'https://example.com/joysound/detail'
       assert_select '[data-admin-detail-registration="registered"] a[href=?]', admin_song_path(song)
+      assert_select '[data-admin-detail-registration="registered"]', text: /登録済み/
       assert_select 'a[href=?]', edit_admin_joysound_music_post_path(post)
     end
 

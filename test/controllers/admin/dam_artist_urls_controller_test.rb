@@ -61,7 +61,8 @@ module Admin
 
       assert_select "tr[data-admin-record='#{registered.id}']" do
         assert_select 'a.row-link[href=?]', admin_dam_artist_url_path(registered)
-        assert_select 'a[data-admin-registered][href=?] .sr-only', admin_display_artist_path(artist), text: /登録済み/
+        assert_select 'a[data-admin-registered][href=?]', admin_display_artist_path(artist), text: /\A登録済み/
+        assert_select 'a[data-admin-registered] .sr-only', text: '（アーティストを見る）'
         assert_select 'time[datetime]'
       end
       assert_select "tr[data-admin-record='#{unregistered.id}'] [data-admin-unregistered]", text: '未登録'
@@ -143,6 +144,8 @@ module Admin
       assert_select 'script[src*="/admin_next"]'
       assert_select 'h1 a[href=?][target="_blank"]', 'https://example.com/dam/detail'
       assert_select '[data-admin-detail-registration="registered"] a[href=?]', admin_display_artist_path(artist), text: /登録先のアーティスト/
+      # ✓ だけでなく文字の「登録済み」を出し、名前のリンクとは分ける（✓ だけが 1 行になっていた）
+      assert_select '[data-admin-detail-registration="registered"] p > span', text: '登録済み'
       assert_select 'a[href=?]', edit_admin_dam_artist_url_path(dam_artist_url)
     end
 

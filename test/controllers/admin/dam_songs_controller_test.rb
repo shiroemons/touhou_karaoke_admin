@@ -59,7 +59,8 @@ module Admin
       assert_select "tr[data-admin-record='#{dam_song.id}']" do
         assert_select 'a.row-link[href=?]', admin_dam_song_path(dam_song), text: '登録済みの候補'
         assert_select '[data-admin-artist-name]', text: '行のアーティスト'
-        assert_select 'a[data-admin-registered][href=?] .sr-only', admin_song_path(song), text: /登録済み/
+        assert_select 'a[data-admin-registered][href=?]', admin_song_path(song), text: /\A登録済み/
+        assert_select 'a[data-admin-registered] .sr-only', text: '（配信曲を見る）'
         assert_select '[data-admin-unregistered]', 0
         assert_select 'time[datetime]'
       end
@@ -135,6 +136,7 @@ module Admin
       assert_select '[data-admin-detail-artist] a[href=?]', admin_display_artist_path(artist), text: '詳細のアーティスト'
       assert_select 'a[href=?][target="_blank"]', 'https://example.com/dam/detail'
       assert_select '[data-admin-detail-registration="registered"] a[href=?]', admin_song_path(song)
+      assert_select '[data-admin-detail-registration="registered"]', text: /登録済み/
     end
 
     test 'the detail page marks an unregistered candidate' do

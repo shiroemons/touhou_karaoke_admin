@@ -20,6 +20,18 @@ module Admin
       safe_join([tag.span(visible, aria: { hidden: true }), tag.span(spoken, class: 'sr-only')])
     end
 
+    # 登録済みの印「✓ 登録済み」。✓ だけでは意味が伝わらないので文字を添える（未登録は小さなバッジ）。
+    # 包む要素には REGISTERED_MARK_CLASS を付ける（svg は block なので、inline-flex でまとめないと ✓ だけが 1 行になる）。
+    # 一覧のセルではリンク自身を包む要素にする（中の span を inline-flex にすると、リンクの下線が文字に届かない）。
+    # 一覧のセルはリンクだけなので、行き先（配信曲・アーティスト）を読み上げに添える
+    REGISTERED_MARK_CLASS = 'inline-flex items-center gap-1 whitespace-nowrap'
+
+    def admin_registered_mark(destination = nil)
+      parts = [admin_icon('check'), '登録済み']
+      parts << tag.span("（#{destination}を見る）", class: 'sr-only') if destination
+      safe_join(parts)
+    end
+
     def admin_list_column_class(column)
       [PRIORITY_CLASSES.fetch(column.priority), WIDTH_CLASSES[column.width], ('text-end' if column.align == :end)].compact.join(' ')
     end
