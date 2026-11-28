@@ -219,7 +219,10 @@ module Admin
 
       get admin_songs_path, headers: RESULTS_FRAME
 
-      assert_select "tr[data-admin-record='#{song.id}'] a[data-admin-original-missing][href=?]", admin_karaoke_song_bulk_edit_path(q: '紐付け待ち')
+      # 原曲紐付けは PC 専用なので、リンクは md 以上だけ。スマホは押せないバッジにして、行のリンクで詳細へ行かせる
+      assert_select "tr[data-admin-record='#{song.id}'] a[data-admin-original-missing].hidden.md\\:inline-flex[href=?]", admin_karaoke_song_bulk_edit_path(q: '紐付け待ち')
+      assert_select "tr[data-admin-record='#{song.id}'] span[data-admin-original-missing-mobile].md\\:hidden", text: /未紐付け/
+      assert_select "tr[data-admin-record='#{song.id}'] a.row-link[href=?]", admin_song_path(song)
     end
 
     test 'a linked song shows its first original song and how many more' do

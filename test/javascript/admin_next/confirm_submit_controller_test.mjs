@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises"
 import { test } from "node:test"
 
 // node は拡張子なしの import を解決できないので、ほかのテストと同じく、ソースの import を書き換えて読み込む。
-// Stimulus の Controller と、3 つの setup は代役にする（ここで確かめるのは確認の流れだけ）
+// Stimulus の Controller は代役にする（ここで確かめるのは確認の流れだけ）
 const originalDocument = globalThis.document
 const dialog = {
   parts: { title: { textContent: "" }, detail: { textContent: "" }, ok: { textContent: "" } },
@@ -20,14 +20,11 @@ const dialog = {
 globalThis.document = { getElementById: (id) => (id === "admin-confirm" ? dialog : null) }
 
 const confirmUrl = new URL("../../../app/javascript/admin_next/lib/confirm.js", import.meta.url).href
-const source = await readFile(new URL("../../../app/javascript/admin_next/controllers/bulk_edit_controller.js", import.meta.url), "utf8")
+const source = await readFile(new URL("../../../app/javascript/admin_next/controllers/confirm_submit_controller.js", import.meta.url), "utf8")
 const moduleSource = source
   .replace(/^import \{ Controller \} from "@hotwired\/stimulus"\n/, "class Controller {}\n")
   .replace('from "../lib/confirm"', `from "${confirmUrl}"`)
-  .replace(/^import \{ setupAdminBulkEditTables \}.*\n/m, "const setupAdminBulkEditTables = () => {}\n")
-  .replace(/^import \{ setupAdminCopyText \}.*\n/m, "const setupAdminCopyText = () => {}\n")
-  .replace(/^import \{ setupAdminOriginalSongPickers \}.*\n/m, "const setupAdminOriginalSongPickers = () => {}\n")
-const { default: BulkEditController } = await import(`data:text/javascript;base64,${Buffer.from(moduleSource).toString("base64")}`)
+const { default: ConfirmSubmitController } = await import(`data:text/javascript;base64,${Buffer.from(moduleSource).toString("base64")}`)
 
 test.after(() => {
   globalThis.document = originalDocument
@@ -35,7 +32,7 @@ test.after(() => {
 
 // Stimulus の仕組みは使わず、submit だけを取り出して動かす
 const build = () => {
-  const controller = Object.create(BulkEditController.prototype)
+  const controller = Object.create(ConfirmSubmitController.prototype)
   const submitted = []
   const form = { dataset: {}, requestSubmit: (submitter) => submitted.push(submitter) }
   controller.element = form

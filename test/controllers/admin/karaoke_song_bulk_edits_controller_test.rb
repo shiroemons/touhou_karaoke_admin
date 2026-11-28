@@ -31,7 +31,7 @@ module Admin
       assert_select '#admin-karaoke-song-bulk-update-note', text: '反映はDBを更新するため、先に紐付けチェックで内容を確認してください。'
       assert_select 'button[aria-label="原曲紐付けチェックを実行"][name="mode"][value="preview"]'
       assert_confirmation_prompt 'button.btn-warning', '配信曲の紐付けとURLをDBに反映します。チェック結果を確認済みですか？'
-      assert_select 'form[data-turbo="false"][data-controller="bulk-edit"] button.btn-primary[name="mode"][value="preview"]'
+      assert_select 'form[data-turbo="false"][data-controller~="bulk-edit"] button.btn-primary[name="mode"][value="preview"]'
       assert_select 'button[aria-label="原曲紐付けとURLをDBに反映"][aria-describedby="admin-karaoke-song-bulk-update-note"][name="mode"][value="update"][disabled]'
       assert_select "input[name=?]", "songs[#{missing_song.id}][original_songs]"
       assert_select "input[name=?][placeholder=?]", "songs[#{missing_song.id}][youtube_url]", 'https://www.youtube.com/watch?v=...'
@@ -137,7 +137,7 @@ module Admin
       post admin_karaoke_song_bulk_edit_path, params: { mode: 'preview', songs: { song.id => { original_songs: original_song.title } } }
 
       assert_response :success
-      assert_select 'form[method="post"][data-turbo="false"][data-action~="submit->bulk-edit#submit"]'
+      assert_select 'form[method="post"][data-turbo="false"][data-action~="submit->confirm-submit#submit"]'
       assert_confirmation_prompt 'button.btn-warning[name="mode"][value="update"]', '配信曲の紐付けとURLをDBに反映します。チェック結果を確認済みですか？'
       assert_select 'button.btn-warning[name="mode"][value="update"][disabled]', false
     end
@@ -175,14 +175,34 @@ module Admin
       assert_includes payload.first.fetch('label'), original_song.title
     end
 
-    test 'shows empty state when no songs match filters' do
-      get admin_karaoke_song_bulk_edit_path, params: { q: '一致しない紐付け検索語' }
+    test 'an empty search offers to drop only the words and keeps the status' do
+      create_song(title: '検索語と合わない曲')
+
+      get admin_karaoke_song_bulk_edit_path, params: { status: 'all', q: '一致しない紐付け検索語' }
 
       assert_response :success
       assert_select 'tbody tr', 0
       assert_select 'div[tabindex="0"][role="region"]'
-      assert_select '[data-admin-empty][role="status"] p', text: '条件に一致する楽曲がありません'
-      assert_select '[data-admin-empty] a[href=?]', admin_karaoke_song_bulk_edit_path, text: /条件をクリア/
+      assert_select '[data-admin-empty][role="status"] p', text: '「一致しない紐付け検索語」に一致する楽曲がありません'
+      assert_select '[data-admin-empty] a[data-admin-clear="query"][href=?]', admin_karaoke_song_bulk_edit_path(status: 'all'), text: /検索語を外す/
+    end
+
+    # 紐付けを全部片付けたあと（反映すると同じ画面に戻る）は、失敗のように見せず、片付いたことを伝えてホームへ出す
+    test 'when nothing is left to link it says so and leads home' do
+      create_song(title: '紐付け済みの曲').original_songs << create_original_song(title: '片付いた原曲')
+
+      get admin_karaoke_song_bulk_edit_path
+
+      assert_response :success
+      assert_select 'tbody tr', 0
+      assert_select '[data-admin-empty] [data-admin-original-linking-done]', text: '原曲の紐付け待ちはありません'
+      assert_select '[data-admin-empty] a[href=?]', admin_root_path, text: /ホームへ/
+      assert_select '[data-admin-empty] [data-admin-clear]', 0
+
+      get admin_karaoke_song_bulk_edit_path, params: { status: 'linked', q: '紐付け済み' }
+
+      assert_select 'tbody tr', 1
+      assert_select '[data-admin-empty]', 0
     end
 
     test 'labels pagination navigation' do

@@ -18,9 +18,9 @@
       </div>
     <% end %>
 
-    <%# ダウンロードは Turbo を通さずにブラウザで受け取る %>
+    <%# ダウンロードは Turbo を通さずにブラウザで受け取る。Turbo を切ると data-turbo-confirm が読まれないので、確認は confirm-submit が出す %>
     <%= form_with url: admin_operation_path(@resource, @record, @operation.key), method: :post, multipart: file_input, class: "mt-4 grid gap-4",
-                  data: { turbo: (false if download) }.compact do %>
+                  data: (download ? { turbo: false, controller: "confirm-submit", action: "submit->confirm-submit#submit" } : {}) do %>
       <%= hidden_field_tag :operation_progress_id, SecureRandom.uuid, id: nil if @operation.async %>
       <% if @operation.selection == :list %>
         <%= admin_hidden_fields(@list_params, form: nil) %>

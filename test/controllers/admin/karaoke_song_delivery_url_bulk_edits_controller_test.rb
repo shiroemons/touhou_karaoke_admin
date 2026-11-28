@@ -67,7 +67,7 @@ module Admin
       assert_select 'nav[aria-label="現在地"] li a[href=?]', admin_songs_path, text: '配信曲'
       assert_select 'nav[aria-label="現在地"] li[aria-current="page"]', text: '配信URL編集'
       assert_select '[data-admin-list-count="1"]'
-      assert_select 'form[data-turbo="false"][data-controller="bulk-edit"][data-action~="submit->bulk-edit#submit"] button.btn-primary[name="mode"][value="preview"]'
+      assert_select 'form[data-turbo="false"][data-controller~="bulk-edit"][data-action~="submit->confirm-submit#submit"] button.btn-primary[name="mode"][value="preview"]'
     end
 
     test 'the apply button asks for confirmation through turbo-confirm' do
@@ -138,14 +138,25 @@ module Admin
       assert_select 'input[name="missing_url_columns[]"][checked]', count: 2
     end
 
-    test 'shows empty state when no songs match filters' do
-      get admin_karaoke_song_delivery_url_bulk_edit_path, params: { q: '一致しないURL編集検索語' }
+    test 'an empty result lets the words and the filters be dropped separately' do
+      create_song(title: 'URL 編集の 0 件', youtube_url: 'https://www.youtube.com/watch?v=empty')
+
+      get admin_karaoke_song_delivery_url_bulk_edit_path, params: { q: '一致しないURL編集検索語', sort: 'title' }
 
       assert_response :success
       assert_select 'tbody tr', 0
       assert_select 'div[tabindex="0"][role="region"]'
-      assert_select '[data-admin-empty][role="status"] p', text: '条件に一致する楽曲がありません'
-      assert_select '[data-admin-empty] a[href=?]', admin_karaoke_song_delivery_url_bulk_edit_path, text: /条件をクリア/
+      assert_select '[data-admin-empty][role="status"] p', text: '「一致しないURL編集検索語」に一致する楽曲がありません'
+      assert_select '[data-admin-empty] a[data-admin-clear="query"][href=?]', admin_karaoke_song_delivery_url_bulk_edit_path(sort: 'title', direction: 'desc'), text: /検索語を外す/
+      assert_select '[data-admin-empty] a[data-admin-clear="filters"]', 0
+
+      # 絞り込みだけで 0 件（YouTube が設定済みの曲しかない）なら、検索語を残して絞り込みだけを外せる
+      get admin_karaoke_song_delivery_url_bulk_edit_path, params: { q: 'URL 編集', missing_url_columns: ['youtube_url'] }
+
+      assert_select 'tbody tr', 0
+      assert_select '[data-admin-empty] a[data-admin-clear="filters"][href=?]',
+                    admin_karaoke_song_delivery_url_bulk_edit_path(q: 'URL 編集', sort: 'created_at', direction: 'desc'), text: /絞り込みを外す/
+      assert_select '[data-admin-empty] a[data-admin-clear="query"]'
     end
 
     test 'labels pagination navigation with fixed 50 rows per page' do
@@ -167,6 +178,21 @@ module Admin
       assert_select 'tbody tr', 1
       assert_select 'nav[aria-label="配信URL編集のページ移動"] a[rel="prev"]', text: /前へ/
       assert_select 'nav[aria-label="配信URL編集のページ移動"] a[rel="next"]', count: 0
+    end
+
+    # 反映で行が減ると、戻り先のページ番号が総ページ数を超える。大きすぎる番号は OFFSET があふれる。どちらも最後のページに丸める
+    # （1 テストで何度も開くと、別々のリクエストの同じ問い合わせが N+1 と判定されるので、番号ごとに分ける）
+    { 'just past the end' => 3, 'too large for OFFSET' => 10**20 }.each do |label, page|
+      test "a page #{label} falls back to the last page" do
+        artist = create_display_artist(name: 'Delivery Last Page Artist')
+        51.times { |index| create_song(display_artist: artist, title: "Delivery Last Page Song #{index}") }
+
+        get admin_karaoke_song_delivery_url_bulk_edit_path, params: { q: 'Delivery Last Page', page: }
+
+        assert_response :success
+        assert_select 'nav[aria-label="配信URL編集のページ移動"] span[aria-current="page"]', text: %r{2 / 2}
+        assert_select 'tbody tr', 1
+      end
     end
 
     test 'filters songs by karaoke type' do

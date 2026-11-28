@@ -1,6 +1,8 @@
 <% title = admin_page_title("原曲紐付け") %>
 <% missing_list_path = admin_songs_path(filters: { original_link: "missing" }) %>
-<div class="page-stack" data-admin-original-linking>
+<%# 画面に検索窓があるので、ヘッダーの検索窓は出さない（「/」で画面から出ていく窓に入り、Enter で表の入力が消えないように） %>
+<% content_for :list_search, true %>
+<div class="page-stack" data-admin-original-linking data-controller="search-input" data-action="keydown@document->search-input#shortcut">
   <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
     <div class="flex flex-wrap items-baseline gap-x-4 gap-y-1">
       <h1 class="text-xl font-bold"><%= title %></h1>
@@ -21,7 +23,7 @@
         <%= form.hidden_field :status, value: @status, id: nil %>
         <label class="input w-full">
           <%= admin_icon("search") %>
-          <%= form.search_field :q, value: @query, id: "admin-search-q", placeholder: "曲名・アーティスト・曲番号など", autocomplete: "off",
+          <%= form.search_field :q, value: @query, id: "admin-search-q", placeholder: "曲名・アーティスト・曲番号など", autocomplete: "off", data: { search_input_target: "input" },
                                     aria: { label: "原曲紐付けを検索（曲名・アーティスト・曲番号・読み・原曲名）" } %>
         </label>
         <button type="submit" class="btn">検索</button>
@@ -36,9 +38,9 @@
       </div>
     </div>
 
-    <%# 紐付けチェックは POST に 200 で画面を描き直す。Turbo のフォーム送信はそれを描けないので、Turbo を切る（確認は bulk-edit コントローラーが出す） %>
+    <%# 紐付けチェックは POST に 200 で画面を描き直す。Turbo のフォーム送信はそれを描けないので、Turbo を切る（確認は confirm-submit コントローラーが出す） %>
     <%= form_with url: admin_karaoke_song_bulk_edit_path(status: @status, q: @query.presence, page: @page), method: :post, class: "grid min-w-0 gap-4",
-                  data: { turbo: false, controller: "bulk-edit", action: "submit->bulk-edit#submit" } do %>
+                  data: { turbo: false, controller: "bulk-edit confirm-submit", action: "submit->confirm-submit#submit" } do %>
       <% update_disabled = @preview_result.blank? || @preview_result.errors.present? %>
       <% if @preview_result.present? %>
         <section class="panel panel-section grid gap-3" aria-labelledby="admin-karaoke-song-bulk-preview-heading" data-admin-original-preview>
@@ -214,13 +216,23 @@
           </tbody>
         </table>
         <% if @songs.empty? %>
+          <%# 0 件の出口は一覧と同じ考え方: 検索語があれば語だけを外す（表示対象は残す）。紐付け待ちが 0 件なら片付いたことを伝えてホームへ %>
           <div class="alert alert-soft m-4" role="status" data-admin-empty>
-            <%= admin_icon("search") %>
-            <div>
-              <p class="font-semibold">条件に一致する楽曲がありません</p>
-              <span class="text-sm text-muted">キーワードや表示対象を見直すか、条件をクリアしてください。</span>
-            </div>
-            <%= link_to safe_join([admin_icon("x"), "条件をクリア"]), admin_karaoke_song_bulk_edit_path, class: "btn btn-sm btn-ghost" %>
+            <% if @query.present? %>
+              <%= admin_icon("search") %>
+              <p class="font-semibold">「<%= @query %>」に一致する楽曲がありません</p>
+              <%= link_to safe_join([admin_icon("x"), "検索語を外す"]), admin_karaoke_song_bulk_edit_path(status: @status), class: "btn btn-sm btn-ghost", data: { admin_clear: "query" } %>
+            <% elsif @status == "missing" %>
+              <%= admin_icon("circle-check", class: "text-success") %>
+              <p class="font-semibold" data-admin-original-linking-done>原曲の紐付け待ちはありません</p>
+              <%= link_to safe_join(["ホームへ", admin_icon("arrow-right")]), admin_root_path, class: "btn btn-sm btn-ghost" %>
+            <% else %>
+              <%= admin_icon("search") %>
+              <p class="font-semibold">表示する楽曲がありません</p>
+              <% if @status != "all" %>
+                <%= link_to "すべてを表示", admin_karaoke_song_bulk_edit_path(status: "all"), class: "btn btn-sm btn-ghost", data: { admin_status: "all" } %>
+              <% end %>
+            <% end %>
           </div>
         <% end %>
       </div>

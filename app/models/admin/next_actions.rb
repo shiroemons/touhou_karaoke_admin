@@ -4,9 +4,9 @@ module Admin
   # ホームの「次はこれ」。優先順を固定したルール表で、上から最初に当てはまる 1 つだけを返す（賢くしない）。
   # 配信曲に未登録の取得データは条件に使わない。取得に失敗した候補は正常な更新でも残り、ここが詰まるため
   class NextActions
-    # quiet は主ボタンにせず控えめに出すもの。pc_only は行き先が PC 専用の画面（スマホではボタンを出さない）
-    Action = Data.define(:key, :message, :button, :path, :quiet, :pc_only) do
-      def initialize(button: nil, path: nil, quiet: false, pc_only: false, **)
+    # quiet は主ボタンにせず控えめに出すもの。mobile_path は、行き先が PC 専用の画面のときのスマホでの行き先
+    Action = Data.define(:key, :message, :button, :path, :quiet, :mobile_path) do
+      def initialize(button: nil, path: nil, quiet: false, mobile_path: nil, **)
         super
       end
     end
@@ -66,12 +66,14 @@ module Admin
       count = counter.count(:original_missing)
       return unless count.positive?
 
+      metric = Metrics.fetch(:original_missing)
       Action.new(
         key: :original_missing,
         message: "原曲の紐付け待ちが #{count.to_fs(:delimited)} 曲あります",
         button: '原曲紐付けへ',
         path: helpers.admin_karaoke_song_bulk_edit_path,
-        pc_only: true
+        # 原曲紐付けは PC 専用。スマホでは原曲未紐付けの配信曲一覧から 1 曲ずつ紐付ける
+        mobile_path: helpers.admin_resources_path(metric.resource, metric.path_options)
       )
     end
 

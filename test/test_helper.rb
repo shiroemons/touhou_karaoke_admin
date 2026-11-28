@@ -124,10 +124,18 @@ module ActionDispatch
     # 確認ダイアログは、その画面が読み込む JS が解釈する属性でなければ黙って効かない
     # （Turbo を入れていない画面の data-turbo-confirm は無視され、確認なしで実行された）。
     # 画面は Turbo（admin_next.js）を読み、確認は data-turbo-confirm で出す。rails-ujs の data-confirm は解釈されない
+    # Turbo を切ったフォーム（data-turbo="false"）では Turbo が data-turbo-confirm を読まないので、confirm-submit が付いていることも確かめる
+    # （書き出しの操作ページで、属性はあるのに確認なしで削除が走った）
     def assert_confirmation_prompt(selector, message)
       assert_select 'script[src*="/admin_next"]'
-      assert_select "#{selector}[data-turbo-confirm=?]", message
+      elements = assert_select "#{selector}[data-turbo-confirm=?]", message
       assert_select "#{selector}[data-confirm]", count: 0
+      elements.each do |element|
+        form = element.name == 'form' ? element : element.ancestors('form').first
+        next unless form && form['data-turbo'] == 'false'
+
+        assert_includes form['data-action'].to_s.split, 'submit->confirm-submit#submit', 'Turbo を切ったフォームの確認は confirm-submit が出す'
+      end
     end
   end
 end

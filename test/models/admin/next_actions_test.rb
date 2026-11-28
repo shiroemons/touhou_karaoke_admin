@@ -79,7 +79,7 @@ module Admin
       original = next_action(counts: { original_missing: 1234 })
       cleanup = next_action(counts: { orphan_artists: 2, empty_circles: 1 })
 
-      assert original.pc_only
+      assert_equal PathHelpers.new.admin_songs_path(filters: { original_link: 'missing' }), original.mobile_path
       assert_not original.quiet
       assert_equal '原曲の紐付け待ちが 1,234 曲あります', original.message
       assert cleanup.quiet

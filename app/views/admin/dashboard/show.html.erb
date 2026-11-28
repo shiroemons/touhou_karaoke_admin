@@ -10,13 +10,18 @@
       <%= @next_action.message %>
     </p>
     <% if @next_action.path %>
+      <% mobile_path = @next_action.mobile_path %>
       <%= link_to @next_action.path,
-                  class: ["btn", (@next_action.quiet ? "btn-ghost btn-sm" : "btn-primary"), ("hidden md:inline-flex" if @next_action.pc_only)],
-                  data: { admin_next_action_link: true, admin_pc_only: (true if @next_action.pc_only) } do %>
+                  class: ["btn", (@next_action.quiet ? "btn-ghost btn-sm" : "btn-primary"), ("hidden md:inline-flex" if mobile_path)],
+                  data: { admin_next_action_link: true, admin_pc_only: (true if mobile_path) } do %>
         <%= @next_action.button %><%= admin_icon("arrow-right") %>
       <% end %>
-      <% if @next_action.pc_only %>
-        <p class="text-sm text-muted md:hidden">この作業は PC で開いてください。</p>
+      <%# 行き先が PC 専用なら、スマホでは同じ件数の一覧へ（詳細の「原曲名で書き換える」で 1 曲ずつ紐付けられる） %>
+      <% if mobile_path %>
+        <p class="text-sm text-muted md:hidden">原曲紐付けの画面は PC 用です。スマホでは配信曲の詳細の「原曲名で書き換える」から紐付けられます。</p>
+        <%= link_to mobile_path, class: "btn btn-primary w-fit md:hidden", data: { admin_next_action_mobile_link: true } do %>
+          原曲未紐付けの配信曲を見る<%= admin_icon("arrow-right") %>
+        <% end %>
       <% end %>
     <% end %>
   </section>

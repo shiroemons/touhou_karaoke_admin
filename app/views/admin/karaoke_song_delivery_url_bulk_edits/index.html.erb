@@ -3,8 +3,10 @@
   <li><%= link_to "配信曲", admin_songs_path %></li>
   <li aria-current="page"><%= title %></li>
 <% end %>
+<%# 画面に検索窓があるので、ヘッダーの検索窓は出さない（「/」で画面から出ていく窓に入り、Enter で表の入力が消えないように） %>
+<% content_for :list_search, true %>
 <% list_params = { q: @query.presence, missing_url_columns: @missing_url_columns.presence, karaoke_type: @karaoke_type, sort: @sort, direction: @direction } %>
-<div class="page-stack" data-admin-delivery-url-editing>
+<div class="page-stack" data-admin-delivery-url-editing data-controller="search-input" data-action="keydown@document->search-input#shortcut">
   <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
     <div class="flex flex-wrap items-baseline gap-x-4 gap-y-1">
       <h1 class="text-xl font-bold"><%= title %></h1>
@@ -28,7 +30,7 @@
       <div class="flex flex-wrap items-center gap-2">
         <label class="input min-w-64 flex-1">
           <%= admin_icon("search") %>
-          <%= form.search_field :q, value: @query, id: "admin-search-q", placeholder: "曲名・アーティスト・曲番号など", autocomplete: "off",
+          <%= form.search_field :q, value: @query, id: "admin-search-q", placeholder: "曲名・アーティスト・曲番号など", autocomplete: "off", data: { search_input_target: "input" },
                                     aria: { label: "配信URL編集をキーワード検索（曲名・アーティスト・曲番号・読み・原曲名）" } %>
         </label>
         <button type="submit" class="btn btn-primary">絞り込む</button>
@@ -62,9 +64,9 @@
       </div>
     <% end %>
 
-    <%# チェックは POST に 200 で画面を描き直す。Turbo のフォーム送信はそれを描けないので、Turbo を切る（確認は bulk-edit コントローラーが出す） %>
+    <%# チェックは POST に 200 で画面を描き直す。Turbo のフォーム送信はそれを描けないので、Turbo を切る（確認は confirm-submit コントローラーが出す） %>
     <%= form_with url: admin_karaoke_song_delivery_url_bulk_edit_path(list_params.merge(page: @page)), method: :post, class: "grid min-w-0 gap-4",
-                  data: { turbo: false, controller: "bulk-edit", action: "submit->bulk-edit#submit" } do %>
+                  data: { turbo: false, controller: "bulk-edit confirm-submit", action: "submit->confirm-submit#submit" } do %>
       <% update_disabled = @preview_result.blank? || @preview_result.errors.present? %>
       <% if @preview_result.present? %>
         <section class="panel panel-section grid gap-3" aria-labelledby="admin-delivery-url-bulk-preview-heading" data-admin-delivery-url-preview>
@@ -194,13 +196,21 @@
           </tbody>
         </table>
         <% if @songs.empty? %>
+          <%# 0 件の出口は一覧と同じ: 検索語と絞り込みを別々に外せる（片方を外しても、もう片方と並び替えは残す） %>
+          <% filtered = @karaoke_type.present? || @missing_url_columns.present? %>
           <div class="alert alert-soft m-4" role="status" data-admin-empty>
             <%= admin_icon("search") %>
-            <div>
-              <p class="font-semibold">条件に一致する楽曲がありません</p>
-              <span class="text-sm text-muted">キーワードやURL条件を見直すか、条件をクリアしてください。</span>
+            <p class="font-semibold"><%= @query.present? ? "「#{@query}」に一致する楽曲がありません" : "条件に一致する楽曲がありません" %></p>
+            <div class="flex flex-wrap gap-2">
+              <% if filtered %>
+                <%= link_to safe_join([admin_icon("x"), "絞り込みを外す"]), admin_karaoke_song_delivery_url_bulk_edit_path(list_params.except(:karaoke_type, :missing_url_columns).compact),
+                            class: "btn btn-sm btn-ghost", data: { admin_clear: "filters" } %>
+              <% end %>
+              <% if @query.present? %>
+                <%= link_to safe_join([admin_icon("x"), "検索語を外す"]), admin_karaoke_song_delivery_url_bulk_edit_path(list_params.except(:q).compact),
+                            class: "btn btn-sm btn-ghost", data: { admin_clear: "query" } %>
+              <% end %>
             </div>
-            <%= link_to safe_join([admin_icon("x"), "条件をクリア"]), admin_karaoke_song_delivery_url_bulk_edit_path, class: "btn btn-sm btn-ghost" %>
           </div>
         <% end %>
       </div>

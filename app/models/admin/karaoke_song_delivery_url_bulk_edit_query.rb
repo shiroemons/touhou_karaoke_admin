@@ -46,9 +46,11 @@ module Admin
       SORT_DIRECTION_OPTIONS.include?(scalar_param(:direction).to_s) ? scalar_param(:direction).to_s : 'desc'
     end
 
+    # 総ページ数で丸める（反映で行が減ると最後のページが消えて空のページに戻るのと、大きすぎる番号で OFFSET があふれるのを防ぐ）
     def page
       requested_page = scalar_param(:page).to_i
-      requested_page.positive? ? requested_page : 1
+      requested_page = 1 unless requested_page.positive?
+      [requested_page, total_pages].min
     end
 
     # 件数の切り替えはなくし、配信曲の一覧と同じ 50 件に固定する

@@ -1,10 +1,12 @@
-<%# 原曲。未紐付けは赤いチップで、原曲紐付け画面へ曲名で探しに行く（紐付ける場所は 1 か所）。md 未満はチップか ✓ だけ %>
+<%# 原曲。未紐付けは赤いチップで、PC では原曲紐付け画面へ曲名で探しに行く。原曲紐付けは PC 専用なので、
+    スマホでは押せないバッジにして、行を押すと詳細（「原曲名で書き換える」がある）へ行く。md 未満はチップか ✓ だけ %>
 <% count = record.original_songs_count.to_i %>
 <% if count.zero? %>
-  <%= link_to admin_karaoke_song_bulk_edit_path(q: record.title), class: "row-action status-badge tone-failed whitespace-nowrap",
+  <%= link_to admin_karaoke_song_bulk_edit_path(q: record.title), class: "row-action status-badge tone-failed hidden whitespace-nowrap md:inline-flex",
                                                                     data: { admin_original_missing: true }, aria: { label: "原曲未紐付け（原曲紐付けで開く）" } do %>
     <%= admin_icon("circle-alert") %>未紐付け
   <% end %>
+  <span class="status-badge tone-failed whitespace-nowrap md:hidden" data-admin-original-missing-mobile><%= admin_icon("circle-alert") %>未紐付け</span>
 <% else %>
   <span class="hidden min-w-0 items-center gap-1 md:flex" data-admin-original-linked>
     <%# 原曲名は長いものが多いので 2 行まで出す（1 行で切ると同じ書き出しの原曲が見分けられない） %>
