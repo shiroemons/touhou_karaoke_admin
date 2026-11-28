@@ -87,7 +87,7 @@ module Admin
       list.more.flat_map do |name, values|
         filter = resource.filter_by_name(name)
         values.map do |value|
-          Option.new(label: "#{filter.label}: #{filter.options.fetch(value.to_sym)}", active: filters[name.to_s] == value,
+          Option.new(label: "#{filter.label}: #{option_label(filter, value)}", active: filters[name.to_s] == value,
                      params: params_with(filters: { name.to_s => (filters[name.to_s] == value ? nil : value) }))
         end
       end
@@ -97,12 +97,17 @@ module Admin
     # 「＋条件」で選んだものに加え、URL で付いた条件（サービスの有無など）もここに出して、外せるようにする
     def active_conditions
       shown = [list.segment, *list.chips.map(&:filter)].compact.map(&:to_s)
-      conditions = filters.except(*shown).filter_map do |name, value|
-        filter = resource.filter_by_name(name)
-        ActiveCondition.new(label: condition_label(filter, value), params: params_with(filters: { name => nil })) if filter
+      conditions = filters.except(*shown).map do |name, value|
+        ActiveCondition.new(label: condition_label(resource.filter_by_name(name), value), params: params_with(filters: { name => nil }))
       end
       conditions.unshift(ActiveCondition.new(label: "検索語: #{q}", params: params_with(q: nil))) if q
       conditions
+    end
+
+    # いまの条件をすべて文にしたもの（操作ページの「対象」に出す。セグメントやチップの条件も含める）
+    def condition_labels
+      labels = filters.map { |name, value| condition_label(resource.filter_by_name(name), value) }
+      q ? ["検索語: #{q}", *labels] : labels
     end
 
     # 条件をすべて外した引数（並べ替えは残す）
@@ -132,12 +137,17 @@ module Admin
 
     attr_reader :scope, :counter
 
-    # 「分類: 東方アレンジ」「動画: ニコニコあり」
+    # 「分類: 東方アレンジ」「動画: ニコニコあり」（値は ResourceIndexQuery#active_filters で整えたもの）
     def condition_label(filter, value)
-      return "#{filter.label}: #{filter.options.fetch(value.to_sym, value)}" unless value.is_a?(Hash)
+      return "#{filter.label}: #{Array(value).map { |item| option_label(filter, item) }.join('・')}" unless value.is_a?(Hash)
 
-      parts = value.map { |key, presence| "#{filter.options.fetch(key.to_sym, key)}#{presence == 'present' ? 'あり' : 'なし'}" }
+      parts = value.map { |key, presence| "#{option_label(filter, key)}#{presence == 'present' ? 'あり' : 'なし'}" }
       "#{filter.label}: #{parts.join('・')}"
+    end
+
+    # 選択肢のキーは記号のものと文字列のものがある
+    def option_label(filter, key)
+      filter.options.find { |option, _label| option.to_s == key.to_s }&.last || key
     end
 
     # リソースの既定の並び（{ created_at: :desc } のように 1 列だけのとき）が一覧の列にあれば、その列と向き

@@ -24,10 +24,17 @@
       <%= hidden_field_tag :operation_progress_id, SecureRandom.uuid, id: nil if @operation.async %>
       <% if @operation.selection == :list %>
         <%= admin_hidden_fields(@list_params, form: nil) %>
-        <p class="text-sm" data-admin-operation-target="<%= @target_count %>">
-          対象：一覧の<%= @list_params.present? ? "いまの条件" : "全件" %>（<%= admin_count(@target_count, "件") %>）
-          <%= link_to "一覧で条件を変える", admin_index_return_path(@resource), class: "link ms-2" %>
-        </p>
+        <div class="grid gap-1 text-sm" data-admin-operation-target="<%= @target_count %>">
+          <p>
+            対象：一覧の<%= @target_conditions.any? ? "いまの条件" : "全件" %>（<%= admin_count(@target_count, "件") %>）
+            <%= link_to "一覧で条件を変える", admin_index_return_path(@resource), class: "link ms-2" %>
+          </p>
+          <% if @target_conditions.any? %>
+            <ul class="flex flex-wrap gap-1" aria-label="対象の条件">
+              <% @target_conditions.each do |label| %><li class="badge badge-outline" data-admin-operation-condition><%= label %></li><% end %>
+            </ul>
+          <% end %>
+        </div>
       <% end %>
 
       <% @operation.inputs.each do |input| %>

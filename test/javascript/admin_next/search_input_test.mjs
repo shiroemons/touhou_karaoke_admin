@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { enterAction, inputAction, withQuery } from "../../../app/javascript/admin_next/lib/search_input.js"
+import { FOCUS_FALLBACK, enterAction, focusSelectors, inputAction, withQuery } from "../../../app/javascript/admin_next/lib/search_input.js"
 
 test("変換中の入力では送らない", () => {
   assert.equal(inputAction({ composing: true, value: "とうほう" }), "wait")
@@ -40,4 +40,16 @@ test("語が同じならページは保ち、空なら q を外す", () => {
   withQuery(cleared, "")
   assert.equal(cleared.searchParams.has("q"), false)
   assert.equal(cleared.searchParams.has("page"), false)
+})
+
+test("枠を作り直したあとは、押したものと同じ印の要素へフォーカスを戻し、なければ表の枠へ", () => {
+  assert.deepEqual(focusSelectors({ "data-admin-chip": "原曲未紐付け" }), ['[data-admin-chip="原曲未紐付け"]', FOCUS_FALLBACK])
+  assert.deepEqual(focusSelectors({ "data-admin-sort": "title", rel: null }), ['[data-admin-sort="title"]', FOCUS_FALLBACK])
+  assert.deepEqual(focusSelectors({ rel: "next" }), ['[rel="next"]', FOCUS_FALLBACK])
+  // 条件を外すボタンなど、印のないものは表の枠（0 件なら「条件を外す」）へ
+  assert.deepEqual(focusSelectors({ "data-admin-chip": null }), [FOCUS_FALLBACK])
+})
+
+test("印の値の引用符はセレクターの中でエスケープする", () => {
+  assert.deepEqual(focusSelectors({ "data-admin-chip": 'a"b' }), ['[data-admin-chip="a\\"b"]', FOCUS_FALLBACK])
 })

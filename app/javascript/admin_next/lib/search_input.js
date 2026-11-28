@@ -31,3 +31,17 @@ export const withQuery = (url, value) => {
   url.searchParams.delete("page")
   return url
 }
+
+// 結果の枠を作り直すと、キーボードで押したボタンも消えてフォーカスが body に落ちる。押したものと同じ印
+// （チップ・種別・並べ替え・前へ／次へ）の要素を探し直す。印がなければ（条件を外すボタンなど）表の枠か「条件を外す」へ。
+// 前から順に試すセレクターを返す（並べ替えのボタンは表の枠の中にあるので、1 本にまとめると枠が先に当たる）
+export const FOCUS_MARKS = ["data-admin-chip", "data-admin-segment", "data-admin-sort", "rel"]
+export const FOCUS_FALLBACK = '[role="region"], [data-admin-empty] button'
+
+export const focusSelectors = (attributes) => {
+  const name = FOCUS_MARKS.find((mark) => attributes[mark])
+  if (!name) return [FOCUS_FALLBACK]
+
+  const value = attributes[name].replace(/["\\]/g, "\\$&")
+  return [`[${name}="${value}"]`, FOCUS_FALLBACK]
+}

@@ -56,8 +56,12 @@ class AdminSongListTest < ApplicationSystemTestCase
     page.driver.browser.manage.window.resize_to(375, 812)
     visit admin_songs_path
 
-    click_on '原曲未紐付け'
+    # Turbo は枠を描いたあとに、履歴に積むための移動を 1 回走らせる。その前に次の移動を始めると取り消されるので、終わるのを待つ
+    after_turbo_load { click_on '原曲未紐付け' }
     assert_selector 'button[aria-pressed="true"][data-admin-chip="原曲未紐付け"]'
+    # 枠の移動を履歴に積んでも、本体の題名と meta はそのまま
+    assert_title '配信曲 | 東方カラオケ管理'
+    assert_selector 'head meta[name="viewport"]', visible: :all
 
     page.execute_script("document.querySelectorAll('a.row-link')[30].scrollIntoView({ block: 'center' })")
     list_position = page.evaluate_script('window.scrollY')
@@ -71,6 +75,18 @@ class AdminSongListTest < ApplicationSystemTestCase
     page.go_back
     assert_selector 'button[aria-pressed="true"][data-admin-chip="原曲未紐付け"]'
     assert_scroll_position list_position
+  end
+
+  test 'a chip or a sort pressed from the keyboard keeps the focus after the results change' do
+    visit admin_songs_path
+
+    find('[data-admin-chip="原曲未紐付け"]').send_keys(:enter)
+    assert_selector 'button[aria-pressed="true"][data-admin-chip="原曲未紐付け"]'
+    assert_active_element '[data-admin-chip="原曲未紐付け"]'
+
+    find('button[data-admin-sort="title"]').send_keys(:enter)
+    assert_selector 'th[aria-sort="ascending"] button[data-admin-sort="title"]'
+    assert_active_element 'button[data-admin-sort="title"]'
   end
 
   test 'the slash key moves to the list search' do
@@ -97,14 +113,29 @@ class AdminSongListTest < ApplicationSystemTestCase
 
   # スクロールは描画の後に動くので、待ちながら確かめる（1px のずれは許す）
   def assert_scroll_position(expected)
-    actual = nil
+    actual = eventually_script('window.scrollY') { |value| (value - expected).abs <= 1 }
+    assert_in_delta expected, actual, 1
+  end
+
+  # フォーカスは枠の読み込みの後に戻るので、待ちながら確かめる
+  def assert_active_element(selector)
+    script = "document.activeElement && document.activeElement.matches(#{selector.to_json})"
+    assert eventually_script(script, &:itself), "#{selector} should have the focus"
+  end
+
+  def after_turbo_load
+    page.execute_script("window.__adminTurboLoaded = false; document.addEventListener('turbo:load', () => { window.__adminTurboLoaded = true }, { once: true })")
+    yield
+    assert eventually_script('window.__adminTurboLoaded', &:itself), 'the visit should finish'
+  end
+
+  def eventually_script(script)
     deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + Capybara.default_max_wait_time
     loop do
-      actual = page.evaluate_script('window.scrollY')
-      break if (actual - expected).abs <= 1 || Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
+      value = page.evaluate_script(script)
+      return value if yield(value) || Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
 
       sleep 0.05
     end
-    assert_in_delta expected, actual, 1
   end
 end

@@ -1,15 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja" data-theme="corporate">
   <head>
-    <title><%= content_for?(:title) ? "#{yield(:title)} | 東方カラオケ管理" : "東方カラオケ管理" %></title>
-    <meta name="viewport" content="width=device-width,initial-scale=1">
-    <%# 戻るで古い件数や状態を見せないよう、Turbo のキャッシュは使わない %>
-    <meta name="turbo-cache-control" content="no-cache">
-    <%# リンクにマウスを乗せるだけで件数を数え直さないよう、先読みはしない %>
-    <meta name="turbo-prefetch" content="false">
-    <%= csrf_meta_tags %>
-    <%= csp_meta_tag %>
-    <%= render "admin/ui/tracked_assets" %>
+    <%= render "admin/ui/head" %>
   </head>
 
   <%# data-admin-layout は、旧画面の非同期移動が新しい画面を受け取ったときに普通の移動へ切り替える目印 %>

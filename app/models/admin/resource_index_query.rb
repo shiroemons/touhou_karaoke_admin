@@ -42,9 +42,11 @@ module Admin
       [(total_count.to_f / per_page).ceil, 1].max
     end
 
+    # 新しい一覧は最後のページで止める（大きすぎる数で OFFSET があふれて 500 にならないように）
     def page
       requested_page = scalar_param(:page).to_i
-      requested_page.positive? ? requested_page : 1
+      requested_page = 1 unless requested_page.positive?
+      list ? [requested_page, total_pages].min : requested_page
     end
 
     def per_page
@@ -56,16 +58,13 @@ module Admin
       params[:view_mode] == 'paginated' ? 'paginated' : 'infinite'
     end
 
+    # 効いている絞り込み。知らない名前や、フィルターの種類に合わない値（1 つの値のところに配列など）は捨てる。
+    # 画面のラベルや戻り先もこれを使うので、URL を書き換えられても 500 にならない
     def active_filters
-      raw_filters = params[:filters]
-      return {} unless raw_filters
-
-      raw_filters = raw_filters.to_unsafe_h if raw_filters.respond_to?(:to_unsafe_h)
-      return {} unless raw_filters.is_a?(Hash)
-
-      raw_filters.each_with_object({}) do |(name, value), result|
-        sanitized_value = sanitized_filter_value(value)
-        result[name.to_s] = sanitized_value if sanitized_value.present?
+      @active_filters ||= raw_filters.each_with_object({}) do |(name, value), result|
+        filter = resource.filter_by_name(name)
+        normalized = filter && normalized_filter_value(filter, sanitized_filter_value(value))
+        result[name.to_s] = normalized if normalized.present?
       end
     end
 
@@ -131,24 +130,25 @@ module Admin
     end
 
     def apply_filters(scoped)
-      return scoped if resource.filters.blank?
+      active_filters.reduce(scoped) { |filtered_scope, (name, value)| resource.filter_by_name(name).apply.call(filtered_scope, value) }
+    end
 
-      active_filters.reduce(scoped) do |filtered_scope, (name, value)|
-        filter = resource.filter_by_name(name)
-        next filtered_scope unless filter
+    def raw_filters
+      raw = params[:filters]
+      raw = raw.to_unsafe_h if raw.respond_to?(:to_unsafe_h)
+      raw.is_a?(Hash) ? raw : {}
+    end
 
-        if filter.type == :presence_groups
-          next filtered_scope unless valid_presence_group_filter?(filter, value)
+    # フィルターの種類ごとの値の形: presence_groups は { 列 => present/missing }、checkboxes は選択肢の配列、ほかは選択肢 1 つ
+    def normalized_filter_value(filter, value)
+      return (value if valid_presence_group_filter?(filter, value)) if filter.type == :presence_groups
+      return if value.is_a?(Hash)
 
-          next filter.apply.call(filtered_scope, value)
-        end
+      values = Array(value)
+      choices = filter.options.keys.map(&:to_s)
+      return unless values.present? && values.all? { |item| choices.include?(item) }
 
-        values = Array(value)
-        next filtered_scope if values.blank?
-        next filtered_scope unless values.all? { |item| filter.options.keys.map(&:to_s).include?(item) }
-
-        filter.apply.call(filtered_scope, filter.type == :checkboxes ? values : values.first)
-      end
+      filter.type == :checkboxes ? values : values.first
     end
 
     def sanitized_filter_value(value)

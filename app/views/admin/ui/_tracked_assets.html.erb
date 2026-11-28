@@ -1,4 +1,0 @@
-<%# 新しいレイアウトの追跡アセット。本体のレイアウトと、結果の枠だけを返すレイアウトの両方がこれを出す。
-    Turbo は履歴に積む移動のたびにこの 2 本を比べ、違うと「アセットが変わった」とみなして、そのページを閉じるまでスクロールの処理を止める %>
-<%= stylesheet_link_tag "admin_next", "data-turbo-track": "reload" %>
-<%= javascript_include_tag "admin_next", "data-turbo-track": "reload", type: "module" %>

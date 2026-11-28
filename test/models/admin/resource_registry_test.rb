@@ -150,6 +150,10 @@ module Admin
       assert_raises(ArgumentError) do
         builder.send(:operation, 'TSVエクスポート', async: true, response: :download)
       end
+
+      assert_raises(ArgumentError) do
+        builder.send(:operation, '一覧の条件で書き出す', async: true, selection: :list)
+      end
     end
 
     test 'repeatable operations are async and bounded' do

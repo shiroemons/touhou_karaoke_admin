@@ -169,9 +169,13 @@ module Admin
       @operation_progress = RunProgress.new(progress_id, OperationProgress.read(progress_id)) if OperationProgress.known?(progress_id)
       return unless @operation.selection == :list
 
-      @list_params = stored_index_params(@resource).slice('q', 'filters')
-      @target_count = ResourceIndexQuery.new(resource: @resource, params: ActionController::Parameters.new(@list_params), scope: policy_scope(model),
-                                             list: @resource.list).filtered_count
+      # 一覧に残した条件を、件数と条件の文で見せる（一覧で打った直後に開くと 1 つ前の条件のことがあるので、中身を出す）
+      scope = policy_scope(model)
+      stored = ActionController::Parameters.new(stored_index_params(@resource).slice('q', 'filters'))
+      query = ResourceIndexQuery.new(resource: @resource, params: stored, scope:, list: @resource.list)
+      @list_params = { 'q' => query.search_query, 'filters' => query.active_filters.presence }.compact
+      @target_count = query.filtered_count
+      @target_conditions = RecordList.new(resource: @resource, query:, scope:, counter: nil).condition_labels
     end
 
     # 新しい一覧。結果の Turbo Frame だけを読み直すときは、外枠もメニューの件数も描かない。

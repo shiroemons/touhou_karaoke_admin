@@ -1,5 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
-import { SEARCH_DELAY, enterAction, inputAction, withQuery } from "../lib/search_input"
+import { FOCUS_MARKS, SEARCH_DELAY, enterAction, focusSelectors, inputAction, withQuery } from "../lib/search_input"
 import { shouldFocusSearch } from "../lib/keyboard"
 
 // 一覧の検索窓。打ち終わって少し待つか Enter で、結果の枠だけを読み直す（IME の変換中は送らない）。
@@ -72,6 +72,8 @@ export default class extends Controller {
     if (!this.hasFrameTarget) return
     const source = event.target
     if (source === this.formTarget || !this.frameTarget.contains(source)) return
+
+    this.rememberFocus()
     if (source.closest?.("[data-search-input-skip]")) return
 
     clearTimeout(this.timer)
@@ -79,8 +81,29 @@ export default class extends Controller {
     this.submitted = this.inputTarget.value.trim()
   }
 
+  // 枠の中のボタンにフォーカスがあれば（キーボードで押したとき）、枠を作り直したあとに戻す先を覚えておく
+  rememberFocus() {
+    const active = document.activeElement
+    this.focusAfterLoad = active && this.frameTarget.contains(active)
+      ? focusSelectors(Object.fromEntries(FOCUS_MARKS.map((name) => [name, active.getAttribute(name)])))
+      : null
+  }
+
+  // フォーカスが落ちたまま（body）のときだけ戻す。そのあいだに検索窓へ移っていたら触らない
+  restoreFocus() {
+    const selectors = this.focusAfterLoad
+    this.focusAfterLoad = null
+    if (!selectors || (document.activeElement && document.activeElement !== document.body)) return
+
+    for (const selector of selectors) {
+      const target = this.frameTarget.querySelector(selector)
+      if (target) return target.focus({ preventScroll: true })
+    }
+  }
+
   // 枠が新しくなったら、検索窓を枠の検索語にそろえる（検索語のチップで外したときなど）。打っている最中は触らない
   loaded() {
+    this.restoreFocus()
     if (document.activeElement === this.inputTarget) return
 
     const query = this.hasQueryTarget ? this.queryTarget.dataset.query : ""

@@ -99,6 +99,8 @@ module Admin
       invalid_reasons = []
       invalid_reasons << 'file inputs cannot be serialized for background jobs' if file_input_operation?(attributes)
       invalid_reasons << 'download responses must be returned in the request' if attributes[:response] == :download
+      # 一覧の条件（q・filters）はジョブへ渡さないので、一覧の条件で絞る操作はリクエストの中で動かす
+      invalid_reasons << 'list-condition targets are resolved in the request' if attributes[:selection] == :list
       return if invalid_reasons.blank?
 
       raise ArgumentError, "#{label} cannot run asynchronously: #{invalid_reasons.join(', ')}"

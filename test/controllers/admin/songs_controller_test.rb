@@ -26,16 +26,17 @@ module Admin
       assert_select 'nav[aria-label="現在地"] ol li[aria-current="page"]', text: '配信曲'
     end
 
-    test 'a results frame request renders only the frame, with the same tracked assets as the page' do
+    test 'a results frame request renders only the frame, with the same head as the page' do
       create_song(title: '枠だけの曲')
       get admin_songs_path
-      page_assets = css_select('head [data-turbo-track="reload"]').map(&:to_html)
+      page_head = head_elements
 
       get admin_songs_path(q: '枠だけ'), headers: RESULTS_FRAME
 
-      # 枠の移動は履歴に積むので、追跡アセットが本体と違うと Turbo がスクロールの処理を止めてしまう
-      assert_equal page_assets, css_select('head [data-turbo-track="reload"]').map(&:to_html)
-      assert_equal 2, page_assets.size
+      # 枠の移動は履歴に積むので、Turbo がこの <head> を本体と突き合わせる（違うとスクロールが止まり、足りない meta は消される）
+      assert_equal page_head, head_elements
+      assert_select 'head [data-turbo-track="reload"]', 2
+      assert_select 'head title', text: '配信曲 | 東方カラオケ管理'
 
       assert_response :success
       assert_select 'turbo-frame#admin-results', 1
@@ -131,6 +132,28 @@ module Admin
       assert_select '[data-admin-pagination] a[rel="next"][data-turbo-frame="admin-results"]'
 
       get admin_songs_path(page: 2), headers: RESULTS_FRAME
+      assert_select 'tbody tr', 1
+      assert_select '[data-admin-pagination] a[rel="prev"]'
+    end
+
+    test 'a rewritten URL with unknown or mistyped conditions still shows the list' do
+      create_song(title: 'URL を書き換えた曲')
+
+      get admin_songs_path(filters: { original_category: ['touhou_arrange'], karaoke_type: { a: 'b' }, unknown: 'x' }, page: '99999999999999999999')
+
+      assert_response :success
+      # 配列で来た 1 つの値は選択肢 1 つとして読み、形の合わない値と知らない名前は捨てる
+      assert_select '[data-admin-active-condition]', 1
+      assert_select '[data-admin-active-condition="分類: 東方アレンジ"]'
+      assert_select '[data-admin-segment="全種別"][aria-pressed="true"]'
+    end
+
+    test 'a page beyond the last one shows the last page' do
+      Prosopite.pause { 51.times { |i| create_song(title: format('ページの曲 %02d', i)) } }
+
+      get admin_songs_path(page: '99999999999999999999'), headers: RESULTS_FRAME
+
+      assert_response :success
       assert_select 'tbody tr', 1
       assert_select '[data-admin-pagination] a[rel="prev"]'
     end
@@ -276,14 +299,18 @@ module Admin
     test 'the export page targets the list conditions it came from' do
       create_song(title: 'エクスポート対象')
       create_song(title: '対象外')
-      get admin_songs_path(q: 'エクスポート')
+      get admin_songs_path(q: 'エクスポート', filters: { karaoke_type: 'dam', unknown: 'x' })
 
       get operation_admin_songs_path(operation: 'export_songs')
 
       assert_response :success
       assert_select 'form[data-turbo="false"][action=?]', operation_admin_songs_path(operation: 'export_songs') do
         assert_select 'input[type="hidden"][name="q"][value="エクスポート"]'
+        assert_select 'input[type="hidden"][name="filters[karaoke_type]"][value="dam"]'
+        assert_select 'input[type="hidden"][name="filters[unknown]"]', 0
         assert_select '[data-admin-operation-target="1"]', text: /いまの条件/
+        assert_select '[data-admin-operation-condition]', text: '検索語: エクスポート'
+        assert_select '[data-admin-operation-condition]', text: 'カラオケ種別: DAM'
         assert_select 'button[type="submit"]', text: /書き出す/
       end
     end
@@ -349,6 +376,13 @@ module Admin
 
       assert_select '[data-admin-operation-progress] [data-admin-progress-detail]', text: '12 件を更新'
       assert_select '[data-controller="progress-poll"]', 0
+    end
+
+    private
+
+    # <head> の中身。csrf のトークンは描くたびに変わるので名前だけ比べる
+    def head_elements
+      css_select('head > *').map { |element| element['name'] == 'csrf-token' ? 'csrf-token' : element.to_html }
     end
   end
 end
