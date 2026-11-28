@@ -8,7 +8,8 @@ module Admin
 
       def song_list
         list(
-          search_placeholder: 'タイトル・読み・アーティスト・曲番号・原曲名',
+          # 375 の幅で切れない長さにする。読みと原曲名でも当たる（「など」に含める）
+          search_placeholder: '曲名・アーティスト・曲番号など',
           columns: [
             column(:title, label: 'タイトル', priority: :primary, sort: :title, cell: :song_title, width: :main),
             column(:original_songs, label: '原曲', priority: :primary, cell: :song_originals),

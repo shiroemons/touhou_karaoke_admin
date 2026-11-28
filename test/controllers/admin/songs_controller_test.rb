@@ -232,6 +232,20 @@ module Admin
       end
     end
 
+    test 'the services cell shows three services and folds the rest into +N' do
+      song = create_song(youtube_url: 'https://www.youtube.com/watch?v=a', nicovideo_url: 'https://www.nicovideo.jp/watch/sm1',
+                         apple_music_url: 'https://music.apple.com/a', spotify_url: 'https://open.spotify.com/track/a',
+                         line_music_url: 'https://music.line.me/a')
+
+      get admin_songs_path, headers: RESULTS_FRAME
+
+      assert_select "tr[data-admin-record='#{song.id}'] [data-admin-services='5']" do
+        assert_select '.badge', 3
+        assert_select '[data-admin-more-count="2"] [aria-hidden="true"]', text: '+2'
+        assert_select '[data-admin-more-count="2"] .sr-only', text: 'ほかにSpotify・LINE MUSIC'
+      end
+    end
+
     test 'an empty search offers the same words on the other lists' do
       get admin_songs_path(q: '見つからない語'), headers: RESULTS_FRAME
 

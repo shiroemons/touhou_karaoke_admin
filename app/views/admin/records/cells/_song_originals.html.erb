@@ -7,7 +7,8 @@
   <% end %>
 <% else %>
   <span class="hidden min-w-0 items-center gap-1 md:flex" data-admin-original-linked>
-    <span class="truncate" title="<%= record.first_original_song_title %>"><%= record.first_original_song_title %></span>
+    <%# 原曲名は長いものが多いので 2 行まで出す（1 行で切ると同じ書き出しの原曲が見分けられない） %>
+    <span class="line-clamp-2" title="<%= record.first_original_song_title %>"><%= record.first_original_song_title %></span>
     <% if count > 1 %><span class="text-xs text-muted tabular-nums" data-admin-more-count="<%= count - 1 %>"><%= admin_abbr("+#{count - 1}", "ほか#{count - 1}曲") %></span><% end %>
   </span>
   <span class="text-success md:hidden"><%= admin_abbr(admin_icon("check"), "原曲紐付け済み") %></span>

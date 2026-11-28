@@ -10,7 +10,8 @@ module Admin
           key: :song,
           model: Song,
           label: '配信曲',
-          title: ->(record) { "[#{record.karaoke_type}] #{record.title}" },
+          # 種別は短い名前で前に付ける（「[JOYSOUND(うたスキ)]」だとスマホのパンくずで曲名が切れて種別しか残らない）
+          title: ->(record) { "[#{Admin::Badges.kind(record.karaoke_type).label}] #{record.title}" },
           includes: [:display_artist, { original_songs: :original }],
           order: { created_at: :desc },
           search: [:title, :title_reading, :song_number, { display_artist: %i[name name_reading], original_songs: [:title] }],
