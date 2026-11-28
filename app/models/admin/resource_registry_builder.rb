@@ -2,23 +2,13 @@
 
 module Admin
   module ResourceRegistryBuilder
+    FIELD_DEFAULTS = { type: :text, form: true, readonly: false, options: nil }.freeze
+
     private
 
-    def field(name, label:, **options)
-      attributes = {
-        type: :text,
-        index: true,
-        show: true,
-        form: true,
-        readonly: false,
-        sortable: false,
-        sort_by: nil,
-        options: nil,
-        link: false,
-        helper: nil,
-        count_association: nil
-      }.merge(options)
-      Field.new(name:, label:, **attributes)
+    # Field にない引数（旧一覧の index・sortable など）は Field.new が ArgumentError で止める
+    def field(name, label:, **attributes)
+      Field.new(name:, label:, **FIELD_DEFAULTS.merge(attributes))
     end
 
     def filter(name, label:, options:, type: :auto, lookup: nil, &block)
@@ -51,12 +41,11 @@ module Admin
     end
 
     def resource(**attributes)
-      model = attributes.fetch(:model)
-      fields = fields_with_timestamp(attributes.fetch(:fields), model)
+      fields = attributes.fetch(:fields)
 
       Resource.new(
         key: attributes.fetch(:key),
-        model:,
+        model: attributes.fetch(:model),
         label: attributes.fetch(:label),
         title: attributes.fetch(:title),
         includes: attributes.fetch(:includes, []),
@@ -64,20 +53,10 @@ module Admin
         search: attributes.fetch(:search, []),
         filters: attributes.fetch(:filters, []),
         fields:,
-        associations: attributes.fetch(:associations, []),
         operations: attributes.fetch(:operations, []),
         strong_parameters: attributes.fetch(:strong_parameters, nil) || fields.select { |field| field.form && !field.readonly }.map(&:name),
         list: attributes.fetch(:list)
       )
-    end
-
-    def fields_with_timestamp(fields, model)
-      return fields unless model.column_names.include?('updated_at')
-      return fields if fields.any? { |field| field.name.to_sym == :updated_at }
-
-      fields + [
-        field(:updated_at, label: '更新日時', type: :datetime, show: false, form: false, readonly: true, sortable: true)
-      ]
     end
 
     def operation_description(operation_key, attributes, label)

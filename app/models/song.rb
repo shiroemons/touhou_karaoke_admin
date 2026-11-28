@@ -30,24 +30,6 @@ class Song < ApplicationRecord
   scope :line_music, -> { where.not(line_music_url: "") }
   scope :created_since, ->(time) { where(created_at: time..) }
 
-  def touhou?
-    original_song_category_label == "東方アレンジ"
-  end
-
-  def original_songs_link_status
-    original_songs.present? ? "あり" : "なし"
-  end
-
-  def original_songs_count_label
-    "#{original_songs.size}曲"
-  end
-
-  def original_song_category_label
-    return "未紐付け" if original_songs.blank?
-
-    original_songs.all? { |original_song| original_song.title.in?(ORIGINAL_OR_OTHER_TITLES) } ? "オリジナル・その他" : "東方アレンジ"
-  end
-
   def self.fetch_joysound_song(url = nil)
     SongExternalSync.fetch_joysound_song(url)
   end

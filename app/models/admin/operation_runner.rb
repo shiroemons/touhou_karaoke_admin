@@ -65,7 +65,7 @@ module Admin
     end
 
     def handler_registry
-      @handler_registry ||= Operations::HandlerRegistry.new(resource: @resource, operation:, params:, scope:)
+      @handler_registry ||= Operations::HandlerRegistry.new(params:, scope:)
     end
 
     def method_progress

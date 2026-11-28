@@ -8,4 +8,3 @@ ja:
     destroyed: "%{resource}を削除しました。"
     not_authorized: "この操作を実行する権限がありません。"
     not_found: "対象のデータが見つかりません。"
-    operation_completed: "%{operation}を実行しました。"

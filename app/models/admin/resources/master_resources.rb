@@ -18,13 +18,12 @@ module Admin
             exact_filter(:original_type, label: '種別', options: original_type_options)
           ],
           fields: [
-            field(:code, label: 'コード', form: true, readonly: true, sortable: true),
-            field(:title, label: '作品名', readonly: true, sortable: true),
-            field(:short_title, label: '短縮タイトル', readonly: true, sortable: true),
+            field(:code, label: 'コード', form: true, readonly: true),
+            field(:title, label: '作品名', readonly: true),
+            field(:short_title, label: '短縮タイトル', readonly: true),
             field(:original_type, label: '種別', type: :badge, readonly: true, options: Original.original_types.keys),
-            field(:series_order, label: 'シリーズ順', type: :number, readonly: true, sortable: true)
+            field(:series_order, label: 'シリーズ順', type: :number, readonly: true)
           ],
-          associations: %i[original_songs],
           list: original_list
         )
       end
@@ -40,15 +39,13 @@ module Admin
           search: [:title],
           filters: original_song_filters,
           fields: [
-            field(:code, label: 'コード', form: true, readonly: true, sortable: true),
-            field(:original, label: '原作', type: :belongs_to, form: false, link: true, sortable: true),
-            field(:original_code, label: '原作', type: :belongs_to_select, index: false, show: false, readonly: true, options: -> { Original.order(:code).pluck(:title, :code) }),
-            field(:title, label: '原曲名', readonly: true, sortable: true),
-            field(:composer, label: '作曲者', readonly: true, sortable: true),
-            field(:track_number, label: 'トラック番号', type: :number, readonly: true, sortable: true),
-            field(:is_duplicate, label: '重複フラグ', type: :boolean, readonly: true, sortable: true)
+            field(:code, label: 'コード', form: true, readonly: true),
+            field(:original_code, label: '原作', type: :belongs_to_select, readonly: true, options: -> { Original.order(:code).pluck(:title, :code) }),
+            field(:title, label: '原曲名', readonly: true),
+            field(:composer, label: '作曲者', readonly: true),
+            field(:track_number, label: 'トラック番号', type: :number, readonly: true),
+            field(:is_duplicate, label: '重複フラグ', type: :boolean, readonly: true)
           ],
-          associations: %i[songs],
           list: original_song_list
         )
       end
@@ -63,9 +60,9 @@ module Admin
           search: [:name],
           filters: [delivery_karaoke_type_filter],
           fields: [
-            field(:name, label: '機種名', sortable: true),
-            field(:karaoke_type, label: 'カラオケ種別', type: :select, sortable: true, options: %w[DAM JOYSOUND]),
-            field(:order, label: '表示順', type: :number, sortable: true)
+            field(:name, label: '機種名'),
+            field(:karaoke_type, label: 'カラオケ種別', type: :select, options: %w[DAM JOYSOUND]),
+            field(:order, label: '表示順', type: :number)
           ],
           list: karaoke_delivery_model_list,
           operations: [
@@ -100,11 +97,8 @@ module Admin
             end
           ],
           fields: [
-            field(:name, label: 'サークル名', sortable: true, link: true),
-            field(:display_artists_count, label: 'アーティスト数', type: :number, form: false, sortable: true, count_association: :display_artists),
-            field(:songs_count, label: '曲数', type: :number, form: false, sortable: true, count_association: :songs)
+            field(:name, label: 'サークル名')
           ],
-          associations: %i[display_artists songs],
           list: circle_list
         )
       end

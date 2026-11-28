@@ -68,15 +68,9 @@ module Admin
       end
     end
 
-    test 'configured includes and associations reference model associations' do
+    test 'configured includes reference model associations' do
       ResourceRegistry.all.each_value do |resource|
-        association_names = resource.model.reflect_on_all_associations.map(&:name)
-
         assert_valid_includes(resource.model, resource.includes, resource.key)
-
-        resource.associations.each do |association|
-          assert_includes association_names, association, "#{resource.key} association #{association} must reference an association"
-        end
       end
     end
 
@@ -98,10 +92,10 @@ module Admin
 
     test 'strong parameters are backed by editable form fields' do
       ResourceRegistry.all.each_value do |resource|
-        permitted_field_names = resource.form_fields.map { |field| field.name.to_sym } + association_id_parameter_names(resource)
+        permitted_field_names = resource.form_fields.map { |field| field.name.to_sym }
         flattened_parameters = flatten_parameter_keys(resource.strong_parameters)
 
-        assert(flattened_parameters.all? { |name| permitted_field_names.include?(name) }, "#{resource.key} has strong parameters not present in editable fields or associations")
+        assert(flattened_parameters.all? { |name| permitted_field_names.include?(name) }, "#{resource.key} has strong parameters not present in editable fields")
       end
     end
 
@@ -274,13 +268,6 @@ module Admin
           parameter
         end
       end.map(&:to_sym)
-    end
-
-    def association_id_parameter_names(resource)
-      resource.associations.filter_map do |association|
-        reflection = resource.model.reflect_on_association(association)
-        :"#{association.to_s.singularize}_ids" if reflection&.collection?
-      end
     end
 
     def assert_valid_includes(model, includes, resource_key)

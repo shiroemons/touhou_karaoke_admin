@@ -12,14 +12,9 @@ module Admin
     def run
       workflow = requested_workflow
 
-      if (active_run = active_workflow_run_for(workflow))
-        respond_to do |format|
-          format.json { render json: active_run.merge(message: '既に自動実行中です。'), status: :conflict }
-          format.html do
-            redirect_to admin_workflow_path, status: :see_other,
-                                             alert: "#{active_run[:workflow_label]}を実行中のため、新しい実行は開始しませんでした。"
-          end
-        end
+      if (active_run = WorkflowRunProgress.active_conflict_for(workflow))
+        redirect_to admin_workflow_path, status: :see_other,
+                                         alert: "#{running_workflow_label(active_run)}を実行中のため、新しい実行は開始しませんでした。"
         return
       end
 
@@ -28,31 +23,16 @@ module Admin
       WorkflowRunProgress.create!(progress_id, workflow:)
       WorkflowRunJob.perform_later(workflow_key: workflow.key, progress_id:, actor_name: current_user.name)
 
-      respond_to do |format|
-        format.json { render json: WorkflowRunProgress.read(progress_id), status: :accepted }
-        format.html { redirect_to admin_workflow_path, status: :see_other, notice: "#{workflow.label}を開始しました。" }
-      end
+      redirect_to admin_workflow_path, status: :see_other, notice: "#{workflow.label}を開始しました。"
     end
 
-    # 画面の読み直し（Turbo Frame）は進捗の部分 HTML を、JSON を求める呼び出しは JSON を受け取る
+    # 画面の読み直し（Turbo Frame）に、進捗の部分 HTML を返す。知らない実行は「状態不明」として返し、読み直しを止める
     def progress
       requested_workflow
       run_id = params[:run_id]
-      known = OperationProgress.known?(run_id)
+      progress = OperationProgress.known?(run_id) ? RunProgress.new(run_id, WorkflowRunProgress.read(run_id)) : RunProgress.unknown(run_id)
 
-      respond_to do |format|
-        format.html do
-          progress = known ? RunProgress.new(run_id, WorkflowRunProgress.read(run_id)) : RunProgress.unknown(run_id)
-          render partial: 'admin/ui/progress_frame', locals: { progress: }
-        end
-        format.json do
-          if known
-            render json: WorkflowRunProgress.read(run_id)
-          else
-            render json: OperationProgress.unknown_payload, status: :not_found
-          end
-        end
-      end
+      render partial: 'admin/ui/progress_frame', locals: { progress: }
     end
 
     private
@@ -61,21 +41,8 @@ module Admin
       WorkflowDefinition.all[params[:workflow_key]] || raise(ActionController::RoutingError, 'Not Found')
     end
 
-    def active_workflow_run_for(workflow)
-      record = WorkflowRunProgress.active_conflict_for(workflow)
-      return unless record
-
-      payload = WorkflowRunProgress.read(record.id)
-      {
-        id: record.id,
-        workflow_key: payload.dig(:workflow, :workflow_key),
-        workflow_label: payload.dig(:workflow, :workflow_label),
-        state: payload[:state],
-        status: payload[:status],
-        label: payload[:label],
-        percentage: payload[:percentage],
-        updated_at: payload[:updated_at]
-      }
+    def running_workflow_label(record)
+      WorkflowRunProgress.read(record.id).dig(:workflow, :workflow_label)
     end
   end
 end

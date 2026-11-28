@@ -19,10 +19,9 @@ module Admin
             artist_circle_filter
           ],
           fields: [
-            field(:display_artist, label: 'アーティスト', type: :belongs_to, form: false, link: true, sortable: true),
-            field(:display_artist_id, label: 'アーティスト', type: :belongs_to_select, index: false, show: false, options: -> { DisplayArtist.dam.order(:name).limit(500).pluck(:name, :id) }),
-            field(:title, label: 'タイトル', readonly: true, sortable: true, link: true),
-            field(:url, label: 'URL', type: :url, readonly: true, sortable: true)
+            field(:display_artist_id, label: 'アーティスト', type: :belongs_to_select, options: -> { DisplayArtist.dam.order(:name).limit(500).pluck(:name, :id) }),
+            field(:title, label: 'タイトル', readonly: true),
+            field(:url, label: 'URL', type: :url, readonly: true)
           ],
           operations: [
             operation('DAM候補一覧を取得', key: :fetch_dam_touhou_songs, method_name: :fetch_dam_candidate_songs, group: '外部取得', async: true, repeat_while_created: true, max_attempts: 3, estimated_seconds: 40, confirmation: '外部サイトへアクセスしてDAM候補一覧を取得します。実行しますか？'),
@@ -44,7 +43,7 @@ module Admin
             dam_artist_url_registration_filter
           ],
           fields: [
-            field(:url, label: 'URL', type: :url, link: true, sortable: true)
+            field(:url, label: 'URL', type: :url)
           ],
           list: dam_artist_url_list
         )

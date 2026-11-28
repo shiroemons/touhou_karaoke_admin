@@ -18,10 +18,10 @@ module Admin
             joysound_service_filter
           ],
           fields: [
-            field(:display_title, label: '表示タイトル', readonly: true, sortable: true, link: true),
-            field(:url, label: 'URL', type: :url, readonly: true, sortable: true),
-            field(:smartphone_service_enabled, label: 'スマートフォンサービス', type: :boolean, readonly: true, sortable: true),
-            field(:home_karaoke_enabled, label: '家庭用カラオケ', type: :boolean, readonly: true, sortable: true)
+            field(:display_title, label: '表示タイトル', readonly: true),
+            field(:url, label: 'URL', type: :url, readonly: true),
+            field(:smartphone_service_enabled, label: 'スマートフォンサービス', type: :boolean, readonly: true),
+            field(:home_karaoke_enabled, label: '家庭用カラオケ', type: :boolean, readonly: true)
           ],
           operations: [
             operation('JOYSOUND候補一覧を取得', key: :fetch_joysound_touhou_songs, method_name: :fetch_joysound_candidate_songs, group: '外部取得', async: true, repeat_while_created: true, max_attempts: 3, description: ResourceRegistry::FETCH_JOYSOUND_TOUHOU_SONGS_DESCRIPTION, confirmation: '外部サイトへアクセスしてJOYSOUND候補一覧を取得・更新します。実行しますか？'),
@@ -45,13 +45,12 @@ module Admin
             date_status_filter(:delivery_deadline_on, label: '配信期限')
           ],
           fields: [
-            field(:title, label: 'タイトル', readonly: true, sortable: true, link: true),
-            field(:artist, label: 'アーティスト', readonly: true, sortable: true),
-            field(:producer, label: 'プロデューサー', readonly: true, sortable: true),
-            field(:delivery_deadline_on, label: '配信期限', type: :date, readonly: true, sortable: true),
-            field(:remaining_days, label: '残り日数', form: false, sortable: true, sort_by: :delivery_deadline_on, helper: ->(record) { DeliveryDeadlineWindows.remaining_days_label(record.delivery_deadline_on) }),
-            field(:url, label: 'URL', type: :url, index: false, sortable: true),
-            field(:joysound_url, label: 'JOYSOUND URL', type: :url, index: false, sortable: true)
+            field(:title, label: 'タイトル', readonly: true),
+            field(:artist, label: 'アーティスト', readonly: true),
+            field(:producer, label: 'プロデューサー', readonly: true),
+            field(:delivery_deadline_on, label: '配信期限', type: :date, readonly: true),
+            field(:url, label: 'URL', type: :url),
+            field(:joysound_url, label: 'JOYSOUND URL', type: :url)
           ],
           operations: [
             operation('ミュージックポスト一覧を取得', key: :fetch_music_post, method_name: :fetch_music_post_entries, group: '外部取得', async: true, repeat_while_created: true, max_attempts: 3, confirmation: '外部サイトへアクセスしてミュージックポスト一覧を取得します。実行しますか？'),

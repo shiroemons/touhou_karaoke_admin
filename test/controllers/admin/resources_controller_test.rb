@@ -492,25 +492,6 @@ module Admin
       assert_response :success
     end
 
-    test 'exports selected songs tsv from operation' do
-      other_artist = DisplayArtist.create!(karaoke_type: 'JOYSOUND', name: 'Other Artist', url: 'https://example.com/other-artist')
-      other_song = Song.create!(display_artist: other_artist, karaoke_type: 'JOYSOUND', title: 'Other Song', url: 'https://example.com/other-song')
-
-      post operation_admin_songs_path, params: { operation: 'export_songs', selected_ids: [@song.id] }
-
-      assert_response :success
-      assert_includes response.body, "DAM\tZUN\tKaraoke Song"
-      assert_not_includes response.body, other_song.title
-    end
-
-    test 'invalid selected song ids do not broaden export scope' do
-      post operation_admin_songs_path, params: { operation: 'export_songs', selected_ids: ['invalid-id'] }
-
-      # 送った ID がどれも使えなければ、全件ではなく 0 件を書き出す
-      assert_response :success
-      assert_not_includes response.body, @song.title
-    end
-
     test 'imports songs with original songs tsv from operation' do
       another_original_song = OriginalSong.create!(code: '000102', original: @original, title: 'ほおずきみたいに紅い魂', composer: 'ZUN', track_number: 2)
       upload = Rack::Test::UploadedFile.new(import_tsv_path(another_original_song), 'text/tab-separated-values')

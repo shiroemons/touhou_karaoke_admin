@@ -187,7 +187,7 @@ module Admin
     end
 
     def operation_job_params(progress_id)
-      permitted = params.permit(:operation, :operation_progress_id, selected_ids: [], operation_fields: operation_field_param_keys)
+      permitted = params.permit(:operation, :operation_progress_id, operation_fields: operation_field_param_keys)
       permitted.to_h.merge('operation_progress_id' => progress_id)
     end
 

@@ -50,22 +50,6 @@ class SongTest < ActiveSupport::TestCase
     assert_includes Song.line_music, music_post
   end
 
-  test 'classifies original song link state and category' do
-    touhou = create_song(title: '東方アレンジ')
-    touhou.original_songs << create_original_song(title: '赤より紅い夢')
-    original = create_song(title: 'オリジナル曲')
-    original.original_songs << create_original_song(title: 'オリジナル')
-    missing = create_song(title: '未紐付け')
-
-    assert_equal 'あり', touhou.original_songs_link_status
-    assert_equal '1曲', touhou.original_songs_count_label
-    assert_equal '東方アレンジ', touhou.original_song_category_label
-    assert touhou.touhou?
-    assert_equal 'オリジナル・その他', original.original_song_category_label
-    assert_equal 'なし', missing.original_songs_link_status
-    assert_equal '未紐付け', missing.original_song_category_label
-  end
-
   test 'filters original song category scopes without duplicates' do
     touhou = create_song(title: '東方アレンジ')
     touhou.original_songs << create_original_song(title: '赤より紅い夢')

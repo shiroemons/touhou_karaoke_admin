@@ -202,20 +202,11 @@ module Admin
       assert_select "turbo-frame#admin-progress-#{run_id} [data-admin-progress=\"unknown\"]", text: /処理状態を取得できません/
     end
 
-    test 'progress still answers JSON' do
-      run_id = SecureRandom.uuid
-      WorkflowRunProgress.create!(run_id, workflow: WorkflowDefinition.fetch('dam'))
-
-      get admin_workflow_progress_path('dam', run_id:, format: :json)
-
-      assert_response :success
-      assert_equal 'queued', response.parsed_body['state']
-      assert_equal 'DAM', response.parsed_body.dig('workflow', 'workflow_label')
-
-      get admin_workflow_progress_path('dam', run_id: SecureRandom.uuid, format: :json)
+    # JSON の口は消した。拡張子つきの呼び出しは、テンプレートを探して 500 にならず、ルートで断る
+    test 'progress no longer answers with another format' do
+      get "/admin/workflow/dam/progress.json?run_id=#{SecureRandom.uuid}"
 
       assert_response :not_found
-      assert_equal 'unknown', response.parsed_body['state']
     end
 
     test 'workflow progress keeps step detail after lifecycle updates' do

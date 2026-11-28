@@ -104,7 +104,7 @@ module Admin
       assert_includes logs, 'actor=Workflow tester'
       assert_includes logs, 'Admin::WorkflowRunJob step started'
       assert_includes logs, 'resource=dam_song operation=fetch_dam_touhou_songs attempt=1'
-      assert_includes logs, 'selected_ids_count=0 operation_field_keys=- param_keys=-'
+      assert_includes logs, 'operation_field_keys=- param_keys=-'
       assert_includes logs, 'Admin::WorkflowRunJob step completed'
       assert_includes logs, "Admin::WorkflowRunJob completed workflow=dam progress_id=#{run_id}"
     end

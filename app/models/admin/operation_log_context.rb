@@ -2,7 +2,7 @@
 
 module Admin
   class OperationLogContext
-    IGNORED_PARAM_KEYS = %w[operation_progress_id selected_ids operation_fields].freeze
+    IGNORED_PARAM_KEYS = %w[operation_progress_id operation_fields].freeze
 
     def self.actor_name(value)
       value.presence || 'system'
@@ -18,7 +18,6 @@ module Admin
 
     def summary
       [
-        "selected_ids_count=#{selected_ids_count}",
         "operation_field_keys=#{joined(operation_field_keys)}",
         "param_keys=#{joined(param_keys)}"
       ].join(' ')
@@ -35,10 +34,6 @@ module Admin
       params.to_h.with_indifferent_access
     rescue NoMethodError
       {}
-    end
-
-    def selected_ids_count
-      Array(params[:selected_ids]).filter_map(&:presence).uniq.size
     end
 
     def operation_field_keys

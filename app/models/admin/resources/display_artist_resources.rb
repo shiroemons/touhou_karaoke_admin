@@ -24,12 +24,11 @@ module Admin
             presence_filter(:name_reading, label: '読み', present_label: '読みあり', blank_label: '読みなし')
           ],
           fields: [
-            field(:karaoke_type, label: 'カラオケ種別', readonly: true, sortable: true),
-            field(:name, label: 'アーティスト名', readonly: true, sortable: true),
-            field(:name_reading, label: 'アーティスト名読み', sortable: true),
-            field(:url, label: 'URL', type: :url, sortable: true)
+            field(:karaoke_type, label: 'カラオケ種別', readonly: true),
+            field(:name, label: 'アーティスト名', readonly: true),
+            field(:name_reading, label: 'アーティスト名読み'),
+            field(:url, label: 'URL', type: :url)
           ],
-          associations: %i[circles songs dam_songs],
           list: display_artist_list,
           operations: [
             operation('DAMアーティスト読みを補完', key: :fetch_dam_artist, method_name: :fill_dam_artist_readings, group: '外部取得', async: true, repeat_while_created: true, max_attempts: 3, confirmation: '外部サイトへアクセスしてDAMアーティスト読みを補完します。実行しますか？'),

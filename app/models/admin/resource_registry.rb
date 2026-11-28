@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
 module Admin
-  # sort_by: 表示用の項目（helper で作る値など）を、実際の列で並べ替えるときに指定する
-  Field = Data.define(:name, :label, :type, :index, :show, :form, :readonly, :sortable, :sort_by, :options, :link, :helper, :count_association)
+  # 編集フォームの入力と、変更履歴の項目名に使う（一覧の列は List の columns で決める）
+  Field = Data.define(:name, :label, :type, :form, :readonly, :options)
   # type: :reference は選択肢を持たず、ID やコードで絞る（値は形だけ確かめ、ラベルは lookup で引く）
   Filter = Data.define(:name, :label, :type, :options, :apply, :lookup)
   Operation = Data.define(
@@ -26,8 +26,7 @@ module Admin
     :max_attempts
   )
 
-  # 一覧の定義（どのリソースも持つ）。列はここで決め、fields の index・sortable・sort_by・count_association は見ない
-  # （旧一覧が使っていた項目。定義から外すのは別の機会にする）
+  # 一覧の定義（どのリソースも持つ）。表の列・並べ替え・件数の列はここで決める
   #
   # - columns: 表の列。priority は :primary（常時・2 列まで）／:secondary（md 以上）／:wide（xl 以上）。
   #   cell は admin/records/cells/_<cell> のパーシャル名（なければ format で書く: :text・:date・:number）。
@@ -59,7 +58,6 @@ module Admin
     :search,
     :filters,
     :fields,
-    :associations,
     :operations,
     :strong_parameters,
     :list

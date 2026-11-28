@@ -17,9 +17,7 @@ module Admin
       ].freeze
       KARAOKE_CANDIDATE_HANDLERS = %i[fetch_dam_song fetch_joysound_detail].freeze
 
-      def initialize(resource:, operation:, params:, scope:)
-        @resource = resource
-        @operation = operation
+      def initialize(params:, scope:)
         @params = params
         @scope = scope
       end
@@ -41,10 +39,10 @@ module Admin
 
       private
 
-      attr_reader :operation, :params, :scope
+      attr_reader :params, :scope
 
       def song_tsv_operation
-        @song_tsv_operation ||= SongTsvOperation.new(resource: @resource, operation:, params:, scope:)
+        @song_tsv_operation ||= SongTsvOperation.new(params:, scope:)
       end
 
       def song_integrity_operation
