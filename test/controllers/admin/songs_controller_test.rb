@@ -26,10 +26,16 @@ module Admin
       assert_select 'nav[aria-label="現在地"] ol li[aria-current="page"]', text: '配信曲'
     end
 
-    test 'a results frame request renders only the frame, without the layout' do
+    test 'a results frame request renders only the frame, with the same tracked assets as the page' do
       create_song(title: '枠だけの曲')
+      get admin_songs_path
+      page_assets = css_select('head [data-turbo-track="reload"]').map(&:to_html)
 
       get admin_songs_path(q: '枠だけ'), headers: RESULTS_FRAME
+
+      # 枠の移動は履歴に積むので、追跡アセットが本体と違うと Turbo がスクロールの処理を止めてしまう
+      assert_equal page_assets, css_select('head [data-turbo-track="reload"]').map(&:to_html)
+      assert_equal 2, page_assets.size
 
       assert_response :success
       assert_select 'turbo-frame#admin-results', 1

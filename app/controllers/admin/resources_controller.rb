@@ -174,13 +174,14 @@ module Admin
                                              list: @resource.list).filtered_count
     end
 
-    # 新しい一覧。結果の Turbo Frame だけを読み直すときは、外枠もメニューの件数も描かない
+    # 新しい一覧。結果の Turbo Frame だけを読み直すときは、外枠もメニューの件数も描かない。
+    # ただし枠の移動は履歴に積むので、追跡アセットだけを持つ薄いレイアウトで包む（layouts/admin_next_frame）
     def render_record_list
       scope = policy_scope(model)
       query = ResourceIndexQuery.new(resource: @resource, params:, scope:, list: @resource.list)
       @list = RecordList.new(resource: @resource, query:, scope:, counter: admin_metric_counter)
       remember_index_query(@resource)
-      return render partial: 'admin/records/results', locals: { list: @list } if turbo_frame_request?
+      return render 'admin/records/results_frame', layout: 'admin_next_frame' if turbo_frame_request?
 
       render 'admin/records/index'
     end

@@ -50,6 +50,29 @@ class AdminSongListTest < ApplicationSystemTestCase
     assert_field 'admin-search-q', with: ''
   end
 
+  # 結果の枠の移動は履歴に積む。枠の応答に本体と同じ追跡アセットがないと、Turbo がそのページを閉じるまでスクロールの処理を止めてしまう
+  test 'after the results change, a detail opens at its top and back returns to the same place in the list' do
+    Prosopite.pause { 60.times { |i| create_song(title: format('並びの曲 %02d', i)) } }
+    page.driver.browser.manage.window.resize_to(375, 812)
+    visit admin_songs_path
+
+    click_on '原曲未紐付け'
+    assert_selector 'button[aria-pressed="true"][data-admin-chip="原曲未紐付け"]'
+
+    page.execute_script("document.querySelectorAll('a.row-link')[30].scrollIntoView({ block: 'center' })")
+    list_position = page.evaluate_script('window.scrollY')
+    assert_operator list_position, :>, 0
+    title = page.evaluate_script("document.querySelectorAll('a.row-link')[30].textContent")
+    page.execute_script("document.querySelectorAll('a.row-link')[30].click()")
+
+    assert_selector 'h1', text: title
+    assert_scroll_position 0
+
+    page.go_back
+    assert_selector 'button[aria-pressed="true"][data-admin-chip="原曲未紐付け"]'
+    assert_scroll_position list_position
+  end
+
   test 'the slash key moves to the list search' do
     visit admin_songs_path
 
@@ -68,5 +91,20 @@ class AdminSongListTest < ApplicationSystemTestCase
     assert_selector 'th', text: '原曲'
     # 曲番号の列は隠れるが、タイトルの 2 行目に出る（曲番号で探したときに確かめられるように）
     assert_selector '[data-admin-song-number]', text: '1111-22'
+  end
+
+  private
+
+  # スクロールは描画の後に動くので、待ちながら確かめる（1px のずれは許す）
+  def assert_scroll_position(expected)
+    actual = nil
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + Capybara.default_max_wait_time
+    loop do
+      actual = page.evaluate_script('window.scrollY')
+      break if (actual - expected).abs <= 1 || Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
+
+      sleep 0.05
+    end
+    assert_in_delta expected, actual, 1
   end
 end

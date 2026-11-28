@@ -9,8 +9,7 @@
     <meta name="turbo-prefetch" content="false">
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
-    <%= stylesheet_link_tag "admin_next", "data-turbo-track": "reload" %>
-    <%= javascript_include_tag "admin_next", "data-turbo-track": "reload", type: "module" %>
+    <%= render "admin/ui/tracked_assets" %>
   </head>
 
   <%# data-admin-layout は、旧画面の非同期移動が新しい画面を受け取ったときに普通の移動へ切り替える目印 %>

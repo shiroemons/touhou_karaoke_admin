@@ -1,0 +1,12 @@
+<%# 結果の枠だけを返すときのレイアウト。枠の移動は履歴に積む（turbo-action）ので、Turbo がこの応答をページとして読む。
+    そのとき本体と同じ追跡アセットがないと、スクロールの処理が止まったままになる（admin/ui/_tracked_assets）。
+    メニューやヘッダーは出さない（枠の読み直しでクエリを増やさないため） %>
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <%= render "admin/ui/tracked_assets" %>
+  </head>
+  <body>
+    <%= yield %>
+  </body>
+</html>
