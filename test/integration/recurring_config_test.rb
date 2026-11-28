@@ -8,7 +8,7 @@ class RecurringConfigTest < ActiveSupport::TestCase
     task = config.dig('production', 'prune_admin_operation_progresses')
     schedule = task.fetch('schedule')
 
-    assert_equal 'Admin::OperationProgress.prune_older_than!(7.days.ago)', task.fetch('command')
+    assert_equal 'Admin::OperationProgress.prune_older_than!(Admin::OperationProgress::RETENTION.ago)', task.fetch('command')
     assert_equal 'every day at 3:20am Asia/Tokyo', schedule
 
     cron = Fugit.parse(schedule)

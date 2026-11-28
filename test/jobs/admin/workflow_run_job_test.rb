@@ -138,6 +138,62 @@ module Admin
       Rails.logger = original_logger
     end
 
+    test 'records each lane result with song changes counted by karaoke type' do
+      run_id = SecureRandom.uuid
+      WorkflowRunProgress.create!(run_id, workflow: WorkflowDefinition.fetch('dam'))
+      dam_artist = create_display_artist(karaoke_type: 'DAM')
+      joysound_artist = create_display_artist(karaoke_type: 'JOYSOUND')
+
+      fake_runner = lambda do |operation_key, progress_id|
+        if operation_key == 'fetch_dam_songs'
+          create_song(display_artist: dam_artist)
+          create_song(display_artist: joysound_artist) # 他レーンの増減はこのレーンに数えない
+          OperationProgress.update!(progress_id, failure_summary: { failed_count: 3, stopped: false, failures: [] })
+        end
+        OperationProgress.complete!(progress_id, label: "#{operation_key}完了", detail: '変更なし（追加・更新・削除はありません）')
+        FakeRunnerResult.new("#{operation_key}完了", nil, nil, nil, { change_summary: { created_count: 0 } })
+      end
+
+      stub_operation_runner(fake_runner) do
+        WorkflowRunJob.perform_now(workflow_key: 'dam', progress_id: run_id)
+      end
+
+      record = OperationProgress::Record.find(run_id)
+      lane = record.result.dig('lanes', 'dam')
+      fetch_step = WorkflowRunProgress.read(run_id).dig(:workflow, :steps).find { |step| step[:operation_key] == 'fetch_dam_songs' }
+
+      assert_equal 'workflow:dam', record.operation_key
+      assert_equal 'partial', record.state
+      assert_not_nil record.finished_at
+      assert_equal 'partial', lane['state']
+      assert_equal 1, lane['created_count']
+      assert_equal 3, lane['failed_count']
+      assert_equal ['DAM候補を配信曲へ登録'], lane['failed_steps'].pluck('label')
+      assert_equal 3, fetch_step[:failed_count]
+    end
+
+    test 'records the lane as failed when a step raises' do
+      run_id = SecureRandom.uuid
+      WorkflowRunProgress.create!(run_id, workflow: WorkflowDefinition.fetch('dam'))
+
+      fake_runner = lambda do |operation_key, progress_id|
+        raise 'DAM に接続できません' if operation_key == 'fetch_dam_songs'
+
+        OperationProgress.complete!(progress_id, label: "#{operation_key}完了", detail: '変更なし（追加・更新・削除はありません）')
+        FakeRunnerResult.new("#{operation_key}完了", nil, nil, nil, { change_summary: { created_count: 0 } })
+      end
+
+      stub_operation_runner(fake_runner) do
+        assert_raises(RuntimeError) { WorkflowRunJob.perform_now(workflow_key: 'dam', progress_id: run_id) }
+      end
+
+      record = OperationProgress::Record.find(run_id)
+
+      assert_equal 'failed', record.state
+      assert_equal 'failed', record.result.dig('lanes', 'dam', 'state')
+      assert_includes record.result.dig('lanes', 'dam', 'error'), 'DAM に接続できません'
+    end
+
     def stub_operation_runner(fake_runner)
       original_new = OperationRunner.method(:new)
       OperationRunner.define_singleton_method(:new) do |operation:, params:, **_unused|

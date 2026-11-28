@@ -48,11 +48,15 @@ module Admin
       raise failed_thread[:error] if failed_thread
     end
 
+    # レーンの結果（成否・失敗した手順・配信曲の増減）は、途中で失敗しても実行記録に残す
     def run_branch(progress_id, stage, branch, actor)
+      lane = WorkflowLaneSummary.new(branch.key)
       branch.steps.select(&:numbered).each do |step|
-        run_step(progress_id, stage, branch, step, actor)
+        lane.add_step(**run_step(progress_id, stage, branch, step, actor))
       end
+      WorkflowRunProgress.record_lane!(progress_id, branch.key, lane.to_h)
     rescue StandardError => e
+      WorkflowRunProgress.record_lane!(progress_id, branch.key, lane.to_h(error: e)) if lane
       Thread.current[:error] = e
       raise
     end
@@ -65,6 +69,7 @@ module Admin
       max_attempts = repeatable_step?(step, operation) ? operation.max_attempts : 1
       attempt = 0
       child_progress_id = nil
+      child_result = {}
 
       # ワークフローのステップは仕様上1件ずつ逐次実行され、ステップごとに自身の進捗行を
       # 更新する(mark_step!/update_detail!)。これは複数レコードをまとめて扱えない
@@ -89,8 +94,15 @@ module Admin
             params: operation_params,
             scope: resource.model.all
           ).run
-          detail = OperationProgress.read(child_progress_id)[:detail]
-          WorkflowRunProgress.mark_step!(progress_id, step_key, status: 'completed', progress_id: child_progress_id, attempt:, detail:)
+          child_progress = OperationProgress.read(child_progress_id)
+          detail = child_progress[:detail]
+          # 繰り返し実行では、前の回で失敗した件も次の回で取り直すので、最後の回の失敗だけを数える
+          child_result = child_progress[:result].to_h
+          WorkflowRunProgress.mark_step!(
+            progress_id, step_key,
+            status: 'completed', progress_id: child_progress_id, attempt:, detail:,
+            failed_count: child_result['failed_count'].to_i, stopped: child_result['stopped'] == true
+          )
           Rails.logger.info(
             "Admin::WorkflowRunJob step completed workflow_progress_id=#{progress_id} step=#{step_key} " \
             "resource=#{resource.key} operation=#{operation.key} attempt=#{attempt} progress_id=#{child_progress_id} " \
@@ -99,6 +111,8 @@ module Admin
           break unless repeat_step?(result, detail, attempt, max_attempts)
         end
       end
+
+      { key: step_key, label: operation.label, failed_count: child_result['failed_count'].to_i, stopped: child_result['stopped'] == true }
     rescue StandardError => e
       WorkflowRunProgress.mark_step!(progress_id, step_key, status: 'failed', progress_id: child_progress_id, error: e.message) if defined?(step_key)
       raise

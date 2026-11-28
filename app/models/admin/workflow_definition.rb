@@ -11,6 +11,14 @@ module Admin
       end
     end
 
+    # レーン（Branch）ごとに、増減を数える配信曲の種別。全体更新では JOYSOUND と DAM が並列に走るため、
+    # テーブル全体の増減ではなく種別ごとに数えないとレーンの結果が混ざる
+    LANE_KARAOKE_TYPES = {
+      'music_post' => 'JOYSOUND(うたスキ)',
+      'joysound' => 'JOYSOUND',
+      'dam' => 'DAM'
+    }.freeze
+
     class << self
       def all
         definitions.index_by(&:key)

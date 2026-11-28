@@ -20,6 +20,13 @@ module Admin
       call(current:, total:, detail: "処理済み: #{current}/#{total}#{unit}")
     end
 
+    # 件単位の失敗の集計（ParallelProcessor::FailureTracker#summary）を実行記録へ渡す。進捗の表示は変えない
+    def report_failures(summary)
+      return if summary.blank?
+
+      self.class.report(progress:, failure_summary: summary)
+    end
+
     def self.percentage(current, total, range: 8..96)
       return range.end if total.to_i.zero?
 

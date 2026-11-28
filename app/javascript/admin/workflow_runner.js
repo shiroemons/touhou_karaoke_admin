@@ -201,11 +201,12 @@ export const setupAdminWorkflowRunner = ({ showFlash } = {}) => {
         payload.workflow?.steps?.forEach(applyStep)
         applyResults(payload)
         runner.dataset.adminWorkflowState = payload.state
-        if (payload.state === "completed" && !completionNotified) {
+        // partial（一部失敗）も最後まで回り終えた状態なので、完了として扱う
+        if ((payload.state === "completed" || payload.state === "partial") && !completionNotified) {
           completionNotified = true
           showFlash?.(payload.label || `${payload.workflow?.workflow_label || "更新"}が完了しました。`)
         }
-        if (payload.state === "completed" || payload.state === "failed") stopPolling()
+        if (["completed", "partial", "failed"].includes(payload.state)) stopPolling()
       } catch (error) {
         if ((error?.name === "AbortError" && !requestTimeout?.timedOut()) || pollingStopped || !runnerIsMounted()) {
           stopPolling()

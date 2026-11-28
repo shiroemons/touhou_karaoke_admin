@@ -132,7 +132,7 @@ export class AdminOperationProgress {
     }
 
     if (payload.state === "running") this.activateStep("execute")
-    if (payload.state === "completed") this.finish(payload)
+    if (payload.state === "completed" || payload.state === "partial") this.finish(payload)
     if (payload.state === "failed") this.fail(payload.detail || label)
   }
 
