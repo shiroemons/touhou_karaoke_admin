@@ -28,6 +28,9 @@
     </div>
   </div>
 
+  <%# 要約は結果の枠の外に置く（条件を変えても読み直さない。全体の見通しなので） %>
+  <%= render "admin/records/summaries/#{@resource.list.summary}", resource: @resource if @resource.list.summary %>
+
   <% if searchable %>
     <%= form_with url: admin_resources_path(@resource), method: :get, id: Admin::RecordsHelper::LIST_FORM, class: "flex gap-2", html: { role: "search" },
                   data: { turbo_frame: Admin::RecordsHelper::LIST_FRAME, turbo_action: "replace", search_input_target: "form" } do %>

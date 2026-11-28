@@ -227,6 +227,11 @@ module Admin
                                          list:)
           assert_equal({ name.to_s => value.to_s }, query.active_filters, "#{where}: #{name}=#{value} is not a valid condition")
         end
+        # セグメントの条件やチップと同じ値を「＋条件」にも置くと、同じ操作が 2 か所に出る（セグメントの条件は外せる条件にも出ない）
+        more_pairs = list.more.flat_map { |name, values| values.map { |value| [name.to_s, value.to_s] } }
+        assert_empty more_pairs & list.chips.map { |chip| [chip.filter.to_s, chip.value] }, "#{where}: more conditions repeat a chip"
+        assert_not_includes list.more.keys.map(&:to_s), list.segment&.filter.to_s, "#{where}: more conditions repeat the segment"
+        assert lookup.exists?("admin/records/summaries/#{list.summary}", [], true), "#{where}: summary #{list.summary} is missing" if list.summary
         list.chips.select(&:metric).each do |chip|
           assert_equal resource.key, Metrics.fetch(chip.metric).resource_key, "#{where}: chip #{chip.label} counts another resource"
         end

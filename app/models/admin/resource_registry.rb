@@ -41,8 +41,9 @@ module Admin
   # - empty_links: 0 件のとき、同じ検索語で探しに行ける一覧のリソースキー
   # - searchable: 検索窓を出すか（全件を出す短い一覧は false）
   # - tabs: 一覧の上に出す、同じ仲間の一覧への切り替え（リソースキーの並び。状態は持たないただのリンク）
+  # - summary: 一覧の上に出す要約（admin/records/summaries/_<名前> のパーシャル）。一覧の条件に関係なく全体を出す
   List = Data.define(:columns, :segment, :chips, :more, :select, :includes, :header_links, :empty_links, :per_page, :search_placeholder,
-                     :searchable, :tabs)
+                     :searchable, :tabs, :summary)
   Column = Data.define(:key, :label, :priority, :sort, :cell, :format, :align, :width)
   Chip = Data.define(:filter, :value, :label, :metric)
   Segment = Data.define(:filter, :label, :all_label, :labels)

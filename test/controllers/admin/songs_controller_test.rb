@@ -236,9 +236,21 @@ module Admin
       get admin_songs_path(q: '見つからない語'), headers: RESULTS_FRAME
 
       assert_select '[data-admin-empty]' do
-        assert_select 'button', text: '条件を外す'
+        assert_select 'button[data-admin-clear="query"]', text: '検索語を外す'
         assert_select 'a[data-admin-empty-link="dam_song"][href=?]', admin_dam_songs_path(q: '見つからない語')
         assert_select 'a[data-admin-empty-link="joysound_music_post"]'
+      end
+    end
+
+    test 'an empty result with filters offers dropping only the filters and keeps the search words' do
+      create_song(title: '残す検索語の曲', karaoke_type: 'DAM')
+
+      get admin_songs_path(q: '残す検索語', filters: { karaoke_type: 'joysound' }), headers: RESULTS_FRAME
+
+      assert_select '[data-admin-empty]' do
+        assert_select 'form:has(button[data-admin-clear="filters"]) input[type="hidden"][name="q"][value=?]', '残す検索語'
+        assert_select 'form:has(button[data-admin-clear="filters"]) input[name^="filters"]', 0
+        assert_select 'button[data-admin-clear="query"]', 0
       end
     end
 

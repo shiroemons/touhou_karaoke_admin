@@ -118,6 +118,13 @@ module Admin
 
       get admin_joysound_songs_path(filters: { service_enabled: 'smartphone' }), headers: RESULTS_FRAME
       assert_equal %w[スマホのみ 両方有効].sort, row_titles.sort
+      # チップ（家庭用対応）と同じ条件の別の値なので、どのチップも押されない。外せる条件として見せる
+      assert_select 'button[data-admin-chip="家庭用対応"][aria-pressed="false"]'
+      assert_select 'button[data-admin-active-condition="対応サービス: スマートフォン"]'
+
+      get admin_joysound_songs_path(filters: { service_enabled: 'home_karaoke' }), headers: RESULTS_FRAME
+      assert_select 'button[data-admin-chip="家庭用対応"][aria-pressed="true"]'
+      assert_select 'button[data-admin-active-condition]', 0
 
       get admin_joysound_songs_path(filters: { service_enabled: 'both' }), headers: RESULTS_FRAME
       assert_equal %w[両方有効], row_titles

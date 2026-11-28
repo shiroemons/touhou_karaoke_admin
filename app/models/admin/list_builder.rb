@@ -27,7 +27,8 @@ module Admin
         per_page: options.fetch(:per_page, LIST_PER_PAGE),
         search_placeholder: options.fetch(:search_placeholder, nil),
         searchable: options.fetch(:searchable, true),
-        tabs: options.fetch(:tabs, [])
+        tabs: options.fetch(:tabs, []),
+        summary: options.fetch(:summary, nil)
       )
     end
 

@@ -94,8 +94,11 @@
   <% else %>
     <div class="panel panel-section grid justify-items-center gap-3 text-center" data-admin-empty>
       <p class="font-medium">条件に一致する<%= resource.label %>はありません。</p>
-      <% if list.filtering? %>
-        <%= admin_list_button(resource, list.cleared_params, keep_query: false, label: "条件を外す", class: "btn btn-sm") %>
+      <%# 絞り込みがあれば、それだけを外して検索語は残す（検索語がいちばんの手がかりなので）。検索語だけなら検索語を外す %>
+      <% if list.filters.any? %>
+        <%= admin_list_button(resource, list.cleared_params.merge(q: list.q).compact, label: "絞り込みを外す", class: "btn btn-sm", data: { admin_clear: "filters" }) %>
+      <% elsif list.q %>
+        <%= admin_list_button(resource, list.cleared_params, keep_query: false, label: "検索語を外す", class: "btn btn-sm", data: { admin_clear: "query" }) %>
       <% end %>
       <% if list.q && resource.list.empty_links.any? %>
         <p class="flex flex-wrap justify-center gap-x-4 gap-y-1 text-sm">

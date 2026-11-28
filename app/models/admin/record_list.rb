@@ -93,11 +93,11 @@ module Admin
       end
     end
 
-    # 外せる条件のチップ（検索語と、セグメント・チップでは見えない条件）。セグメントとチップは押下状態で見えるので二重に出さない。
-    # 「＋条件」で選んだものに加え、URL で付いた条件（サービスの有無など）もここに出して、外せるようにする
+    # 外せる条件のチップ（検索語と、セグメント・チップでは見えない条件）。セグメントと、押されたチップは押下状態で見えるので二重に出さない。
+    # 「＋条件」で選んだものに加え、URL で付いた条件（サービスの有無など）もここに出して、外せるようにする。
+    # チップと同じ条件の別の値（チップは「家庭用対応」、＋条件で「スマートフォン」）は、どのチップも押されないのでここに出す
     def active_conditions
-      shown = [list.segment&.filter, *list.chips.map(&:filter)].compact.map(&:to_s)
-      conditions = filters.except(*shown).map do |name, value|
+      conditions = filters.reject { |name, value| shown_as_button?(name, value) }.map do |name, value|
         ActiveCondition.new(label: condition_label(resource.filter_by_name(name), value), params: params_with(filters: { name => nil }))
       end
       conditions.unshift(ActiveCondition.new(label: "検索語: #{q}", params: params_with(q: nil))) if q
@@ -136,6 +136,13 @@ module Admin
     private
 
     attr_reader :scope, :counter
+
+    # セグメントの条件と、チップと同じ値の条件は、ボタンの押下状態で見えている
+    def shown_as_button?(name, value)
+      return true if list.segment&.filter.to_s == name
+
+      list.chips.any? { |chip| chip.filter.to_s == name && chip.value == value.to_s }
+    end
 
     # 「分類: 東方アレンジ」「動画: ニコニコあり」（値は ResourceIndexQuery#active_filters で整えたもの）
     def condition_label(filter, value)
