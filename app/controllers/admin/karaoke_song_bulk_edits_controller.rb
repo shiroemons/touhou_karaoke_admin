@@ -67,31 +67,33 @@ module Admin
       @query = params[:q].to_s.strip
       @original_song_titles = OriginalSong.non_duplicated.order(:title).pluck(:title)
 
-      # 検索と絞り込みは配信曲の一覧と同じ ResourceIndexQuery に任せる（検索の対象も一覧と同じになる）
+      # 検索と絞り込みは配信曲の一覧と同じ ResourceIndexQuery に任せる（検索の対象も一覧と同じになる）。
+      # 借りるのは絞り込みだけ（records は一覧の表示用の列も読むので使わない）。並びは base_scope、ページ送りは一覧と同じ丸め
       query = Admin::ResourceIndexQuery.new(resource: song_resource, params: query_params, scope: base_scope, list: song_resource.list)
-      @page = query.page
-      @total_count = query.total_count
-      @total_pages = query.total_pages
-      @songs = query.records.load
+      window = Admin::PageWindow.new(requested: params[:page], total_count: query.filtered_count, per_page: song_resource.list.per_page)
+      @page = window.page
+      @total_count = window.total_count
+      @total_pages = window.total_pages
+      @songs = window.paginate(query.filtered_scope).load
     end
 
     def song_resource
       Admin::ResourceRegistry.fetch(:song)
     end
 
-    # 並びは今までどおりアーティスト名 → タイトル（一覧の既定の並びは、この後ろに付くだけ）
+    # 並びは今までどおりアーティスト名 → タイトル（同じ並びの曲が多いので、最後に id でページ送りを安定させる）
     def base_scope
       policy_scope(Song)
         .includes(original_songs: :original)
         .left_outer_joins(:display_artist)
         .order('display_artists.name asc')
-        .order(title: :asc)
+        .order(title: :asc, id: :asc)
     end
 
     # 表示対象（status）は URL の値のまま受け、一覧の「原曲紐付け」の絞り込みに言い換える
     def query_params
       filters = { 'missing' => { original_link: 'missing' }, 'linked' => { original_link: 'linked' } }.fetch(requested_status, {})
-      ActionController::Parameters.new(q: @query.presence, page: params[:page].presence, filters:)
+      ActionController::Parameters.new(q: @query.presence, filters:)
     end
 
     def requested_status

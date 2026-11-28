@@ -14,7 +14,7 @@ module Admin
     end
 
     def records
-      paged = ordered_scope.offset((page - 1) * per_page).limit(per_page)
+      paged = page_window.paginate(ordered_scope)
       return paged if list.select.blank?
 
       paged.select(model.arel_table[Arel.star], *list.select.map { |name, sql| Arel.sql("(#{sql}) AS #{model.connection.quote_column_name(name)}") })
@@ -40,17 +40,12 @@ module Admin
       filtered_scope.except(:includes).count
     end
 
-    def total_pages
-      [(total_count.to_f / per_page).ceil, 1].max
+    # ページ番号の丸めは一括編集 2 画面と同じ（Admin::PageWindow）
+    def page_window
+      @page_window ||= PageWindow.new(requested: scalar_param(:page), total_count:, per_page:)
     end
 
-    # 最後のページで止める（大きすぎる数で OFFSET があふれて 500 にならないように）
-    def page
-      requested_page = scalar_param(:page).to_i
-      requested_page = 1 unless requested_page.positive?
-      [requested_page, total_pages].min
-    end
-
+    delegate :page, :total_pages, to: :page_window
     delegate :per_page, to: :list
 
     # 効いている絞り込み。知らない名前や、フィルターの種類に合わない値（1 つの値のところに配列など）は捨てる。
