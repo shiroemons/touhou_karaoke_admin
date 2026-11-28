@@ -1,0 +1,40 @@
+<%# ミュージックポストの詳細。見出し（タイトル・アーティスト・残り）→ 情報 %>
+<% song = record.joysound_url.present? ? Song.music_post.where(url: record.joysound_url).order(:created_at, :id).first : nil %>
+<section class="panel panel-section grid gap-2" aria-labelledby="admin-detail-title">
+  <p class="flex flex-wrap items-center gap-2 text-sm"><%= render "admin/records/cells/music_post_remaining", record:, resource: %></p>
+  <h1 id="admin-detail-title" class="text-xl font-bold break-words"><%= record.title %></h1>
+  <p class="text-muted" data-admin-detail-artist><%= record.artist %></p>
+  <% if policy(record).update? %>
+    <p><%= link_to safe_join([admin_icon("pencil"), "JOYSOUND URL を編集"]), edit_admin_resource_path(resource, record), class: "btn btn-sm" %></p>
+  <% end %>
+</section>
+
+<section class="panel panel-section grid gap-3" aria-labelledby="admin-detail-info" data-admin-detail-info>
+  <h2 id="admin-detail-info" class="font-semibold">情報</h2>
+  <dl class="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-sm">
+    <dt class="text-muted">配信期限</dt>
+    <dd><%= render "admin/records/cells/music_post_deadline", record:, resource: %></dd>
+    <dt class="text-muted">プロデューサー</dt>
+    <dd class="min-w-0 break-words"><%= record.producer %></dd>
+    <dt class="text-muted">URL</dt>
+    <dd class="min-w-0 break-all"><%= link_to record.url, record.url, class: "link", target: "_blank", rel: "noopener" %></dd>
+    <dt class="text-muted">JOYSOUND URL</dt>
+    <dd class="min-w-0 break-all" data-admin-detail-joysound-url>
+      <% if record.joysound_url.present? %>
+        <%= link_to record.joysound_url, record.joysound_url, class: "link", target: "_blank", rel: "noopener" %>
+      <% else %>
+        <span class="text-muted">未設定</span>
+      <% end %>
+    </dd>
+    <dt class="text-muted">登録</dt>
+    <dd data-admin-detail-registration="<%= song ? "registered" : (record.joysound_url.blank? ? "missing_url" : "unregistered") %>">
+      <% if song %>
+        <%= link_to safe_join([admin_abbr(admin_icon("check"), "登録済み"), " ", song.title]), admin_resource_path(Admin::ResourceRegistry.fetch(:song), song), class: "link break-words", data: admin_resource_link_data(:song) %>
+      <% elsif record.joysound_url.blank? %>
+        <span class="badge badge-ghost badge-sm">URLなし</span>
+      <% else %>
+        <span class="badge badge-ghost badge-sm">未登録</span>
+      <% end %>
+    </dd>
+  </dl>
+</section>

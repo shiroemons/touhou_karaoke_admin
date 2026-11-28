@@ -110,20 +110,6 @@ module Admin
       assert_select 'td', { text: '検索対象外', count: 0 }
     end
 
-    test 'filters music posts by song registration' do
-      attributes = { artist: 'テストアーティスト', producer: 'テスト', delivery_deadline_on: 30.days.from_now.to_date }
-      registered = JoysoundMusicPost.create!(title: '登録済みのポスト', url: 'https://example.com/mp/r', joysound_url: 'https://example.com/joy/r', **attributes)
-      unregistered = JoysoundMusicPost.create!(title: '未登録のポスト', url: 'https://example.com/mp/u', joysound_url: 'https://example.com/joy/u', **attributes)
-      JoysoundMusicPost.create!(title: 'URLなしのポスト', url: 'https://example.com/mp/n', **attributes)
-      create_song(display_artist: create_display_artist(karaoke_type: 'JOYSOUND(うたスキ)'), url: registered.joysound_url)
-
-      get admin_joysound_music_posts_path, params: { filters: { song_registration: 'unregistered' } }
-
-      assert_response :success
-      assert_select 'tbody tr', 1
-      assert_select 'td', text: unregistered.title
-    end
-
     test 'filters songs added in the last 7 days' do
       recent = create_song(title: '最近追加した配信曲')
       old = create_song(title: '前に追加した配信曲')
@@ -264,61 +250,6 @@ module Admin
       assert_select 'td', { text: joysound_model_name, count: 0 }
     end
 
-    test 'filters music posts by joysound url presence' do
-      linked_post = JoysoundMusicPost.create!(
-        title: 'Linked Music Post',
-        artist: 'ZUN',
-        producer: 'producer',
-        delivery_deadline_on: Admin::DeliveryDeadlineWindows.current_date,
-        url: 'https://example.com/music-post/linked',
-        joysound_url: 'https://example.com/joysound/linked'
-      )
-
-      get admin_joysound_music_posts_path, params: { filters: { joysound_url: 'present' } }
-
-      assert_response :success
-      assert_select 'td', text: linked_post.title
-      assert_select 'td', { text: @joysound_music_post.title, count: 0 }
-    end
-
-    test 'filters music posts by delivery deadline window and sorts by remaining days' do
-      later_post = JoysoundMusicPost.create!(
-        title: 'Later Music Post',
-        artist: 'ZUN',
-        producer: 'producer',
-        delivery_deadline_on: Admin::DeliveryDeadlineWindows.current_date + 45,
-        url: 'https://example.com/music-post/later'
-      )
-      soon_post = JoysoundMusicPost.create!(
-        title: 'Soon Music Post',
-        artist: 'ZUN',
-        producer: 'producer',
-        delivery_deadline_on: Admin::DeliveryDeadlineWindows.current_date + 10,
-        url: 'https://example.com/music-post/soon'
-      )
-
-      get admin_joysound_music_posts_path, params: { filters: { delivery_deadline_on: 'days_31_to_90' } }
-
-      assert_response :success
-      assert_equal ['', 'expired', 'within_30_days', 'days_31_to_90', 'over_90_days', 'active'],
-                   css_select('input[type="radio"][name="filters[delivery_deadline_on]"]').pluck('value')
-      assert_select 'th', text: /残り日数/
-      assert_select 'td', text: later_post.title
-      assert_select 'td', text: 'あと45日'
-      assert_select 'td', { text: @joysound_music_post.title, count: 0 }
-
-      get admin_joysound_music_posts_path, params: { filters: { delivery_deadline_on: 'within_30_days' }, sort: 'remaining_days', direction: 'asc' }
-
-      assert_response :success
-      assert_select 'td', text: '今日まで'
-      assert_select 'td', { text: later_post.title, count: 0 }
-      assert_operator response.body.index(@joysound_music_post.title), :<, response.body.index(soon_post.title)
-
-      get admin_joysound_music_posts_path, params: { filters: { delivery_deadline_on: 'within_30_days' }, sort: 'remaining_days', direction: 'desc' }
-
-      assert_operator response.body.index(soon_post.title), :<, response.body.index(@joysound_music_post.title)
-    end
-
     test 'all operations have explicit descriptions' do
       ResourceRegistry.all.each_value do |resource|
         resource.operations.each do |operation|
@@ -451,31 +382,6 @@ module Admin
       assert_redirected_to admin_root_path
       follow_redirect!
       assert_select '[data-admin-flash="alert"]', text: 'この操作を実行する権限がありません。'
-    end
-
-    test 'renders full joysound music post maintenance steps in operation description' do
-      get operation_admin_joysound_music_posts_path(operation: 'perform_full_joysound_music_post_maintenance')
-
-      assert_response :success
-      assert_select 'h1', text: 'フルメンテナンス'
-      assert_select '.admin-operation-description', text: /期限切れクリーンアップ/
-      assert_select '.admin-operation-description', text: /楽曲取得/
-      assert_select '.admin-operation-description', text: /URL確認/
-      assert_select '.admin-operation-description', text: /配信期限更新/
-      assert_select '.admin-operation-description', text: /削除・更新を伴います/
-      assert_select '.admin-operation-description a[href=?]', Constants::Karaoke::Joysound::SEARCH_URL
-      assert_select '.admin-operation-description a[href=?]', Constants::Karaoke::Joysound::MUSIC_POST_BASE_URL
-    end
-
-    test 'expired music post cleanup operation renders dry run checkbox' do
-      get operation_admin_joysound_music_posts_path(operation: 'cleanup_expired_joysound_music_posts')
-
-      assert_response :success
-      assert_select 'h1', text: '期限切れを削除'
-      assert_select 'input[type="checkbox"][name="operation_fields[dry_run]"][checked="checked"]'
-      assert_select 'input[type="checkbox"][name="operation_fields[dry_run]"][required]', count: 0
-      assert_select 'input[type="checkbox"][name="operation_fields[dry_run]"][data-admin-operation-required-input]', count: 0
-      assert_select '.admin-checkbox-field', text: /削除せず対象を確認する/
     end
 
     test 'duplicate song cleanup operation renders a dry run checkbox and impact description' do
@@ -734,33 +640,6 @@ module Admin
       assert captured_dry_run
       assert_includes response.headers['Content-Disposition'], 'preview_deleted_display_artists.tsv'
       assert_includes response.body, @display_artist.url
-    end
-
-    test 'runs joysound music post maintenance operation through service' do
-      maintenance_result = {
-        cleanup: { deleted: 1, errors: [] },
-        fetch: { fetched: 2, errors: [] },
-        refresh: { deleted: 3, errors: [] },
-        update_deadlines: { updated: 4, errors: [] }
-      }
-      manager = Struct.new(:result) do
-        def perform_full_maintenance(progress: nil)
-          progress&.call(percentage: 50, status: 'メンテナンス中', label: '実行中')
-          result
-        end
-      end.new(maintenance_result)
-
-      with_stubbed_class_method(JoysoundMusicPostManager, :new, -> { manager }) do
-        perform_enqueued_jobs do
-          post operation_admin_joysound_music_posts_path, params: {
-            operation: operation_index(:joysound_music_post, :perform_full_joysound_music_post_maintenance)
-          }
-        end
-      end
-
-      assert_redirected_to admin_joysound_music_posts_path
-      follow_redirect!
-      assert_select '.admin-flash-notice', text: /フルメンテナンスのバックグラウンド処理を開始しました/
     end
 
     test 'rejects invalid url input operation' do

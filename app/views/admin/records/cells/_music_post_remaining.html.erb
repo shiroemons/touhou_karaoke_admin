@@ -1,0 +1,10 @@
+<%# 残りの日数。状態のバッジと同じ部品で、色だけに頼らず文とアイコンで分かるようにする
+    （赤＝期限切れ、琥珀＝残り 30 日以内、灰＝それ以外） %>
+<% label = Admin::DeliveryDeadlineWindows.remaining_days_label(record.delivery_deadline_on) %>
+<% if label %>
+  <% days = (record.delivery_deadline_on - Admin::DeliveryDeadlineWindows.current_date).to_i %>
+  <% state, tone, icon = if days.negative? then %w[expired failed circle-x] elsif days <= Admin::DeliveryDeadlineWindows::SOON_DAYS then %w[soon partial clock] else %w[later pending calendar] end %>
+  <span class="status-badge tone-<%= tone %> whitespace-nowrap" data-admin-remaining="<%= state %>"><%= admin_icon(icon) %><%= label %></span>
+<% else %>
+  <span class="text-muted"><%= admin_abbr("—", "期限なし") %></span>
+<% end %>

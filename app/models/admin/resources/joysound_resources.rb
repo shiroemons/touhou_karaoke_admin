@@ -37,7 +37,7 @@ module Admin
           model: JoysoundMusicPost,
           label: 'ミュージックポスト',
           title: ->(record) { "[#{record.artist}] #{record.title}" },
-          order: { created_at: :desc },
+          order: { delivery_deadline_on: :asc },
           search: %i[title artist],
           filters: [
             song_registration_filter,
@@ -75,7 +75,8 @@ module Admin
               confirmation: 'JOYSOUNDミュージックポストの全メンテナンスを実行します。実行しますか？'
             )
           ],
-          strong_parameters: %i[joysound_url]
+          strong_parameters: %i[joysound_url],
+          list: joysound_music_post_list
         )
       end
 

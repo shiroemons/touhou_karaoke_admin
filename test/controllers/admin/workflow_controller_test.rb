@@ -128,7 +128,7 @@ module Admin
         get link['href']
 
         assert_response :success
-        assert_select '[data-admin-result-summary][data-total-count=?]', count
+        assert_select '[data-admin-list-count=?]', count
       end
     end
 

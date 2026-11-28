@@ -1,0 +1,6 @@
+<%# 配信期限は日付だけ（YYYY-MM-DD）。DB の日付なので時刻の変換はしない %>
+<% if record.delivery_deadline_on %>
+  <time datetime="<%= record.delivery_deadline_on.iso8601 %>" class="tabular-nums whitespace-nowrap"><%= record.delivery_deadline_on.iso8601 %></time>
+<% else %>
+  <span class="text-muted"><%= admin_abbr("—", "期限なし") %></span>
+<% end %>
