@@ -2,7 +2,8 @@
 
 module Admin
   # 編集フォームの入力と、変更履歴の項目名に使う（一覧の列は List の columns で決める）
-  Field = Data.define(:name, :label, :type, :form, :readonly, :options)
+  # readonly の項目はフォームに出さず、変更履歴の項目名にだけ使う
+  Field = Data.define(:name, :label, :type, :readonly, :options)
   # type: :reference は選択肢を持たず、ID やコードで絞る（値は形だけ確かめ、ラベルは lookup で引く）
   Filter = Data.define(:name, :label, :type, :options, :apply, :lookup)
   Operation = Data.define(
@@ -75,7 +76,7 @@ module Admin
     end
 
     def form_fields
-      fields.select { |field| field.form && !field.readonly }
+      fields.reject(&:readonly)
     end
 
     def filter_by_name(name)

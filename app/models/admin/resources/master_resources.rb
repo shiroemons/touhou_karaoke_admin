@@ -18,7 +18,7 @@ module Admin
             exact_filter(:original_type, label: '種別', options: original_type_options)
           ],
           fields: [
-            field(:code, label: 'コード', form: true, readonly: true),
+            field(:code, label: 'コード', readonly: true),
             field(:title, label: '作品名', readonly: true),
             field(:short_title, label: '短縮タイトル', readonly: true),
             field(:original_type, label: '種別', type: :badge, readonly: true, options: Original.original_types.keys),
@@ -39,7 +39,7 @@ module Admin
           search: [:title],
           filters: original_song_filters,
           fields: [
-            field(:code, label: 'コード', form: true, readonly: true),
+            field(:code, label: 'コード', readonly: true),
             field(:original_code, label: '原作', type: :belongs_to_select, readonly: true, options: -> { Original.order(:code).pluck(:title, :code) }),
             field(:title, label: '原曲名', readonly: true),
             field(:composer, label: '作曲者', readonly: true),

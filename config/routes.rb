@@ -1,13 +1,14 @@
 Rails.application.routes.draw do
   get "up" => "rails/health#show", as: :rails_health_check
 
-  namespace :admin do
+  # 管理画面は HTML（と、Accept ヘッダーで頼む原曲の候補の JSON）だけを返す。.json などの拡張子つきの呼び出しは
+  # テンプレートを探して 500 になるので、ルートで断る
+  namespace :admin, format: false do
     root to: "dashboard#show"
     get :workflow, to: "workflow#index"
     get "workflow/:workflow_key", to: "workflow#show", as: :workflow_steps
-    # 実行と進捗は HTML（Turbo Frame）だけを返す。JSON の口は消したので、拡張子つきの呼び出しはルートで断る
-    post "workflow/:workflow_key/run", to: "workflow#run", as: :run_workflow, format: false
-    get "workflow/:workflow_key/progress", to: "workflow#progress", as: :workflow_progress, format: false
+    post "workflow/:workflow_key/run", to: "workflow#run", as: :run_workflow
+    get "workflow/:workflow_key/progress", to: "workflow#progress", as: :workflow_progress
     get :karaoke_song_bulk_edit, to: "karaoke_song_bulk_edits#index"
     post :karaoke_song_bulk_edit, to: "karaoke_song_bulk_edits#update"
     get "karaoke_song_bulk_edit/original_song_options", to: "karaoke_song_bulk_edits#original_song_options", as: :karaoke_song_bulk_edit_original_song_options

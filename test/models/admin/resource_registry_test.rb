@@ -25,7 +25,7 @@ module Admin
     test 'form fields are the editable fields only' do
       resource = ResourceRegistry.fetch(:song)
 
-      assert(resource.form_fields.all? { |field| field.form && !field.readonly })
+      assert(resource.form_fields.none?(&:readonly))
       assert_not_includes resource.form_fields.map(&:name), :title
     end
 
@@ -130,6 +130,11 @@ module Admin
 
       assert_raises(ArgumentError) do
         builder.send(:operation, '一覧の条件で書き出す', async: true, selection: :list)
+      end
+
+      # 旧一覧の選択（:required）はもうない。黙って :none として動かさない
+      assert_raises(ArgumentError) do
+        builder.send(:operation, '選んだ行だけ書き出す', selection: :required)
       end
     end
 

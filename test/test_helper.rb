@@ -134,6 +134,7 @@ module ActionDispatch
         form = element.name == 'form' ? element : element.ancestors('form').first
         next unless form && form['data-turbo'] == 'false'
 
+        assert_includes form['data-controller'].to_s.split, 'confirm-submit', 'Turbo を切ったフォームの確認は confirm-submit が出す'
         assert_includes form['data-action'].to_s.split, 'submit->confirm-submit#submit', 'Turbo を切ったフォームの確認は confirm-submit が出す'
       end
     end

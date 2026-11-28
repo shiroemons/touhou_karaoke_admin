@@ -2,7 +2,8 @@
 
 module Admin
   module ResourceRegistryBuilder
-    FIELD_DEFAULTS = { type: :text, form: true, readonly: false, options: nil }.freeze
+    FIELD_DEFAULTS = { type: :text, readonly: false, options: nil }.freeze
+    OPERATION_SELECTIONS = %i[none list].freeze
 
     private
 
@@ -16,6 +17,7 @@ module Admin
     end
 
     def operation(label, **attributes)
+      validate_operation_selection!(label, attributes)
       validate_operation_execution!(label, attributes)
       operation_key = attributes.fetch(:key, attributes.fetch(:handler, attributes.fetch(:method_name, label))).to_s
       Operation.new(
@@ -54,7 +56,7 @@ module Admin
         filters: attributes.fetch(:filters, []),
         fields:,
         operations: attributes.fetch(:operations, []),
-        strong_parameters: attributes.fetch(:strong_parameters, nil) || fields.select { |field| field.form && !field.readonly }.map(&:name),
+        strong_parameters: attributes.fetch(:strong_parameters, nil) || fields.reject(&:readonly).map(&:name),
         list: attributes.fetch(:list)
       )
     end
@@ -69,6 +71,13 @@ module Admin
 
     def default_retry_strategy(attributes)
       attributes[:repeat_while_created] ? :repeat_while_created : :none
+    end
+
+    def validate_operation_selection!(label, attributes)
+      selection = attributes.fetch(:selection, :none)
+      return if OPERATION_SELECTIONS.include?(selection)
+
+      raise ArgumentError, "#{label} has an unknown selection: #{selection.inspect}"
     end
 
     def validate_operation_execution!(label, attributes)

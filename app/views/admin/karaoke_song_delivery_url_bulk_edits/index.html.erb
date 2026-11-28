@@ -3,7 +3,8 @@
   <li><%= link_to "配信曲", admin_songs_path %></li>
   <li aria-current="page"><%= title %></li>
 <% end %>
-<%# 画面に検索窓があるので、ヘッダーの検索窓は出さない（「/」で画面から出ていく窓に入り、Enter で表の入力が消えないように） %>
+<%# 画面に検索窓があるので、ヘッダーの検索窓は出さない（「/」で配信曲一覧へ移る窓に入って、この画面から出ていかないように。
+    画面の検索窓も移り直すので、未反映の表の入力は残らない） %>
 <% content_for :list_search, true %>
 <% list_params = { q: @query.presence, missing_url_columns: @missing_url_columns.presence, karaoke_type: @karaoke_type, sort: @sort, direction: @direction } %>
 <div class="page-stack" data-admin-delivery-url-editing data-controller="search-input" data-action="keydown@document->search-input#shortcut">

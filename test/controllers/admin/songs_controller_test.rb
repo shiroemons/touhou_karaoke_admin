@@ -214,6 +214,13 @@ module Admin
       assert_select 'th.hidden.md\\:table-cell', text: /曲番号/
     end
 
+    # 管理画面に JSON の一覧はない。拡張子つきの呼び出しは、テンプレートを探して 500 にならず、ルートで断る
+    test 'the list does not answer with another format' do
+      get '/admin/songs.json'
+
+      assert_response :not_found
+    end
+
     test 'an unlinked song links to the original-song screen with its title' do
       song = create_song(title: '紐付け待ち')
 
