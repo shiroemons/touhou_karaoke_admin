@@ -56,26 +56,39 @@ test("ダイアログがない画面では、ブラウザの confirm にまか�
   }
 })
 
-test("closedby に対応していないブラウザでは、外側のクリックだけで閉じる（1 回だけ付ける）", () => {
-  const clicks = []
+test("closedby に対応していないブラウザでは、外で押して外で離したときだけ閉じる（1 回だけ付ける）", () => {
+  const listeners = { pointerdown: [], click: [] }
   let closed = 0
   const dialog = {
-    addEventListener(type, listener) { if (type === "click") clicks.push(listener) },
+    addEventListener(type, listener) { listeners[type]?.push(listener) },
     getBoundingClientRect: () => ({ top: 100, bottom: 300, left: 100, right: 500 }),
     close() { closed += 1 }
   }
+  const press = (down, up) => {
+    listeners.pointerdown[0]({ target: down.target ?? dialog, clientX: down.x, clientY: down.y })
+    listeners.click[0]({ target: up.target ?? dialog, clientX: up.x, clientY: up.y })
+  }
+  const outside = { x: 600, y: 50 }
+  const padding = { x: 200, y: 200 }
+  const child = { target: { inside: true }, x: 200, y: 200 }
 
   addLightDismissFallback(dialog, true)
-  assert.equal(clicks.length, 0)
+  assert.equal(listeners.click.length, 0)
 
   addLightDismissFallback(dialog, false)
   addLightDismissFallback(dialog, false)
-  assert.equal(clicks.length, 1)
+  assert.equal(listeners.click.length, 1)
+  assert.equal(listeners.pointerdown.length, 1)
 
-  clicks[0]({ target: { inside: true }, clientX: 600, clientY: 50 })
-  clicks[0]({ target: dialog, clientX: 200, clientY: 200 })
+  press(child, child)
+  press(padding, padding)
   assert.equal(closed, 0, "中身や枠の余白を押しても閉じない")
 
-  clicks[0]({ target: dialog, clientX: 600, clientY: 50 })
+  // 中で押して外で離すと、click の target は dialog になり座標は外になる。文面を選んでいただけなので閉じない
+  press(child, outside)
+  press(padding, outside)
+  assert.equal(closed, 0, "中で押して外で離しても閉じない")
+
+  press(outside, outside)
   assert.equal(closed, 1)
 })

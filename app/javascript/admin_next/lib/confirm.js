@@ -23,14 +23,21 @@ export function confirmWithDialog(dialog, message, form, submitter) {
 
 // closedby="any"（外側のクリックで閉じる）に対応していないブラウザ（Safari）では、外側のクリックを自分で拾って閉じる。
 // 外側を押すと target は dialog 自身になる。枠の余白を押したときと分けるため、座標が枠の外かも確かめる。
+// 押したのも離したのも外のときだけ閉じる（中で押して外で離すと、click の target が共通の祖先の dialog になるため。
+// 文面を選んでいるうちに閉じないように、closedby と同じ振る舞いにそろえる）。
 // 閉じたときの returnValue は空なので、キャンセルとして扱われる。同じダイアログに何度も付けない
 export function addLightDismissFallback(dialog, supported = typeof HTMLDialogElement !== "undefined" && "closedBy" in HTMLDialogElement.prototype) {
   if (supported || dialog.adminLightDismiss) return
   dialog.adminLightDismiss = true
-  dialog.addEventListener("click", (event) => {
-    if (event.target !== dialog) return
+  const outside = (event) => {
+    if (event.target !== dialog) return false
     const rect = dialog.getBoundingClientRect()
-    const inside = rect.top <= event.clientY && event.clientY <= rect.bottom && rect.left <= event.clientX && event.clientX <= rect.right
-    if (!inside) dialog.close()
+    return !(rect.top <= event.clientY && event.clientY <= rect.bottom && rect.left <= event.clientX && event.clientX <= rect.right)
+  }
+  let pressedOutside = false
+  dialog.addEventListener("pointerdown", (event) => { pressedOutside = outside(event) })
+  dialog.addEventListener("click", (event) => {
+    if (pressedOutside && outside(event)) dialog.close()
+    pressedOutside = false
   })
 }
