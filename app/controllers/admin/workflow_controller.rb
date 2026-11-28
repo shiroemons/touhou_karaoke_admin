@@ -118,7 +118,7 @@ module Admin
 
     def workflow_metrics(definition)
       definition.metrics.map do |metric|
-        metric.merge(path: public_send(metric[:route_name], metric[:route_options]))
+        metric.merge(value: metric[:count].call, path: public_send(metric[:route_name], metric[:route_options]))
       end
     end
 

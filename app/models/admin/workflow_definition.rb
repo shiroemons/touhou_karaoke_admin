@@ -75,8 +75,8 @@ module Admin
           icon: :joysound_music_posts,
           stages: [Stage.new(key: 'music_post', label: 'JOYSOUND(うたスキ)', parallel: false, branches: [music_post_branch])],
           metrics: [
-            metric('取得済み', JoysoundMusicPost.count, '件', :admin_joysound_music_posts_path),
-            metric('配信曲', Song.music_post.count, '曲', :admin_songs_path, filters: { karaoke_type: 'joysound_music_post' })
+            metric('取得済み', -> { JoysoundMusicPost.count }, '件', :admin_joysound_music_posts_path),
+            metric('配信曲', -> { Song.music_post.count }, '曲', :admin_songs_path, filters: { karaoke_type: 'joysound_music_post' })
           ],
           deadline_summary: music_post_deadline_summary
         )
@@ -105,9 +105,9 @@ module Admin
           icon: :joysound_songs,
           stages: [Stage.new(key: 'joysound', label: 'JOYSOUND', parallel: false, branches: [joysound_branch])],
           metrics: [
-            metric('JOYSOUND楽曲一覧', JoysoundSong.count, '件', :admin_joysound_songs_path),
-            metric('配信曲', Song.joysound.count, '曲', :admin_songs_path, filters: { karaoke_type: 'joysound' }),
-            metric('家庭用対応', JoysoundSong.where(home_karaoke_enabled: true).count, '件', :admin_joysound_songs_path, filters: { service_enabled: 'home_karaoke' })
+            metric('JOYSOUND楽曲一覧', -> { JoysoundSong.count }, '件', :admin_joysound_songs_path),
+            metric('配信曲', -> { Song.joysound.count }, '曲', :admin_songs_path, filters: { karaoke_type: 'joysound' }),
+            metric('家庭用対応', -> { JoysoundSong.where(home_karaoke_enabled: true).count }, '件', :admin_joysound_songs_path, filters: { service_enabled: 'home_karaoke' })
           ]
         )
       end
@@ -120,9 +120,9 @@ module Admin
           icon: :dam_songs,
           stages: [Stage.new(key: 'dam', label: 'DAM', parallel: false, branches: [dam_branch])],
           metrics: [
-            metric('DAM楽曲一覧', DamSong.count, '件', :admin_dam_songs_path),
-            metric('配信曲', Song.dam.count, '曲', :admin_songs_path, filters: { karaoke_type: 'dam' }),
-            metric('DAMアーティストURL', DamArtistUrl.count, '件', :admin_dam_artist_urls_path)
+            metric('DAM楽曲一覧', -> { DamSong.count }, '件', :admin_dam_songs_path),
+            metric('配信曲', -> { Song.dam.count }, '曲', :admin_songs_path, filters: { karaoke_type: 'dam' }),
+            metric('DAMアーティストURL', -> { DamArtistUrl.count }, '件', :admin_dam_artist_urls_path)
           ]
         )
       end
@@ -135,9 +135,9 @@ module Admin
           icon: :workflow,
           stages: [Stage.new(key: 'common', label: '共通作業', parallel: false, branches: [common_branch])],
           metrics: [
-            metric('原曲未紐付け', Song.missing_original_songs.count, '曲', :admin_songs_path, filters: { original_link: 'missing' }),
-            metric('読みなし', DisplayArtist.where(name_reading: [nil, '']).count, '件', :admin_display_artists_path, filters: { name_reading: 'blank' }),
-            metric('孤立アーティスト', DisplayArtist.where.missing(:songs).count, '件', :admin_display_artists_path, filters: { songs: 'blank' })
+            metric('原曲未紐付け', -> { Song.missing_original_songs.count }, '曲', :admin_songs_path, filters: { original_link: 'missing' }),
+            metric('読みなし', -> { DisplayArtist.where(name_reading: [nil, '']).count }, '件', :admin_display_artists_path, filters: { name_reading: 'blank' }),
+            metric('孤立アーティスト', -> { DisplayArtist.where.missing(:songs).count }, '件', :admin_display_artists_path, filters: { songs: 'blank' })
           ]
         )
       end
@@ -211,8 +211,10 @@ module Admin
         )
       end
 
-      def metric(label, value, unit, route_name, **route_options)
-        { label:, value:, unit:, route_name:, route_options: }
+      # 件数は数えずに数え方（count）だけ持つ。定義は進捗のポーリングでも組み立てるため、
+      # ここで COUNT すると問い合わせのたびに全指標を数えてしまう。数えるのは画面表示時だけ。
+      def metric(label, count, unit, route_name, **route_options)
+        { label:, count:, unit:, route_name:, route_options: }
       end
     end
   end

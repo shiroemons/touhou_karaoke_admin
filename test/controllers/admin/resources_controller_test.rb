@@ -304,6 +304,17 @@ module Admin
       assert_equal 'DAM', response.parsed_body.dig('workflow', 'workflow_label')
     end
 
+    test 'workflow progress polling does not count workflow metrics' do
+      run_id = SecureRandom.uuid
+      WorkflowRunProgress.create!(run_id, workflow: WorkflowDefinition.fetch('full'))
+
+      statements = capture_sql_statements { get admin_workflow_progress_path('full', run_id:) }
+
+      assert_response :success
+      assert_empty statements.grep(/COUNT\(/i), '進捗のポーリングでフローの指標を数えてはいけない'
+      assert_operator statements.size, :<=, 3
+    end
+
     test 'workflow run redirects to active overlapping run instead of starting duplicate' do
       run_id = SecureRandom.uuid
       WorkflowRunProgress.create!(run_id, workflow: WorkflowDefinition.fetch('full'))
