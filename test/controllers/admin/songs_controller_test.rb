@@ -20,6 +20,8 @@ module Admin
       assert_select '.header-search-area', 0
       # 配信曲は取り込みでだけ増えるので、追加の入口を出さない（権限が決める）
       assert_select '[data-admin-new-link]', 0
+      # 配信URL編集も新しい外枠なので、Turbo で移る（表が広いので PC だけに出す）
+      assert_select 'a[data-admin-header-link][href=?].md\:inline-flex:not([data-turbo])', admin_karaoke_song_delivery_url_bulk_edit_path
       assert_select 'turbo-frame#admin-results[target="_top"]' do
         assert_select 'table caption', text: /配信曲の一覧/
         assert_select '[role="region"][tabindex="0"][aria-labelledby="admin-list-caption"]'

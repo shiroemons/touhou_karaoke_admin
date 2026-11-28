@@ -1,12 +1,18 @@
 module Admin
   class KaraokeSongDeliveryUrlBulkEditsController < BaseController
+    layout 'admin_next'
+
+    # 左メニューの Turbo 移動を有効にする目印（Admin::Navigation.next_screen? が見る）
+    def self.next_screen?
+      true
+    end
+
     helper_method :karaoke_song_delivery_url_bulk_edit_columns,
                   :karaoke_song_delivery_url_bulk_edit_column_labels,
                   :karaoke_song_delivery_url_column_label,
                   :karaoke_song_delivery_url_filter_columns,
                   :karaoke_song_delivery_url_sort_options,
                   :karaoke_song_delivery_url_sort_direction_options,
-                  :karaoke_song_delivery_url_per_page_options,
                   :karaoke_song_delivery_url_karaoke_type_options,
                   :karaoke_song_delivery_url_submitted_field
 
@@ -54,7 +60,6 @@ module Admin
       @sort = query.sort
       @direction = query.direction
       @page = query.page
-      @per_page = query.per_page
       @total_count = query.total_count
       @total_pages = query.total_pages
       @songs = query.songs.load
@@ -100,10 +105,6 @@ module Admin
         '昇順' => 'asc',
         '降順' => 'desc'
       }
-    end
-
-    def karaoke_song_delivery_url_per_page_options
-      KaraokeSongDeliveryUrlBulkEditQuery::PER_PAGE_OPTIONS
     end
 
     def karaoke_song_delivery_url_karaoke_type_options

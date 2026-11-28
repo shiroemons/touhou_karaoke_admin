@@ -11,13 +11,12 @@ module Admin
 
       assert_response :success
       assert_select 'h1', text: '配信URL編集'
-      assert_select '#admin-delivery-url-bulk-table-scroll-hint.admin-table-scroll-hint[role="note"]', text: /横にスクロールするとすべての入力欄を確認できます。左端の楽曲IDと種別は固定表示されます。/
-      assert_select '.admin-table-wrap[aria-describedby="admin-delivery-url-bulk-table-scroll-hint"]'
-      assert_select '.admin-table-wrap[tabindex="0"][role="region"][aria-label="配信URL編集一覧"]'
-      assert_select 'table.admin-table-karaoke-delivery-url-bulk-edit caption.admin-sr-only', text: '配信URL編集一覧'
+      assert_select 'div.overflow-x-auto[tabindex="0"][role="region"][aria-label="配信URL編集の表"]'
+      assert_select 'table[data-admin-bulk-edit-table] caption.sr-only', text: '配信URL編集の表'
       KaraokeSongDeliveryUrlBulkEditor::COLUMNS.each do |column|
         assert_select 'th[scope="col"][title=?]', column, text: KaraokeSongTsvColumns.label(column)
       end
+      assert_equal KaraokeSongDeliveryUrlBulkEditor::COLUMNS, css_select('thead th').pluck('title')
       assert_select 'textarea[name="bulk_tsv"]' do |elements|
         assert_equal KaraokeSongTsvColumns.labels(KaraokeSongDeliveryUrlBulkEditor::COLUMNS).join("\t"), elements.first['placeholder']
         assert_equal '配信URL TSV', elements.first['aria-label']
@@ -30,34 +29,90 @@ module Admin
       assert_select "input[name=?][placeholder=?]", "songs[#{linked_song.id}][line_music_url]", 'https://music.line.me/webapp/track/...'
       assert_select "input[name=?][aria-label=?]", "songs[#{linked_song.id}][youtube_url]", "#{linked_song.title}のYouTube URL"
       assert_select "input[name=?][aria-label=?]", "songs[#{linked_song.id}][line_music_url]", "#{linked_song.title}のLINE MUSIC URL"
-      assert_select 'button.admin-copy-button[data-admin-copy-text=?][aria-label=?]', linked_song.display_artist.name, "#{linked_song.display_artist.name}をコピー"
+      assert_select 'button.btn.btn-ghost.btn-xs[data-admin-copy-text=?][aria-label=?]', linked_song.display_artist.name, "#{linked_song.display_artist.name}をコピー"
       assert_select 'a[data-admin-copy-text]', count: 0
       assert_select 'a[href=?]', admin_song_path(linked_song), text: linked_song.title
-      assert_select 'form[data-admin-filter-form]'
-      assert_select '.admin-search-field .admin-sr-only', text: 'キーワード'
-      assert_select 'input[type="search"][name="q"][aria-label="配信URL編集をキーワード検索"]'
-      assert_select '.admin-bulk-apply-warning.alert.alert-warning', text: '反映は配信URLを更新するため、先に変更チェックで内容を確認してください。'
+      assert_select 'form[role="search"][method="get"] label.input input[type="search"][name="q"][aria-label]'
+      assert_select 'form[role="search"] button[type="submit"]', text: '絞り込む'
+      assert_select '.alert-warning', text: /反映は配信URLを更新するため、先に変更チェックで内容を確認してください。/
       assert_select '#admin-delivery-url-bulk-update-note', text: '反映は配信URLを更新するため、先に変更チェックで内容を確認してください。'
       assert_select 'button[aria-label="配信URL変更チェックを実行"][name="mode"][value="preview"]'
-      assert_confirmation_prompt 'button.btn-warning', '配信URLの変更をDBに反映します。変更チェック結果を確認済みですか？'
       assert_select 'button[aria-label="配信URL変更をDBに反映"][aria-describedby="admin-delivery-url-bulk-update-note"][name="mode"][value="update"][disabled]'
-      assert_select '.admin-delivery-url-control-group[aria-labelledby="admin-delivery-url-filter-heading"] h2#admin-delivery-url-filter-heading', text: '絞り込み'
-      assert_select '.admin-delivery-url-control-group[aria-labelledby="admin-delivery-url-sort-heading"] h2#admin-delivery-url-sort-heading', text: '並び替え'
-      assert_select '.admin-delivery-url-control-group[aria-labelledby="admin-delivery-url-page-size-heading"] h2#admin-delivery-url-page-size-heading', text: '表示件数'
-      assert_select 'input[name="missing_url_columns[]"][value="youtube_url"][data-admin-auto-submit]'
+      assert_select 'fieldset legend', text: '設定済みを非表示'
+      assert_select 'fieldset input.checkbox.checkbox-sm[name="missing_url_columns[]"][value="youtube_url"]'
       missing_url_column_ids = css_select('input[name="missing_url_columns[]"]').filter_map { |element| element['id'] }
       assert_equal missing_url_column_ids.uniq, missing_url_column_ids
-      assert_select 'select[name="karaoke_type"][aria-label="配信種別"][data-admin-auto-submit]'
-      assert_select 'select[name="sort"][aria-label="並び替え項目"][data-admin-auto-submit] option[selected][value="created_at"]'
-      assert_select 'select[name="direction"][aria-label="並び順"][data-admin-auto-submit] option[selected][value="desc"]'
-      assert_select 'select[name="per_page"][aria-label="1ページの表示件数"][data-admin-auto-submit] option[selected][value="25"]'
-      assert_select 'select[name="per_page"] option[value="25"]'
-      assert_select 'select[name="per_page"] option[value="50"]'
-      assert_select 'select[name="per_page"] option[value="100"]'
+      assert_select 'select[name="karaoke_type"][aria-label="配信種別"]'
+      assert_select 'select[name="sort"][aria-label="並び替え項目"] option[selected][value="created_at"]'
+      assert_select 'select[name="direction"][aria-label="並び順"] option[selected][value="desc"]'
+      assert_select 'select[name="per_page"]', count: 0
+      assert_select '[data-admin-auto-submit]', count: 0
       assert_includes response.body, linked_song.title
       assert_includes response.body, missing_song.title
       assert_includes response.body, 'Delivery URL Linked Original'
       assert_select 'a[href=?]', admin_karaoke_song_bulk_edit_path(status: 'all'), text: /原曲紐付け/
+      assert_select 'a[href=?]', admin_songs_path, text: /配信曲一覧/
+    end
+
+    test 'renders in the new admin shell with a mobile notice and the breadcrumb' do
+      create_song(title: 'Delivery URL Shell Song')
+
+      get admin_karaoke_song_delivery_url_bulk_edit_path
+
+      assert_response :success
+      assert_select 'body[data-admin-layout="next"]'
+      assert_select 'script[src*="/admin_next"]'
+      assert_select 'script[src*="/application"]', count: 0
+      assert_select '[data-admin-delivery-url-editing-mobile].md\:hidden', text: /配信URL編集は PC で開いてください。/
+      assert_select '[data-admin-delivery-url-editing-mobile] a[href=?]', admin_songs_path
+      assert_select 'nav[aria-label="現在地"] li a[href=?]', admin_songs_path, text: '配信曲'
+      assert_select 'nav[aria-label="現在地"] li[aria-current="page"]', text: '配信URL編集'
+      assert_select '[data-admin-list-count="1"]'
+      assert_select 'form[data-turbo="false"][data-controller="bulk-edit"][data-action~="submit->bulk-edit#submit"] button.btn-primary[name="mode"][value="preview"]'
+    end
+
+    test 'the apply button asks for confirmation through turbo-confirm' do
+      song = create_song(title: 'Delivery URL Confirm Song', youtube_url: '')
+
+      post admin_karaoke_song_delivery_url_bulk_edit_path, params: { mode: 'preview', songs: { song.id => { youtube_url: 'https://youtube.example/confirm' } } }
+
+      assert_response :success
+      assert_confirmation_prompt 'button.btn-warning[name="mode"][value="update"]', '配信URLの変更をDBに反映します。変更チェック結果を確認済みですか？'
+      assert_select 'button.btn-warning[name="mode"][value="update"][disabled]', false
+    end
+
+    test 'searches the same fields as the song list and not the url' do
+      artist = create_display_artist(name: 'Delivery Search Artist', name_reading: 'でりばりーあーてぃすと')
+      title_song = create_song(display_artist: artist, title: 'Delivery Search Title', title_reading: 'でりばりーよみ', song_number: '9876-54', url: 'https://example.com/delivery-url-only-needle')
+      other_song = create_song(display_artist: create_display_artist(name: 'Delivery Other Artist'), title: 'Delivery Other Song')
+      original_song_match = create_song(display_artist: artist, title: 'Delivery Original Match Song')
+      original_song_match.original_songs << create_original_song(title: 'Delivery Original Needle')
+
+      {
+        'Search Title' => title_song,
+        'でりばりーよみ' => title_song,
+        'デリバリーヨミ' => title_song,
+        '9876-54' => title_song,
+        'でりばりーあーてぃすと' => title_song
+      }.each do |term, expected|
+        # 検索語ごとに別の画面の読み込みなので、同じ形の問い合わせの繰り返しを N+1 と見なさないよう区切る
+        Prosopite.finish
+        Prosopite.scan
+        get admin_karaoke_song_delivery_url_bulk_edit_path, params: { q: term }
+
+        assert_includes response.body, expected.title, term
+        assert_not_includes response.body, other_song.title, term
+      end
+
+      get admin_karaoke_song_delivery_url_bulk_edit_path, params: { q: 'delivery-url-only-needle' }
+
+      assert_select 'tbody tr', 0
+
+      get admin_karaoke_song_delivery_url_bulk_edit_path, params: { q: 'Original Needle' }
+
+      assert_includes response.body, original_song_match.title
+      assert_not_includes response.body, title_song.title
+      assert_select 'input[type="search"][name="q"][value="Original Needle"]'
     end
 
     test 'filters songs by missing delivery url columns' do
@@ -72,7 +127,6 @@ module Admin
       assert_not_includes response.body, filled_youtube_song.title
       assert_includes response.body, filled_spotify_song.title
       assert_select 'input[name="missing_url_columns[]"][value="youtube_url"][checked]'
-      assert_select 'label.admin-url-filter-option-active', text: /YouTube URL 設定済みを非表示/
 
       get admin_karaoke_song_delivery_url_bulk_edit_path, params: { missing_url_columns: %w[youtube_url spotify_url] }
 
@@ -82,7 +136,7 @@ module Admin
       assert_not_includes response.body, filled_spotify_song.title
       assert_select 'input[name="missing_url_columns[]"][value="youtube_url"][checked]'
       assert_select 'input[name="missing_url_columns[]"][value="spotify_url"][checked]'
-      assert_select 'label.admin-url-filter-option-active', count: 2
+      assert_select 'input[name="missing_url_columns[]"][checked]', count: 2
     end
 
     test 'shows empty state when no songs match filters' do
@@ -90,23 +144,30 @@ module Admin
 
       assert_response :success
       assert_select 'tbody tr', 0
-      assert_select '.admin-table-scroll-hint', count: 0
-      assert_select '.admin-table-wrap.admin-table-wrap-empty[tabindex="0"][role="region"]'
-      assert_select '.admin-empty-state.alert[role="status"] p', text: '条件に一致する楽曲がありません'
-      assert_select '.admin-empty-state.alert a[href=?]', admin_karaoke_song_delivery_url_bulk_edit_path, text: /条件をクリア/
+      assert_select 'div[tabindex="0"][role="region"]'
+      assert_select '[data-admin-empty][role="status"] p', text: '条件に一致する楽曲がありません'
+      assert_select '[data-admin-empty] a[href=?]', admin_karaoke_song_delivery_url_bulk_edit_path, text: /条件をクリア/
     end
 
-    test 'labels pagination navigation' do
+    test 'labels pagination navigation with fixed 50 rows per page' do
       artist = create_display_artist(name: 'Delivery Pagination Artist')
       101.times { |index| create_song(display_artist: artist, title: "Delivery Pagination Song #{index}") }
 
-      get admin_karaoke_song_delivery_url_bulk_edit_path, params: { per_page: 50 }
+      get admin_karaoke_song_delivery_url_bulk_edit_path, params: { q: 'Delivery Pagination', sort: 'title', direction: 'asc', per_page: 25 }
 
       assert_response :success
-      assert_select '.admin-pagination[aria-label="配信URL編集のページ移動"] span[aria-current="page"]', text: %r{1 / \d+}
-      assert_select 'select[name="per_page"] option[selected][value="50"]'
-      assert_select '.admin-result-summary', text: %r{表示中\s+50\s+/ .* 件}
-      assert_select 'a[href*="per_page=50"]', text: /次へ/
+      assert_select 'nav[aria-label="配信URL編集のページ移動"] span[aria-current="page"]', text: %r{1 / 3}
+      assert_select 'tbody tr', 50
+      assert_select 'p', text: %r{表示中\s+50\s+/ 101 件}
+      assert_select 'nav[aria-label="配信URL編集のページ移動"] a[rel="next"][href=?]',
+                    admin_karaoke_song_delivery_url_bulk_edit_path(q: 'Delivery Pagination', sort: 'title', direction: 'asc', page: 2), text: /次へ/
+      assert_select 'nav[aria-label="配信URL編集のページ移動"] a[rel="prev"]', count: 0
+
+      get admin_karaoke_song_delivery_url_bulk_edit_path, params: { q: 'Delivery Pagination', page: 3 }
+
+      assert_select 'tbody tr', 1
+      assert_select 'nav[aria-label="配信URL編集のページ移動"] a[rel="prev"]', text: /前へ/
+      assert_select 'nav[aria-label="配信URL編集のページ移動"] a[rel="next"]', count: 0
     end
 
     test 'filters songs by karaoke type' do
@@ -145,7 +206,7 @@ module Admin
       original_song = create_original_song(title: 'Controller Delivery URL Original')
       song.original_songs << original_song
 
-      post admin_karaoke_song_delivery_url_bulk_edit_path(missing_url_columns: ['youtube_url'], per_page: 50), params: {
+      post admin_karaoke_song_delivery_url_bulk_edit_path(missing_url_columns: ['youtube_url']), params: {
         songs: {
           song.id => {
             youtube_url: 'https://youtube.example/controller',
@@ -158,9 +219,9 @@ module Admin
         }
       }
 
-      assert_redirected_to admin_karaoke_song_delivery_url_bulk_edit_path(missing_url_columns: ['youtube_url'], per_page: 50)
+      assert_redirected_to admin_karaoke_song_delivery_url_bulk_edit_path(missing_url_columns: ['youtube_url'])
       follow_redirect!
-      assert_select '.admin-flash-notice', text: '更新が完了しました。更新件数: 1件、変更なし: 0件'
+      assert_select '[data-admin-flash="notice"]', text: '更新が完了しました。更新件数: 1件、変更なし: 0件'
       assert_equal [original_song], song.reload.original_songs.to_a
       assert_equal 'https://youtube.example/controller', song.youtube_url
       assert_equal 'https://open.spotify.example/controller', song.spotify_url
@@ -185,10 +246,10 @@ module Admin
       }
 
       assert_response :success
-      assert_select 'section.admin-original-song-preview[aria-labelledby="admin-delivery-url-bulk-preview-heading"] h2#admin-delivery-url-bulk-preview-heading', text: '配信URL更新チェック結果'
-      assert_select '.admin-delivery-url-preview-row', text: /Controller Delivery URL Preview Song/
-      assert_select '.admin-delivery-url-preview-row li span', text: /YouTube URL/
-      assert_select '.admin-delivery-url-preview-row strong', text: %r{https://youtube.example/preview}
+      assert_select 'section[data-admin-delivery-url-preview][aria-labelledby="admin-delivery-url-bulk-preview-heading"] h2#admin-delivery-url-bulk-preview-heading', text: '配信URL更新チェック結果'
+      assert_select '[data-admin-delivery-url-preview-row]', text: /Controller Delivery URL Preview Song/
+      assert_select '[data-admin-delivery-url-preview-row] li span', text: /YouTube URL/
+      assert_select '[data-admin-delivery-url-preview-row] strong', text: %r{https://youtube.example/preview}
       assert_select '#admin-delivery-url-bulk-update-note', text: '変更チェック結果を確認済みです。反映すると表示中の配信URLでDBを更新します。'
       assert_select 'button[aria-label="配信URL変更をDBに反映"][name="mode"][value="update"][disabled]', false
       assert_equal '', song.reload.youtube_url
@@ -291,7 +352,7 @@ module Admin
 
       assert_redirected_to admin_karaoke_song_delivery_url_bulk_edit_path
       follow_redirect!
-      assert_select '.admin-flash-alert', /missing-song-id/
+      assert_select '[data-admin-flash="alert"]', /missing-song-id/
       assert_equal '', song.reload.youtube_url
     end
   end

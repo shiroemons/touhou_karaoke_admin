@@ -2,7 +2,7 @@
 
 module Admin
   class KaraokeSongDeliveryUrlBulkEditQuery
-    PER_PAGE_OPTIONS = [25, 50, 100].freeze
+    PER_PAGE = 50
     SORT_OPTIONS = {
       'created_at' => 'songs.created_at',
       'display_artist_name' => 'display_artists.name',
@@ -51,13 +51,13 @@ module Admin
       requested_page.positive? ? requested_page : 1
     end
 
+    # 件数の切り替えはなくし、配信曲の一覧と同じ 50 件に固定する
     def per_page
-      requested_per_page = scalar_param(:per_page).to_i
-      PER_PAGE_OPTIONS.include?(requested_per_page) ? requested_per_page : PER_PAGE_OPTIONS.first
+      PER_PAGE
     end
 
     def total_count
-      @total_count ||= filtered_scope.except(:order).count
+      @total_count ||= filtered_scope.except(:order, :includes).count
     end
 
     def total_pages
@@ -75,8 +75,7 @@ module Admin
         karaoke_type: karaoke_type.presence,
         sort: scalar_param(:sort).present? ? sort : nil,
         direction: scalar_param(:direction).present? ? direction : nil,
-        page: scalar_param(:page).presence,
-        per_page: scalar_param(:per_page).present? ? per_page : nil
+        page: scalar_param(:page).presence
       }.compact
     end
 
@@ -86,26 +85,17 @@ module Admin
 
     def filtered_scope
       @filtered_scope ||= begin
-        scoped = scope.includes(:display_artist, original_songs: :original).left_outer_joins(:display_artist)
-        scoped = apply_query(scoped)
+        scoped = searched_scope.includes(:display_artist, original_songs: :original).left_outer_joins(:display_artist)
         scoped = apply_missing_url_filters(scoped)
         scoped = apply_karaoke_type_filter(scoped)
         apply_order(scoped)
       end
     end
 
-    def apply_query(scoped)
-      return scoped if query.blank?
-
-      pattern = "%#{Song.sanitize_sql_like(query)}%"
-      songs = Song.arel_table
-      artists = DisplayArtist.arel_table
-      scoped.where(
-        songs[:title].matches(pattern)
-          .or(songs[:song_number].matches(pattern))
-          .or(songs[:url].matches(pattern))
-          .or(artists[:name].matches(pattern))
-      )
+    # 検索は配信曲の一覧と同じ ResourceIndexQuery に任せる（対象も一覧と同じで、URL では当たらない）
+    def searched_scope
+      song_resource = Admin::ResourceRegistry.fetch(:song)
+      Admin::ResourceIndexQuery.new(resource: song_resource, params: { q: query.presence }, scope:, list: song_resource.list).filtered_scope
     end
 
     def apply_missing_url_filters(scoped)
