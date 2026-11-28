@@ -24,8 +24,6 @@ module Admin
             presence_filter(:name_reading, label: '読み', present_label: '読みあり', blank_label: '読みなし')
           ],
           fields: [
-            field(:circles, label: 'サークル', show: false, form: false, helper: ->(record) { record.circles.map(&:name).join('、') }),
-            field(:circle_ids, label: 'サークル', type: :has_many_select, index: false, show: false, form: false, options: -> { Circle.order(:name).pluck(:name, :id) }),
             field(:karaoke_type, label: 'カラオケ種別', readonly: true, sortable: true),
             field(:name, label: 'アーティスト名', readonly: true, sortable: true),
             field(:name_reading, label: 'アーティスト名読み', sortable: true),
@@ -60,7 +58,8 @@ module Admin
               ]
             )
           ],
-          strong_parameters: [:name_reading, :url, { circle_ids: [] }]
+          # サークルの付け替えは履歴を残す専用の口（DisplayArtistsController#circles）だけで受ける
+          strong_parameters: %i[name_reading url]
         )
       end
     end

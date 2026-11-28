@@ -295,32 +295,39 @@ module Admin
       assert_select '[data-admin-change-logs]', text: /更新.*YouTube URL/m
     end
 
-    test 'updates display artist circle links through edit form' do
+    # サークルの付け替えは履歴を残す専用の口（DisplayArtistsController#circles）だけで受ける。
+    # 一般の更新は circle_ids を受け取らないので、送られても履歴のない付け替えは起きない
+    test 'the basic edit ignores circle_ids and keeps the circles' do
       other_circle = Circle.create!(name: '差し替えサークル')
 
       patch admin_display_artist_path(@display_artist), params: {
         display_artist: {
-          name_reading: @display_artist.name_reading,
+          name_reading: 'ずん・かきかえ',
           url: @display_artist.url,
           circle_ids: [other_circle.id]
         }
       }
 
       assert_redirected_to admin_display_artist_path(@display_artist)
-      assert_equal [other_circle.id], @display_artist.reload.circle_ids
+      @display_artist.reload
+      assert_equal 'ずん・かきかえ', @display_artist.name_reading
+      assert_equal [@circle.id], @display_artist.circle_ids
+      assert_equal %w[name_reading], Admin::ChangeLog.last.changed_fields.keys
     end
 
-    test 'clears display artist circle links through edit form' do
-      patch admin_display_artist_path(@display_artist), params: {
-        display_artist: {
-          name_reading: @display_artist.name_reading,
-          url: @display_artist.url,
-          circle_ids: ['']
+    test 'the basic edit does not clear the circles with blank circle_ids' do
+      assert_no_difference -> { Admin::ChangeLog.count } do
+        patch admin_display_artist_path(@display_artist), params: {
+          display_artist: {
+            name_reading: @display_artist.name_reading,
+            url: @display_artist.url,
+            circle_ids: ['']
+          }
         }
-      }
+      end
 
       assert_redirected_to admin_display_artist_path(@display_artist)
-      assert_empty @display_artist.reload.circle_ids
+      assert_equal [@circle.id], @display_artist.reload.circle_ids
     end
 
     test 'destroys resource when policy allows it' do
