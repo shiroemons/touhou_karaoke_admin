@@ -1,0 +1,60 @@
+<%# アーティストの詳細。見出し → サークル（いちばん手を入れる所）→ 曲 の順 %>
+<% circles = record.circles.to_a %>
+<% song_resource = Admin::ResourceRegistry.fetch(:song) %>
+<% songs_count = record.songs.count %>
+<% recent_songs = record.songs.order(created_at: :desc, id: :desc).limit(5).to_a %>
+<section class="panel panel-section grid gap-2" aria-labelledby="admin-detail-title">
+  <p class="flex flex-wrap items-center gap-2 text-sm"><%= admin_kind_badge(record.karaoke_type) %></p>
+  <h1 id="admin-detail-title" class="text-xl font-bold break-words"><%= record.name %></h1>
+  <% if record.name_reading.present? %><p class="text-sm text-muted"><%= record.name_reading %></p><% end %>
+  <% if record.url.present? %>
+    <p class="min-w-0 break-all text-sm"><%= link_to record.url, record.url, class: "link", target: "_blank", rel: "noopener" %></p>
+  <% end %>
+  <% if policy(record).update? %>
+    <p><%= link_to safe_join([admin_icon("pencil"), "読み・URL を編集"]), edit_admin_resource_path(resource, record), class: "btn btn-sm" %></p>
+  <% end %>
+</section>
+
+<section class="panel panel-section grid gap-3" aria-labelledby="admin-detail-circles" data-admin-detail-circles="<%= circles.size %>">
+  <h2 id="admin-detail-circles" class="font-semibold">サークル</h2>
+  <% if circles.any? %>
+    <ul class="flex flex-wrap gap-2">
+      <% circles.each do |circle| %>
+        <li><%= link_to circle.name, admin_resource_path(Admin::ResourceRegistry.fetch(:circle), circle), class: "badge badge-ghost", data: admin_resource_link_data(:circle) %></li>
+      <% end %>
+    </ul>
+  <% else %>
+    <p><%= admin_status_badge(:partial, label: "未設定") %></p>
+  <% end %>
+  <% if policy(record).update? %>
+    <details data-admin-circles-form>
+      <summary class="cursor-pointer text-sm font-medium">サークル名で書き換える</summary>
+      <%= form_with url: circles_admin_display_artist_path(record), method: :patch, class: "mt-2 grid gap-2" do %>
+        <label class="text-sm" for="admin-circles">サークル名（複数は「/」で区切る。空にするとすべて外す。一致しない名前はエラーになります）</label>
+        <%= text_field_tag :circles, circles.map(&:name).join("/"), id: "admin-circles", class: "input w-full", autocomplete: "off" %>
+        <p><button type="submit" class="btn btn-sm btn-primary">サークルを保存</button></p>
+      <% end %>
+    </details>
+  <% end %>
+</section>
+
+<section class="panel panel-section grid gap-3" aria-labelledby="admin-detail-songs" data-admin-detail-songs="<%= songs_count %>">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <h2 id="admin-detail-songs" class="font-semibold">曲</h2>
+    <% if songs_count.positive? %>
+      <%= link_to "配信曲で見る（#{number_with_delimiter(songs_count)} 曲）", admin_resources_path(song_resource, filters: { display_artist_id: record.id }), class: "link text-sm", data: admin_resource_link_data(:song) %>
+    <% end %>
+  </div>
+  <% if recent_songs.any? %>
+    <ul class="grid gap-1">
+      <% recent_songs.each do |song| %>
+        <li class="flex min-w-0 items-center gap-2">
+          <%= admin_kind_badge(song.karaoke_type) %>
+          <%= link_to song.title, admin_resource_path(song_resource, song), class: "link truncate", data: admin_resource_link_data(:song) %>
+        </li>
+      <% end %>
+    </ul>
+  <% else %>
+    <p class="text-sm text-muted">曲はありません（孤立アーティスト）</p>
+  <% end %>
+</section>

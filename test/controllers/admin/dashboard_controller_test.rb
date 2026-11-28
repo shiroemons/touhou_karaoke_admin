@@ -154,8 +154,11 @@ module Admin
         get link['href']
 
         assert_response :success
+        # 原曲未紐付けは原曲紐付けの画面へ、ほかは一覧へ移る。一覧は新しい画面（list: あり）か旧画面かで件数の出し方が違う
         if metric.key == :original_missing
           assert_select '.admin-page-count strong', count
+        elsif metric.resource.list.present?
+          assert_select '[data-admin-list-count=?]', count
         else
           assert_select '[data-admin-result-summary][data-total-count=?]', count
         end

@@ -69,51 +69,6 @@ module Admin
       assert_select '.admin-operation-guide-item', { text: /DAM候補一覧を取得/, count: 0 }
     end
 
-    test 'collection operation and selection controls use unique DOM ids' do
-      get admin_display_artists_path, params: {
-        q: 'テスト',
-        sort: 'name',
-        direction: 'asc',
-        filters: { karaoke_type: 'dam' }
-      }
-
-      assert_response :success
-
-      progress_ids = css_select('input[name="operation_progress_id"]').filter_map { |node| node['id'] }
-      assert_equal progress_ids.length, progress_ids.uniq.length
-
-      operation_input_ids = css_select('input[id^="admin-operation-input-"]').pluck('id')
-      assert_equal operation_input_ids.length, operation_input_ids.uniq.length
-
-      operation_label_ids = css_select('label[for^="admin-operation-input-"]').pluck('for')
-      assert_equal operation_input_ids.sort, operation_label_ids.sort
-
-      selected_ids = css_select('input[data-admin-resource-select]').pluck('id')
-      assert_equal selected_ids.length, selected_ids.uniq.length
-      assert(selected_ids.all? { |id| id.start_with?('admin-selected-id-') })
-
-      view_mode_ids = css_select('input[name="view_mode"]').filter_map { |node| node['id'] }
-      assert_equal view_mode_ids.length, view_mode_ids.uniq.length
-      assert_select '[data-admin-infinite-scroll-retry][hidden]', 1
-      assert_select '[data-admin-resource-content][aria-busy="false"][tabindex="-1"]'
-      assert_select '.admin-result-summary[role="status"][aria-live="polite"][aria-atomic="true"]'
-      assert_select 'th.admin-table-field-karaoke-type[aria-label="カラオケ種別"][aria-sort="none"]'
-      assert_select 'th.admin-table-field-name[aria-label="アーティスト名"][aria-sort="ascending"]'
-      assert_select 'th.admin-table-field-updated-at[aria-label="更新日時"][aria-sort="none"]'
-    end
-
-    test 'cleanup orphan display artists operation renders tsv output checkbox' do
-      get operation_admin_display_artists_path(operation: 'cleanup_orphan_display_artists')
-
-      assert_response :success
-      assert_select 'h1', text: '孤立アーティストを削除'
-      assert_select 'input[type="checkbox"][name="operation_fields[dry_run]"][checked="checked"]'
-      assert_select '.admin-checkbox-field', text: /削除せず対象を確認する/
-      assert_select 'input[type="checkbox"][name="operation_fields[export_tsv]"][checked="checked"]'
-      assert_select '.admin-checkbox-field', text: /削除したアーティストをTSVで出力する/
-      assert_select '[data-admin-operation-confirm]', text: '実行する'
-    end
-
     test 'all resources render index and show pages' do
       resource_records.each do |resource, record|
         with_request_scoped_prosopite_scan { get admin_resources_path(resource) }
@@ -144,15 +99,6 @@ module Admin
       end
     end
 
-    test 'display artist index rows link to show page' do
-      get admin_display_artists_path
-
-      assert_response :success
-      assert_select '.admin-table-scroll-hint[role="note"]', text: /横にスクロールすると全項目を確認できます。操作列は右端に固定表示されます。/
-      assert_select '.admin-table-wrap[aria-describedby="admin-table-scroll-hint-display_artist"]'
-      assert_select %(tbody tr[data-admin-row-href="#{admin_display_artist_path(@display_artist)}"]), { minimum: 1 }
-    end
-
     test 'resource index does not nest links in linked field values' do
       get admin_songs_path, params: { q: @song.title }
 
@@ -165,18 +111,6 @@ module Admin
       assert_select 'td.admin-table-field-display-artist > a[href=?]', admin_display_artist_path(@display_artist), text: /ZUN/
       assert_select 'td.admin-table-field-display-artist a a', 0
       assert_select 'td.admin-table-field-url a a', 0
-    end
-
-    test 'display artist index shows linked circles in first column' do
-      later_circle = Circle.create!(name: '後から表示')
-      DisplayArtistsCircle.find_by!(display_artist: @display_artist, circle: @circle).update!(created_at: 2.days.ago)
-      DisplayArtistsCircle.create!(display_artist: @display_artist, circle: later_circle, created_at: 1.day.ago)
-
-      get admin_display_artists_path, params: { q: @display_artist.name }
-
-      assert_response :success
-      assert_select 'thead th:first-child.admin-table-field-circles', text: 'サークル'
-      assert_select %(tbody tr[data-admin-row-href="#{admin_display_artist_path(@display_artist)}"] td:first-child.admin-table-field-circles), text: "#{@circle.name}、#{later_circle.name}"
     end
 
     test 'show page renders title labels identifiers and badge fields' do
@@ -256,18 +190,6 @@ module Admin
       assert_select 'a.row-link', { text: old.title, count: 0 }
     end
 
-    test 'filters artists that have songs but no circle' do
-      waiting = create_display_artist(name: 'サークル待ちのアーティスト')
-      create_song(display_artist: waiting)
-      create_display_artist(name: '曲のないアーティスト')
-
-      get admin_display_artists_path, params: { filters: { circle_setup: 'missing' } }
-
-      assert_response :success
-      assert_select 'tbody tr', 1
-      assert_select 'td', text: waiting.name
-    end
-
     test 'filters circles by deletion candidates' do
       candidate = Circle.create!(name: '削除候補サークル')
       linked_circle = Circle.create!(name: '削除対象外サークル')
@@ -291,27 +213,6 @@ module Admin
       assert_select 'form[data-admin-delete-confirmation=?]', 'サークル「一覧削除確認サークル」を削除します。この操作は取り消せません。削除してよろしいですか？'
       assert_select 'dialog.modal[data-admin-delete-confirmation-dialog][aria-describedby="admin-delete-confirmation-message"]'
       assert_select 'p#admin-delete-confirmation-message[data-admin-delete-confirmation-message][aria-live="polite"]'
-    end
-
-    test 'filters index independently from keyword search' do
-      DisplayArtist.create!(karaoke_type: 'JOYSOUND', name: 'JOYSOUND Artist', url: 'https://example.com/joysound-artist')
-
-      get admin_display_artists_path, params: { filters: { karaoke_type: 'dam' } }
-
-      assert_response :success
-      assert_select 'td', text: 'ZUN'
-      assert_select 'td', { text: 'JOYSOUND Artist', count: 0 }
-      assert_select 'input[name="filters[karaoke_type]"][value="dam"][checked="checked"]'
-    end
-
-    test 'ignores undefined filter values safely' do
-      DisplayArtist.create!(karaoke_type: 'JOYSOUND', name: 'JOYSOUND Artist', url: 'https://example.com/joysound-artist')
-
-      get admin_display_artists_path, params: { filters: { karaoke_type: 'invalid' } }
-
-      assert_response :success
-      assert_select 'td', text: 'ZUN'
-      assert_select 'td', text: 'JOYSOUND Artist'
     end
 
     test 'searches songs by display artist name' do
@@ -458,19 +359,6 @@ module Admin
       assert_select 'a.row-link', { text: service_song.title, count: 0 }
     end
 
-    test 'chooses filter controls by option count and combinability' do
-      get admin_display_artists_path
-
-      assert_response :success
-      assert_select 'input[type="radio"][name="filters[karaoke_type]"]'
-      assert_select 'fieldset.admin-filter-choice-group[aria-label="カラオケ種別"]'
-
-      get admin_original_songs_path
-
-      assert_response :success
-      assert_select 'select[name="filters[original_type]"][aria-label="原作種別"]'
-    end
-
     test 'filters original resources by enum values' do
       Original.create!(code: '0002', title: '旧作', short_title: '旧', original_type: 'pc98', series_order: 1.0)
 
@@ -562,23 +450,6 @@ module Admin
       per_circle_count_queries = sql.count { |statement| statement.match?(/WHERE "display_artists_circles"."circle_id" = \$\d+/) }
       assert_equal 0, per_circle_count_queries
       assert(sql.any? { |statement| statement.include?('GROUP BY "display_artists_circles"."circle_id"') })
-    end
-
-    test 'display artist index preloads songs used by destroy policy' do
-      3.times do |index|
-        artist = DisplayArtist.create!(karaoke_type: 'DAM', name: "N+1 Policy Artist #{index}", url: "https://example.com/n-plus-one-policy-#{index}")
-        Song.create!(display_artist: artist, karaoke_type: 'DAM', title: "N+1 Policy Song #{index}", url: "https://example.com/n-plus-one-policy-song-#{index}")
-      end
-
-      sql = capture_sql do
-        get admin_display_artists_path, params: { q: 'N+1 Policy Artist' }
-      end
-
-      assert_response :success
-      assert_select 'tbody tr', 3
-      per_artist_policy_queries = sql.count { |statement| statement.match?(/SELECT 1 AS one FROM "songs" WHERE "songs"."display_artist_id" = \$\d+ LIMIT \$\d+/) }
-      assert_equal 0, per_artist_policy_queries
-      assert(sql.any? { |statement| statement.include?('FROM "songs"') && statement.include?('"songs"."display_artist_id" IN') })
     end
 
     test 'filters delivery models by karaoke type' do
@@ -673,33 +544,6 @@ module Admin
       assert_select 'a.admin-view-mode-button-active[aria-current="true"]', text: 'ページ送り'
     end
 
-    # 旧画面の「運用アクション」。対象を選ぶ操作は配信曲の新しい画面に移ったので、選択の部品はここでは確かめない
-    test 'index links operations to dedicated action pages' do
-      get admin_display_artists_path
-
-      assert_response :success
-      assert_select 'a.admin-nav-link-active[aria-current="page"]', text: /アーティスト/
-      assert_select 'form.admin-inline-operation', false
-      assert_select '.admin-operation-guide'
-      assert_select '.admin-operation-guide-kicker', text: 'アーティスト'
-      assert_select '.admin-operation-guide h2', text: '運用アクション'
-      assert_select '.admin-operation-guide-group h3', text: '検証・削除'
-      operation_groups = css_select('.admin-operation-guide-group')
-      operation_groups.each do |group|
-        heading_id = group['aria-labelledby']
-        assert heading_id.present?
-        assert_select "##{heading_id}", text: group.at_css('h3').text
-      end
-      assert_select '.admin-table-scroll-hint[role="note"]', text: /横にスクロールすると全項目を確認できます。/
-      assert_select '.admin-table-wrap[aria-describedby="admin-table-scroll-hint-display_artist"]'
-      assert_select 'dialog[data-admin-operation-modal][aria-labelledby="admin-operation-modal-title-display_artist"]'
-      assert_select '.admin-display-settings .admin-operation-dropdown-wrap', false
-      assert_select '.admin-table-controls .admin-table-display-settings'
-      assert_select '.admin-view-mode-group[role="group"][aria-label="表示方式"]'
-      assert_select 'a.admin-operation-guide-item[href=?][data-admin-operation-trigger][data-admin-operation-resource="display_artist"][data-admin-operation-key="validate_display_artist_urls"] strong',
-                    operation_admin_display_artists_path(operation: 'validate_display_artist_urls'), text: 'URLを検証'
-    end
-
     test 'all operations have explicit descriptions' do
       ResourceRegistry.all.each_value do |resource|
         resource.operations.each do |operation|
@@ -707,78 +551,6 @@ module Admin
           assert_not_equal operation.confirmation, operation.description, "#{resource.key} #{operation.key} should not reuse confirmation as description" if operation.confirmation.present?
         end
       end
-    end
-
-    test 'filters are collapsible and open when active' do
-      get admin_display_artists_path
-
-      assert_response :success
-      assert_select 'details.admin-filter-disclosure'
-      assert_select 'details.admin-filter-disclosure[open]', false
-      assert_select 'input#admin-filter-panel-state[data-admin-filter-disclosure-state][value="closed"]'
-
-      get admin_display_artists_path, params: { filters: { karaoke_type: 'dam' } }
-
-      assert_response :success
-      assert_select 'details.admin-filter-disclosure[open]'
-      assert_select '.admin-filter-active-count', text: '1件指定中'
-      assert_select 'input#admin-filter-panel-state[value="open"]'
-    end
-
-    test 'filter disclosure state overrides active filter default' do
-      get admin_display_artists_path, params: { filters: { karaoke_type: 'dam' }, filter_panel: 'closed' }
-
-      assert_response :success
-      assert_select 'details.admin-filter-disclosure[open]', false
-      assert_select 'input#admin-filter-panel-state[value="closed"]'
-
-      get admin_display_artists_path, params: { filter_panel: 'open' }
-
-      assert_response :success
-      assert_select 'details.admin-filter-disclosure[open]'
-      assert_select 'input#admin-filter-panel-state[value="open"]'
-    end
-
-    test 'index explains empty filtered results near the table' do
-      get admin_display_artists_path, params: { q: '一致しない検索語' }
-
-      assert_response :success
-      assert_select 'input[type="search"][name="q"][aria-label="アーティストをキーワード検索"]'
-      assert_select '.admin-table-wrap.admin-table-wrap-empty[tabindex="0"][role="region"][aria-label="アーティスト一覧"]'
-      assert_select 'tbody tr', 0
-      assert_select '.admin-selection-toolbar', false
-      assert_select '.admin-table-scroll-hint', false
-      assert_select '.admin-empty-state.alert[role="status"]'
-      assert_select '.admin-empty-state p', text: '条件に一致するデータがありません'
-      assert_select '.admin-empty-state span', text: 'キーワードや絞り込み条件を見直すか、条件をクリアしてください。'
-      assert_select '.admin-empty-state a[href=?]', admin_display_artists_path, text: /条件をクリア/
-    end
-
-    test 'row delete confirmation names the target record' do
-      artist = DisplayArtist.create!(karaoke_type: 'DAM', name: '削除確認アーティスト', url: 'https://example.com/delete-confirmation')
-
-      get admin_display_artists_path, params: { q: artist.name }
-
-      assert_response :success
-      assert_select 'form[data-admin-delete-confirmation=?]', 'アーティスト「[DAM] 削除確認アーティスト」を削除します。この操作は取り消せません。削除してよろしいですか？'
-    end
-
-    test 'show delete confirmation names the target record' do
-      artist = DisplayArtist.create!(karaoke_type: 'DAM', name: '詳細削除確認アーティスト', url: 'https://example.com/show-delete-confirmation')
-
-      get admin_display_artist_path(artist)
-
-      assert_response :success
-      assert_select 'form[data-admin-delete-confirmation=?]', 'アーティスト「[DAM] 詳細削除確認アーティスト」を削除します。この操作は取り消せません。削除してよろしいですか？'
-    end
-
-    test 'show uses inline empty states for missing related data' do
-      artist = DisplayArtist.create!(karaoke_type: 'DAM', name: '関連なしアーティスト', url: 'https://example.com/no-related')
-
-      get admin_display_artist_path(artist)
-
-      assert_response :success
-      assert_select '.admin-inline-empty-state.alert', text: '関連データはありません。'
     end
 
     test 'index uses infinite scroll by default' do
@@ -863,62 +635,6 @@ module Admin
       assert_select '[data-admin-searchable-select]', 0
       assert_select 'input[name="display_artist[name_reading]"]'
       assert_select 'input[name="display_artist[url]"]'
-    end
-
-    test 'renders circle association dialog on display artist show page' do
-      other_circle = Circle.create!(name: '追加サークル')
-
-      get admin_display_artist_path(@display_artist)
-
-      assert_response :success
-      assert_select '.admin-related-section[aria-labelledby="admin-detail-association-circles"] h3#admin-detail-association-circles', text: 'サークル'
-      assert_select '.admin-related-section header button[aria-label="[DAM] ZUNのサークルを紐付け"][data-admin-association-dialog-trigger="display-artist-circles"]', text: /紐付け/
-      assert_select 'dialog[aria-labelledby="admin-association-dialog-title-display-artist-circles"][data-admin-association-dialog="display-artist-circles"]'
-      assert_select '#admin-association-dialog-title-display-artist-circles', text: 'サークルを紐付け'
-      assert_select '[data-admin-searchable-select]'
-      assert_select 'label[for="admin_searchable_select_display_artist_circle_ids-search"]', text: 'サークル'
-      assert_select 'input[type="search"][data-admin-searchable-select-search][id="admin_searchable_select_display_artist_circle_ids-search"][placeholder="サークルを検索"][aria-controls="admin_searchable_select_display_artist_circle_ids-options"][aria-expanded="false"][aria-haspopup="listbox"][aria-describedby="admin_searchable_select_display_artist_circle_ids-status"]'
-      assert_select '[data-admin-original-song-search][id]', count: 0
-      assert_select '[data-admin-searchable-select-chips]'
-      assert_select '[data-admin-searchable-select-options][id="admin_searchable_select_display_artist_circle_ids-options"][role="listbox"][aria-label="サークルの候補"][aria-multiselectable="true"][hidden="hidden"]'
-      assert_select 'p#admin_searchable_select_display_artist_circle_ids-status[data-admin-searchable-select-status][role="status"][aria-live="polite"][aria-atomic="true"]'
-      assert_select 'input[type="hidden"][name="display_artist[circle_ids][]"][value=""]'
-      assert_select '[data-admin-searchable-select-values][data-input-name="display_artist[circle_ids][]"]'
-      assert_select '[data-admin-searchable-select-values] input[type="hidden"][name="display_artist[circle_ids][]"][value=?]', @circle.id.to_s
-      ids = css_select('[id]').filter_map { |element| element['id'] }
-      assert_equal ids.uniq, ids
-      assert_select 'button[aria-label="サークル紐付けを更新"]', text: /更新/
-      assert_select 'button[aria-label="サークル紐付けをキャンセル"][data-admin-association-dialog-close]', text: /キャンセル/
-      assert_select '[data-admin-searchable-select-option]', text: @circle.name do
-        assert_select '[aria-selected="true"]'
-        assert_select 'input[type="checkbox"][name]', 0
-        assert_select 'input[type="checkbox"][value=?][checked="checked"]', @circle.id.to_s
-      end
-      assert_select '[data-admin-searchable-select-option]', text: other_circle.name do
-        assert_select '[aria-selected="false"]'
-        assert_select 'input[type="checkbox"][name]', 0
-        assert_select 'input[type="checkbox"][value=?]', other_circle.id.to_s
-      end
-    end
-
-    test 'renders display artist circles by first linked time' do
-      later_circle = Circle.create!(name: '後から紐付け')
-      unselected_circle = Circle.create!(name: 'AAA未選択')
-      DisplayArtistsCircle.find_by!(display_artist: @display_artist, circle: @circle).update!(created_at: 2.days.ago)
-      DisplayArtistsCircle.create!(display_artist: @display_artist, circle: later_circle, created_at: 1.day.ago)
-
-      get admin_display_artist_path(@display_artist)
-
-      assert_response :success
-      circle_section = css_select('.admin-related-section').find { |section| section.at_css('h3')&.text == 'サークル' }
-      assert_equal [@circle.name, later_circle.name], circle_section.css('.admin-related-list a').map(&:text)
-
-      option_labels = css_select('[data-admin-searchable-select-option] span').map(&:text)
-      assert_equal [@circle.name, later_circle.name], option_labels.first(2)
-      assert_includes option_labels, unselected_circle.name
-
-      hidden_values = css_select('[data-admin-searchable-select-values] input[name="display_artist[circle_ids][]"]').pluck('value')
-      assert_equal [@circle.id, later_circle.id], hidden_values
     end
 
     test 'updates resource through strong parameters' do
@@ -1164,31 +880,6 @@ module Admin
       assert_equal 100, progress[:percentage]
     end
 
-    test 'dam artist reading operation delegates to dam artist url fetcher' do
-      progress_id = SecureRandom.uuid
-      called = false
-      fetch = lambda do |progress: nil|
-        called = true
-        progress.call(percentage: 55, status: '外部サイト取得中', label: 'DAMアーティスト読みを取得しています')
-      end
-
-      original_fetch = DamArtistUrl.method(:fill_dam_artist_readings)
-      DamArtistUrl.define_singleton_method(:fill_dam_artist_readings, &fetch)
-      begin
-        perform_enqueued_jobs do
-          post operation_admin_display_artists_path, params: { operation: 'fetch_dam_artist', operation_progress_id: progress_id }
-        end
-      ensure
-        DamArtistUrl.define_singleton_method(:fill_dam_artist_readings, &original_fetch)
-      end
-
-      assert called
-      assert_redirected_to admin_display_artists_path
-      progress = OperationProgress.read(progress_id)
-      assert_equal 'completed', progress[:state]
-      assert_equal 100, progress[:percentage]
-    end
-
     test 'async operation json request enqueues operation job and returns queued progress' do
       progress_id = SecureRandom.uuid
 
@@ -1393,21 +1084,6 @@ module Admin
       assert DisplayArtist.exists?(orphan.id)
     end
 
-    test 'cleanup orphan display artists can skip tsv output' do
-      DisplayArtist.create!(karaoke_type: 'DAM', name: 'Orphan Without TSV', url: 'https://example.com/orphan-without-tsv')
-
-      assert_difference -> { DisplayArtist.count }, -1 do
-        post operation_admin_display_artists_path, params: {
-          operation: operation_index(:display_artist, :cleanup_orphan_display_artists),
-          operation_fields: { export_tsv: '0' }
-        }
-      end
-
-      assert_redirected_to admin_display_artists_path
-      follow_redirect!
-      assert_select '.admin-flash-notice', text: /TSVは出力していません/
-    end
-
     test 'passes dry run option to invalid display artist cleanup' do
       result = {
         checked: 1,
@@ -1504,7 +1180,10 @@ module Admin
     end
 
     test 'only the three most recent lists keep their conditions' do
-      %i[songs circles display_artists original_songs].each { |name| get public_send(:"admin_#{name}_path"), params: { q: 'x' } }
+      # 別々のリクエストのメニューの同じ問い合わせを、Prosopite は N+1 と見なす（1 リクエストの中の N+1 ではない）
+      Prosopite.pause do
+        %i[songs circles display_artists original_songs].each { |name| get public_send(:"admin_#{name}_path"), params: { q: 'x' } }
+      end
 
       get admin_song_path(@song)
       assert_select 'a[href=?]', admin_songs_path, text: '一覧へ戻る'

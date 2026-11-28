@@ -9,6 +9,7 @@ module Admin
     include Resources::MasterResources
     include Resources::SongResources
     include Resources::SongList
+    include Resources::DisplayArtistList
     include Resources::DisplayArtistResources
     include Resources::DamResources
     include Resources::JoysoundResources

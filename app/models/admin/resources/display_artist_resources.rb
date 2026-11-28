@@ -32,6 +32,7 @@ module Admin
             field(:url, label: 'URL', type: :url, sortable: true)
           ],
           associations: %i[circles songs dam_songs],
+          list: display_artist_list,
           operations: [
             operation('DAMアーティスト読みを補完', key: :fetch_dam_artist, method_name: :fill_dam_artist_readings, group: '外部取得', async: true, repeat_while_created: true, max_attempts: 3, confirmation: '外部サイトへアクセスしてDAMアーティスト読みを補完します。実行しますか？'),
             operation('JOYSOUNDアーティスト読みを補完', key: :fetch_joysound_artist, method_name: :fill_joysound_artist_readings, group: '外部取得', async: true, repeat_while_created: true, max_attempts: 3, confirmation: '外部サイトへアクセスしてJOYSOUNDアーティスト読みを補完します。実行しますか？'),

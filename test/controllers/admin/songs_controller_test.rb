@@ -256,6 +256,11 @@ module Admin
       end
       assert_select 'nav[aria-label="現在地"] a[href=?]', admin_songs_path(q: '詳細')
       assert_select 'a[href=?]', edit_admin_song_path(song), text: /URL を編集/
+      # 切り替え済みの画面（アーティスト）へは Turbo で、まだの画面（原曲）へは普通に移る
+      assert_select 'a[href=?]:not([data-turbo])', admin_display_artist_path(song.display_artist)
+      assert_select "a[href='#{admin_original_song_path(song.original_songs.first)}'][data-turbo='false']"
+      # 配信曲は削除できない（権限が許さない）ので、削除のボタンを出さない
+      assert_select 'form[data-admin-delete-confirmation]', 0
     end
 
     test 'the detail page marks a song without originals' do

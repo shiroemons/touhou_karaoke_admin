@@ -1,0 +1,366 @@
+require 'test_helper'
+
+module Admin
+  class DisplayArtistsControllerTest < ActionDispatch::IntegrationTest
+    RESULTS_FRAME = { 'Turbo-Frame' => 'admin-results' }.freeze
+
+    # --- 一覧 ---
+
+    test 'the list is on the new layout with its own search bar and a results frame' do
+      create_display_artist(name: '一覧のアーティスト')
+
+      get admin_display_artists_path
+
+      assert_response :success
+      assert_select 'script[src*="/admin_next"]'
+      assert_select 'form#admin-search[role="search"] input[type="search"][name="q"]'
+      assert_select 'input[type="search"][placeholder=?]', 'アーティスト名・読み'
+      assert_select 'turbo-frame#admin-results[target="_top"]' do
+        assert_select 'table caption', text: /アーティストの一覧/
+        assert_select 'a.row-link', text: '一覧のアーティスト'
+      end
+      assert_select 'nav[aria-label="現在地"] ol li[aria-current="page"]', text: 'アーティスト'
+    end
+
+    test 'the list stays within its query budget' do
+      Prosopite.pause do
+        3.times do |index|
+          artist = create_display_artist(name: "予算 #{index}")
+          create_song(display_artist: artist)
+          Circle.create!(name: "予算サークル #{index}").display_artists << artist
+        end
+      end
+
+      assert_admin_list_query_budget(admin_display_artists_path, frame_path: admin_display_artists_path(q: '予算', filters: { karaoke_type: 'dam' }))
+    end
+
+    test 'a results frame request renders only the frame' do
+      create_display_artist(name: '枠だけ')
+
+      get admin_display_artists_path(q: '枠だけ'), headers: RESULTS_FRAME
+
+      assert_response :success
+      assert_select '.app-sidebar, .app-header, form#admin-search', 0
+      assert_select 'a.row-link', text: '枠だけ'
+    end
+
+    test 'a row shows the reading, circle chips, kind and the song count link' do
+      artist = create_display_artist(name: '列のアーティスト', name_reading: 'れつ')
+      Circle.create!(name: 'サークルA').display_artists << artist
+      Circle.create!(name: 'サークルB').display_artists << artist
+      Prosopite.pause { 2.times { create_song(display_artist: artist) } }
+
+      get admin_display_artists_path, headers: RESULTS_FRAME
+
+      assert_select "tr[data-admin-record='#{artist.id}']" do
+        assert_select 'a.row-link', text: '列のアーティスト'
+        assert_select 'span', text: 'れつ'
+        assert_select '[data-admin-circles="2"] .badge', 2
+        assert_select '[data-admin-kind="dam"]'
+        assert_select 'a[data-admin-songs-link][href=?]', admin_songs_path(filters: { display_artist_id: artist.id }), text: '2'
+      end
+    end
+
+    test 'circles come in the order they were linked, in the row and on the detail page' do
+      artist = create_display_artist
+      first = Circle.create!(name: 'ZZZ 先に紐付け')
+      later = Circle.create!(name: 'AAA 後から紐付け')
+      DisplayArtistsCircle.create!(display_artist: artist, circle: first, created_at: 2.days.ago)
+      DisplayArtistsCircle.create!(display_artist: artist, circle: later, created_at: 1.day.ago)
+
+      get admin_display_artists_path, headers: RESULTS_FRAME
+      badges = css_select("tr[data-admin-record='#{artist.id}'] [data-admin-circles] .badge")
+      assert_equal([first.name, later.name], badges.map { |badge| badge.text.strip })
+
+      get admin_display_artist_path(artist)
+      assert_equal [first.name, later.name], css_select('[data-admin-detail-circles] li a').map(&:text)
+      assert_select 'input[name="circles"][value=?]', "#{first.name}/#{later.name}"
+    end
+
+    test 'a row without circles, reading or songs shows the plain markers' do
+      artist = create_display_artist
+
+      get admin_display_artists_path, headers: RESULTS_FRAME
+
+      assert_select "tr[data-admin-record='#{artist.id}']" do
+        assert_select '[data-admin-reading-missing]', text: '読みなし'
+        assert_select '[data-admin-status="partial"]', text: /未設定/
+        assert_select 'a[data-admin-songs-link]', 0
+      end
+    end
+
+    test 'the kind segment narrows the list' do
+      create_display_artist(name: 'DAM の人', karaoke_type: 'DAM')
+      create_display_artist(name: 'JOY の人', karaoke_type: 'JOYSOUND')
+
+      get admin_display_artists_path(filters: { karaoke_type: 'joysound' }), headers: RESULTS_FRAME
+
+      assert_select '[role="group"][aria-label="種別"]' do
+        assert_select 'button[aria-pressed="true"][data-admin-segment="JOY"]'
+        assert_select 'button[data-admin-segment="全種別"]'
+      end
+      assert_select 'a.row-link', text: 'JOY の人'
+      assert_select 'a.row-link', text: 'DAM の人', count: 0
+    end
+
+    test 'the circle-missing chip counts artists with songs and no circle, and the reading chip toggles' do
+      missing = create_display_artist(name: 'サークルなし', name_reading: '')
+      create_song(display_artist: missing)
+      with_circle = create_display_artist(name: 'サークルあり', name_reading: 'あり')
+      create_song(display_artist: with_circle)
+      Circle.create!(name: '設定済み').display_artists << with_circle
+
+      get admin_display_artists_path, headers: RESULTS_FRAME
+      assert_select 'button[aria-pressed="false"][data-admin-chip="サークル未設定"]', text: /1/
+      assert_select 'button[aria-pressed="false"][data-admin-chip="読みなし"]'
+
+      get admin_display_artists_path(filters: { circle_setup: 'missing' }), headers: RESULTS_FRAME
+      assert_select 'button[aria-pressed="true"][data-admin-chip="サークル未設定"]'
+      assert_select 'a.row-link', text: 'サークルなし'
+      assert_select 'a.row-link', text: 'サークルあり', count: 0
+
+      get admin_display_artists_path(filters: { name_reading: 'blank' }), headers: RESULTS_FRAME
+      assert_select 'button[aria-pressed="true"][data-admin-chip="読みなし"]'
+      assert_select 'a.row-link', text: 'サークルなし'
+    end
+
+    test 'the orphan condition lists artists without songs' do
+      create_song(display_artist: create_display_artist(name: '曲あり'))
+      create_display_artist(name: '孤立')
+
+      get admin_display_artists_path(filters: { songs: 'blank' }), headers: RESULTS_FRAME
+
+      assert_select 'a.row-link', text: '孤立'
+      assert_select 'a.row-link', text: '曲あり', count: 0
+      # 選択肢の名前がフィルターの名前を含むので「曲: 曲なし」とは重ねない
+      assert_select '[data-admin-active-condition="曲なし"]', 1
+      assert_select '[data-admin-more-filters] button[aria-pressed="true"]', text: '曲なし'
+    end
+
+    test 'a search matches the name and the reading' do
+      create_display_artist(name: '東方の人', name_reading: 'とうほう')
+      create_display_artist(name: '別の人', name_reading: 'べつ')
+
+      get admin_display_artists_path(q: 'とうほう'), headers: RESULTS_FRAME
+
+      assert_select 'a.row-link', count: 1, text: '東方の人'
+      assert_select '[data-admin-list-count="1"]'
+    end
+
+    test 'sortable headers are the name and the added date only' do
+      create_display_artist
+
+      get admin_display_artists_path(sort: 'name', direction: 'asc'), headers: RESULTS_FRAME
+
+      assert_select 'th[scope="col"][aria-sort="ascending"] button[data-admin-sort="name"]'
+      assert_select 'button[data-admin-sort="created_at"]'
+      assert_select 'button[data-admin-sort]', 2
+    end
+
+    # --- 詳細・編集 ---
+
+    test 'the detail page shows the heading, circles and the song link' do
+      artist = create_display_artist(name: '詳細のアーティスト', name_reading: 'しょうさい', url: 'https://example.com/artists/detail')
+      circle = Circle.create!(name: '詳細サークル')
+      circle.display_artists << artist
+      Prosopite.pause { 2.times { |index| create_song(display_artist: artist, title: "詳細の曲 #{index}") } }
+      get admin_display_artists_path(q: '詳細')
+
+      get admin_display_artist_path(artist)
+
+      assert_response :success
+      assert_select 'script[src*="/admin_next"]'
+      assert_select 'h1', text: '詳細のアーティスト'
+      assert_select 'a[href="https://example.com/artists/detail"][rel="noopener"]'
+      assert_select '[data-admin-detail-circles="1"] a', text: '詳細サークル'
+      assert_select 'form[action=?] input[name="circles"][value="詳細サークル"]', circles_admin_display_artist_path(artist)
+      assert_select '[data-admin-detail-songs="2"]' do
+        assert_select 'a[href=?]', admin_songs_path(filters: { display_artist_id: artist.id }), text: /配信曲で見る/
+        assert_select 'li', 2
+      end
+      assert_select 'nav[aria-label="現在地"] a[href=?]', admin_display_artists_path(q: '詳細')
+      assert_select 'a[href=?]', edit_admin_display_artist_path(artist)
+    end
+
+    test 'the detail page marks an artist without circles or songs' do
+      artist = create_display_artist
+
+      get admin_display_artist_path(artist)
+
+      assert_select '[data-admin-detail-circles="0"] [data-admin-status="partial"]', text: /未設定/
+      assert_select '[data-admin-detail-songs="0"] a', 0
+    end
+
+    test 'the edit page opens on the new layout and saves the reading and URL' do
+      artist = create_display_artist
+
+      get edit_admin_display_artist_path(artist)
+      assert_response :success
+      assert_select 'script[src*="/admin_next"]'
+      assert_select 'input[name="display_artist[name_reading]"]'
+
+      patch admin_display_artist_path(artist), params: { display_artist: { name_reading: 'よみ' } }
+      assert_redirected_to admin_display_artist_path(artist)
+      assert_equal 'よみ', artist.reload.name_reading
+    end
+
+    test 'the operation page opens on the new layout' do
+      get operation_admin_display_artists_path(operation: 'fetch_dam_artist')
+
+      assert_response :success
+      assert_select 'script[src*="/admin_next"]'
+    end
+
+    # --- 操作（旧画面のテストから移したもの。外部サイトには触らない） ---
+
+    test 'the orphan cleanup page offers the dry run and the TSV output, both on by default' do
+      get operation_admin_display_artists_path(operation: 'cleanup_orphan_display_artists')
+
+      assert_response :success
+      assert_select 'h1', text: '孤立アーティストを削除'
+      assert_select 'input[type="checkbox"][name="operation_fields[dry_run]"][checked="checked"]'
+      assert_select 'input[type="checkbox"][name="operation_fields[export_tsv]"][checked="checked"]'
+      assert_select 'label', text: /削除せず対象を確認する/
+      assert_select 'label', text: /削除したアーティストをTSVで出力する/
+    end
+
+    test 'the orphan cleanup can skip the TSV output' do
+      create_display_artist(name: 'TSV なしの孤立')
+
+      assert_difference -> { DisplayArtist.count }, -1 do
+        post operation_admin_display_artists_path(operation: 'cleanup_orphan_display_artists'), params: { operation_fields: { dry_run: '0', export_tsv: '0' } }
+      end
+
+      follow_redirect!
+      assert_select '[data-admin-flash="notice"]', text: /TSVは出力していません/
+    end
+
+    test 'the DAM reading operation hands off to the DAM artist URL fetcher and returns to its page with the progress' do
+      progress_id = SecureRandom.uuid
+      called = false
+      original_fetch = DamArtistUrl.method(:fill_dam_artist_readings)
+      DamArtistUrl.define_singleton_method(:fill_dam_artist_readings) do |progress: nil|
+        called = true
+        progress.call(percentage: 55, status: '外部サイト取得中', label: 'DAMアーティスト読みを取得しています')
+      end
+
+      begin
+        perform_enqueued_jobs do
+          post operation_admin_display_artists_path(operation: 'fetch_dam_artist'), params: { operation_progress_id: progress_id }
+        end
+      ensure
+        DamArtistUrl.define_singleton_method(:fill_dam_artist_readings, &original_fetch)
+      end
+
+      assert called
+      assert_response :see_other
+      assert_redirected_to operation_admin_display_artists_path(operation: 'fetch_dam_artist', operation_progress_id: progress_id)
+      progress = OperationProgress.read(progress_id)
+      assert_equal 'completed', progress[:state]
+      assert_equal 100, progress[:percentage]
+    end
+
+    # --- 削除 ---
+
+    test 'only an artist without songs offers a delete that names it, and deleting returns to the list' do
+      orphan = create_display_artist(name: '削除するアーティスト')
+      with_songs = create_display_artist(name: '曲のあるアーティスト')
+      create_song(display_artist: with_songs)
+
+      get admin_display_artist_path(with_songs)
+      assert_select 'form[data-admin-delete-confirmation]', 0
+
+      get admin_display_artist_path(orphan)
+      assert_confirmation_prompt "form[action='#{admin_display_artist_path(orphan)}']",
+                                 'アーティスト「[DAM] 削除するアーティスト」を削除します。この操作は取り消せません。削除してよろしいですか？'
+
+      assert_difference -> { DisplayArtist.count }, -1 do
+        delete admin_display_artist_path(orphan)
+      end
+      assert_response :see_other
+      assert_redirected_to admin_display_artists_path
+    end
+
+    # --- サークルの書き換え ---
+
+    test 'circles action replaces the circles and logs the change' do
+      artist = create_display_artist
+      old_circle = Circle.create!(name: '古いサークル')
+      old_circle.display_artists << artist
+      new_circle = Circle.create!(name: '新しいサークル')
+      other_circle = Circle.create!(name: '別のサークル')
+
+      assert_difference -> { Admin::ChangeLog.count }, 1 do
+        patch circles_admin_display_artist_path(artist), params: { circles: " 新しいサークル / 別のサークル /" }
+      end
+
+      assert_redirected_to admin_display_artist_path(artist)
+      follow_redirect!
+      assert_select '[data-admin-flash="notice"]', text: 'サークルを更新しました。'
+      assert_equal [new_circle, other_circle].sort_by(&:id), artist.reload.circles.sort_by(&:id)
+      log = Admin::ChangeLog.recent_first.first
+      assert_equal 'display_artist', log.resource_key
+      assert_equal '古いサークル', log.changed_fields['circles']['before']
+      assert_equal '新しいサークル/別のサークル', log.changed_fields['circles']['after']
+    end
+
+    test 'circles action with an unknown name changes nothing and names it in the alert' do
+      artist = create_display_artist
+      circle = Circle.create!(name: '既存サークル')
+      circle.display_artists << artist
+
+      assert_no_difference -> { Admin::ChangeLog.count } do
+        patch circles_admin_display_artist_path(artist), params: { circles: '既存サークル/存在しないサークル' }
+      end
+
+      assert_redirected_to admin_display_artist_path(artist)
+      follow_redirect!
+      assert_select '[data-admin-flash="alert"]', text: /存在しないサークル/
+      assert_equal [circle], artist.reload.circles.to_a
+    end
+
+    test 'circles action with an empty input removes every circle' do
+      artist = create_display_artist
+      Circle.create!(name: '外すサークル').display_artists << artist
+
+      patch circles_admin_display_artist_path(artist), params: { circles: '' }
+
+      assert_redirected_to admin_display_artist_path(artist)
+      assert_empty artist.reload.circles
+      assert_equal 1, Admin::ChangeLog.where(resource_key: 'display_artist').count
+    end
+
+    test 'circles action with the same circles says nothing changed and logs nothing' do
+      artist = create_display_artist
+      Circle.create!(name: '同じサークル').display_artists << artist
+
+      assert_no_difference -> { Admin::ChangeLog.count } do
+        patch circles_admin_display_artist_path(artist), params: { circles: '同じサークル' }
+      end
+
+      follow_redirect!
+      assert_select '[data-admin-flash="notice"]', text: '変更はありませんでした。'
+    end
+
+    test 'circles action is denied when the policy refuses the update' do
+      artist = create_display_artist
+      Circle.create!(name: '守るサークル').display_artists << artist
+      DisplayArtistPolicy.alias_method :original_update?, :update?
+      DisplayArtistPolicy.define_method(:update?) { false }
+
+      begin
+        assert_no_difference -> { Admin::ChangeLog.count } do
+          patch circles_admin_display_artist_path(artist), params: { circles: '' }
+        end
+        assert_redirected_to admin_root_path
+        assert_equal 1, artist.reload.circles.count
+
+        get admin_display_artist_path(artist)
+        assert_select 'form[action=?]', circles_admin_display_artist_path(artist), 0
+      ensure
+        DisplayArtistPolicy.alias_method :update?, :original_update?
+        DisplayArtistPolicy.remove_method :original_update?
+      end
+    end
+  end
+end
