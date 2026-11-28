@@ -11,7 +11,7 @@ module Admin
           model: Song,
           label: 'カラオケ配信曲',
           title: ->(record) { "[#{record.karaoke_type}] #{record.title}" },
-          includes: [:display_artist, :karaoke_delivery_models, { original_songs: :original }, :song_with_dam_ouchikaraoke, :song_with_joysound_utasuki],
+          includes: [:display_artist, { original_songs: :original }],
           order: { created_at: :desc },
           search: { title_cont: :q, display_artist_name_cont: :q, m: 'or' },
           filters: [

@@ -58,7 +58,7 @@ module Admin
       @per_page = query.per_page
       @total_count = query.total_count
       @total_pages = query.total_pages
-      @songs = query.songs
+      @songs = query.songs.load
     end
 
     def index_params

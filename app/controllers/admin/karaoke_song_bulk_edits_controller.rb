@@ -74,7 +74,7 @@ module Admin
       scope = filtered_scope
       @total_count = scope.except(:order).count
       @total_pages = [(@total_count.to_f / @per_page).ceil, 1].max
-      @songs = scope.offset((@page - 1) * @per_page).limit(@per_page)
+      @songs = scope.offset((@page - 1) * @per_page).limit(@per_page).load
     end
 
     def filtered_scope

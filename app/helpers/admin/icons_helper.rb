@@ -41,13 +41,28 @@ module Admin
       stroke-linejoin stroke-width viewBox width x x1 x2 y y1 y2 xmlns
     ].freeze
 
+    # 一覧 1 ページで数十回呼ばれ、そのたびにファイル読み込みと sanitize をすると描画時間の大半を占めるため、
+    # アイコン名とクラスの組ごとに sanitize 済みの文字列を使い回す（lucide-static の SVG は実行中に変わらない）。
+    ICON_CACHE = Concurrent::Map.new
+
     def admin_icon(name, **options)
       icon_name = ICON_ALIASES.fetch(name.to_sym, name.to_s)
+      classes = ['admin-icon', options.delete(:class)].compact.join(' ')
+      svg = ICON_CACHE.compute_if_absent([icon_name, classes]) { build_admin_icon(icon_name, classes) || :missing }
+      svg.html_safe unless svg == :missing # rubocop:disable Rails/OutputSafety
+    end
+
+    def admin_resource_icon(resource)
+      admin_icon(resource.route_name.to_sym)
+    end
+
+    private
+
+    def build_admin_icon(icon_name, classes)
       path = ICONS_PATH.join("#{icon_name}.svg")
       return unless path.file?
 
       svg = path.read
-      classes = ['admin-icon', options.delete(:class)].compact.join(' ')
       svg = svg.sub(/<svg\b[^>]*>/) do |tag|
         tag = if tag.include?('class="')
                 tag.sub(/class="([^"]*)"/, %(class="\\1 #{classes}"))
@@ -62,11 +77,7 @@ module Admin
         svg,
         tags: ICON_TAGS,
         attributes: ICON_ATTRIBUTES
-      )
-    end
-
-    def admin_resource_icon(resource)
-      admin_icon(resource.route_name.to_sym)
+      ).to_str.freeze
     end
   end
 end
