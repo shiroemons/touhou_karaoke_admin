@@ -69,7 +69,7 @@ globalThis.window = {
   },
 }
 
-const source = await readFile(new URL("../../../app/javascript/admin/copy_song_title.js", import.meta.url), "utf8")
+const source = await readFile(new URL("../../../app/javascript/admin_next/bulk_edit/copy_song_title.js", import.meta.url), "utf8")
 const moduleUrl = `data:text/javascript;base64,${Buffer.from(source).toString("base64")}`
 const { setupAdminCopyText } = await import(moduleUrl)
 

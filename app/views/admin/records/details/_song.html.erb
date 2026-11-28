@@ -18,7 +18,7 @@
 <section class="panel panel-section grid gap-3" aria-labelledby="admin-detail-originals" data-admin-detail-originals="<%= original_songs.size %>">
   <div class="flex flex-wrap items-center justify-between gap-2">
     <h2 id="admin-detail-originals" class="font-semibold">原曲</h2>
-    <%= link_to "原曲紐付けで候補から選ぶ", admin_karaoke_song_bulk_edit_path(q: record.title), class: "link text-sm hidden md:inline", data: { turbo: false } %>
+    <%= link_to "原曲紐付けで候補から選ぶ", admin_karaoke_song_bulk_edit_path(q: record.title), class: "link text-sm hidden md:inline" %>
   </div>
   <% if original_songs.any? %>
     <ul class="grid gap-1">

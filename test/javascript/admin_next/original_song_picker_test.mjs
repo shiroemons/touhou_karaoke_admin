@@ -148,7 +148,7 @@ globalThis.Event = class Event {
   }
 }
 
-const source = await readFile(new URL("../../../app/javascript/admin/original_song_picker.js", import.meta.url), "utf8")
+const source = await readFile(new URL("../../../app/javascript/admin_next/bulk_edit/original_song_picker.js", import.meta.url), "utf8")
 const moduleUrl = `data:text/javascript;base64,${Buffer.from(source).toString("base64")}`
 const { setOriginalSongPickerText, setupAdminOriginalSongPickers } = await import(moduleUrl)
 

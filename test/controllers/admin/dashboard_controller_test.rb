@@ -40,10 +40,9 @@ module Admin
       assert_select 'h1', 'ホーム'
       assert_select '[data-admin-nav] [aria-current="page"]', count: 1
       assert_select '[data-admin-nav-item="home"][aria-current="page"]'
-      # 切り替え前の旧画面へは Turbo を使わずに移る
-      assert_select "[data-admin-nav-item='#{old_screen_nav_item.key}'][data-turbo='false']"
-      assert_select '[data-admin-nav-item="songs"][data-turbo]', count: 0
-      assert_select '[data-admin-nav-item="home"][data-turbo]', count: 0
+      # メニューの画面はどれも新しい外枠なので、どの項目も Turbo で移る
+      assert_select '[data-admin-nav-item]', Admin::Navigation.items.size
+      assert_select '[data-admin-nav-item][data-turbo]', count: 0
     end
 
     test 'collapsed menu groups are closed by the server and keep their links' do
@@ -83,7 +82,7 @@ module Admin
 
       assert_select '[data-admin-next-action="original_missing"]' do
         # 原曲紐付けは PC 専用なので、スマホではボタンを出さずに案内だけを出す
-        assert_select 'a[data-admin-pc-only][href=?][data-turbo="false"]', admin_karaoke_song_bulk_edit_path
+        assert_select 'a[data-admin-pc-only][href=?]:not([data-turbo])', admin_karaoke_song_bulk_edit_path
         assert_select 'p', text: 'この作業は PC で開いてください。'
       end
       assert_select '[data-admin-home-full-update] [data-admin-status="completed"]'
@@ -154,14 +153,8 @@ module Admin
         get link['href']
 
         assert_response :success
-        # 原曲未紐付けは原曲紐付けの画面へ、ほかは一覧へ移る。一覧は新しい画面（list: あり）か旧画面かで件数の出し方が違う
-        if metric.key == :original_missing
-          assert_select '.admin-page-count strong', count
-        elsif metric.resource.list.present?
-          assert_select '[data-admin-list-count=?]', count
-        else
-          assert_select '[data-admin-result-summary][data-total-count=?]', count
-        end
+        # 原曲未紐付けは原曲紐付けの画面へ、ほかは一覧へ移る。どちらも件数を data-admin-list-count に出す
+        assert_select '[data-admin-list-count=?]', count
       end
     end
 

@@ -1,4 +1,6 @@
 const COPY_TOAST_DURATION_MS = 2000
+// 画面上部の中央に出す短い知らせ。成功は緑・失敗は赤で、文字（「コピーしました」など）も添える
+const COPY_TOAST_CLASS = "pointer-events-none fixed left-1/2 top-16 z-50 -translate-x-1/2 rounded-lg border bg-base-100 px-4 py-2.5 text-sm font-semibold shadow-lg"
 
 let copyToast
 let copyToastTimer
@@ -9,7 +11,7 @@ const showCopyToast = (message, type) => {
     document.body.appendChild(copyToast)
   }
 
-  copyToast.className = `admin-copy-toast admin-copy-toast-${type}`
+  copyToast.className = `${COPY_TOAST_CLASS} ${type === "alert" ? "border-error/50 bg-error/10 text-error" : "border-success/50 bg-success/10 text-success"}`
   copyToast.textContent = message
   const isError = type === "alert"
   copyToast.setAttribute("role", isError ? "alert" : "status")

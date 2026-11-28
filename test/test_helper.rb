@@ -104,15 +104,6 @@ module ActiveSupport
   end
 end
 
-module ActiveSupport
-  class TestCase
-    # 旧画面のままの左メニューの項目（切り替えの途中だけ使う例。名指しすると、その画面を切り替えた瞬間にテストが落ちるため）
-    def old_screen_nav_item
-      Admin::Navigation.items.find { |item| !Admin::Navigation.next_screen?(item.key) }
-    end
-  end
-end
-
 module ActionDispatch
   class IntegrationTest
     # 新しい一覧のクエリの予算（ページ全体・結果の枠だけ）。呼ぶ前に 3 件ほど作っておく

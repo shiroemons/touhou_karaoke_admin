@@ -2,7 +2,7 @@
 <% count = record.original_songs_count.to_i %>
 <% if count.zero? %>
   <%= link_to admin_karaoke_song_bulk_edit_path(q: record.title), class: "row-action status-badge tone-failed whitespace-nowrap",
-                                                                    data: { turbo: false, admin_original_missing: true }, aria: { label: "原曲未紐付け（原曲紐付けで開く）" } do %>
+                                                                    data: { admin_original_missing: true }, aria: { label: "原曲未紐付け（原曲紐付けで開く）" } do %>
     <%= admin_icon("circle-alert") %>未紐付け
   <% end %>
 <% else %>

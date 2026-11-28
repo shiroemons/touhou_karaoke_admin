@@ -3,6 +3,7 @@
 import { config } from "@hotwired/turbo"
 import { Application } from "@hotwired/stimulus"
 import { confirmWithDialog } from "./admin_next/lib/confirm"
+import BulkEditController from "./admin_next/controllers/bulk_edit_controller"
 import DisclosureController from "./admin_next/controllers/disclosure_controller"
 import DropdownController from "./admin_next/controllers/dropdown_controller"
 import GlobalSearchController from "./admin_next/controllers/global_search_controller"
@@ -14,6 +15,7 @@ config.forms.confirm = (message, form, submitter) =>
   confirmWithDialog(document.getElementById("admin-confirm"), message, form, submitter)
 
 const application = Application.start()
+application.register("bulk-edit", BulkEditController)
 application.register("disclosure", DisclosureController)
 application.register("dropdown", DropdownController)
 application.register("global-search", GlobalSearchController)

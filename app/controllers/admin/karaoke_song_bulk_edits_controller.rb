@@ -1,6 +1,12 @@
 module Admin
   class KaraokeSongBulkEditsController < BaseController
-    PER_PAGE_OPTIONS = [25, 50, 100].freeze
+    layout 'admin_next'
+
+    # 左メニューの Turbo 移動を有効にする目印（Admin::Navigation.next_screen? が見る）
+    def self.next_screen?
+      true
+    end
+
     STATUSES = {
       'missing' => '原曲未設定',
       'linked' => '原曲設定済み',
@@ -8,7 +14,7 @@ module Admin
     }.freeze
 
     helper_method :karaoke_song_bulk_edit_columns, :karaoke_song_bulk_edit_column_labels, :karaoke_song_bulk_edit_column_label,
-                  :karaoke_song_bulk_edit_status_options, :karaoke_song_bulk_edit_per_page_options,
+                  :karaoke_song_bulk_edit_status_options,
                   :karaoke_song_bulk_edit_submitted_field, :karaoke_song_bulk_edit_original_song_field
 
     def index
@@ -66,47 +72,33 @@ module Admin
     def load_index
       @status = requested_status
       @query = params[:q].to_s.strip
-      @page = [params[:page].to_i, 1].max
-      @per_page = requested_per_page
       @original_song_titles = OriginalSong.non_duplicated.order(:title).pluck(:title)
 
-      scope = filtered_scope
-      @total_count = scope.except(:order).count
-      @total_pages = [(@total_count.to_f / @per_page).ceil, 1].max
-      @songs = scope.offset((@page - 1) * @per_page).limit(@per_page).load
+      # 検索と絞り込みは配信曲の一覧と同じ ResourceIndexQuery に任せる（検索の対象も一覧と同じになる）
+      query = Admin::ResourceIndexQuery.new(resource: song_resource, params: query_params, scope: base_scope, list: song_resource.list)
+      @page = query.page
+      @total_count = query.total_count
+      @total_pages = query.total_pages
+      @songs = query.records.load
     end
 
-    def filtered_scope
-      scope = policy_scope(Song)
-              .includes(:display_artist, original_songs: :original)
-              .left_outer_joins(:display_artist)
-              .order('display_artists.name asc')
-              .order(title: :asc)
-
-      scope = case requested_status
-              when 'linked'
-                scope.where(id: Song.with_original_songs.select(:id))
-              when 'all'
-                scope
-              else
-                scope.missing_original_songs
-              end
-
-      apply_query(scope)
+    def song_resource
+      Admin::ResourceRegistry.fetch(:song)
     end
 
-    def apply_query(scope)
-      return scope if @query.blank?
+    # 並びは今までどおりアーティスト名 → タイトル（一覧の既定の並びは、この後ろに付くだけ）
+    def base_scope
+      policy_scope(Song)
+        .includes(original_songs: :original)
+        .left_outer_joins(:display_artist)
+        .order('display_artists.name asc')
+        .order(title: :asc)
+    end
 
-      pattern = "%#{Song.sanitize_sql_like(@query)}%"
-      songs = Song.arel_table
-      artists = DisplayArtist.arel_table
-      scope.where(
-        songs[:title].matches(pattern)
-          .or(songs[:song_number].matches(pattern))
-          .or(songs[:url].matches(pattern))
-          .or(artists[:name].matches(pattern))
-      )
+    # 表示対象（status）は URL の値のまま受け、一覧の「原曲紐付け」の絞り込みに言い換える
+    def query_params
+      filters = { 'missing' => { original_link: 'missing' }, 'linked' => { original_link: 'linked' } }.fetch(requested_status, {})
+      ActionController::Parameters.new(q: @query.presence, page: params[:page].presence, filters:)
     end
 
     def requested_status
@@ -117,8 +109,7 @@ module Admin
       {
         status: requested_status,
         q: params[:q].presence,
-        page: params[:page].presence,
-        per_page: params[:per_page].present? ? requested_per_page : nil
+        page: params[:page].presence
       }.compact
     end
 
@@ -138,10 +129,6 @@ module Admin
       STATUSES
     end
 
-    def karaoke_song_bulk_edit_per_page_options
-      PER_PAGE_OPTIONS
-    end
-
     def karaoke_song_bulk_edit_submitted_field(song, column)
       row = @submitted_rows && @submitted_rows[song.id.to_s]
       row&.key?(column) ? row[column].to_s : song.public_send(column).to_s
@@ -150,14 +137,6 @@ module Admin
     def karaoke_song_bulk_edit_original_song_field(song)
       row = @submitted_rows && @submitted_rows[song.id.to_s]
       row&.key?('original_songs') ? row['original_songs'].to_s : song.original_songs.map(&:title).join('/')
-    end
-
-    def requested_per_page
-      value = params[:per_page]
-      return PER_PAGE_OPTIONS.first if value.is_a?(Array) || value.is_a?(Hash) || value.is_a?(ActionController::Parameters)
-
-      requested = value.to_i
-      PER_PAGE_OPTIONS.include?(requested) ? requested : PER_PAGE_OPTIONS.first
     end
 
     def song_rows

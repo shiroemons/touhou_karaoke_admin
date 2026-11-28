@@ -12,11 +12,9 @@ module Admin
 
       assert_response :success
       assert_select 'h1', text: '原曲紐付け'
-      assert_select '#admin-karaoke-song-bulk-table-scroll-hint.admin-table-scroll-hint[role="note"]', text: /横にスクロールするとすべての入力欄を確認できます。左端の楽曲IDと種別は固定表示されます。/
-      assert_select '.admin-table-wrap[aria-describedby="admin-karaoke-song-bulk-table-scroll-hint"]'
-      assert_select '.admin-table-wrap[tabindex="0"][role="region"][aria-label="原曲紐付け一覧"]'
-      assert_select 'table.admin-table-karaoke-song-bulk-edit caption.admin-sr-only', text: '原曲紐付け一覧'
-      assert_select 'a.admin-nav-link-active[aria-current="page"]', text: /原曲紐付け/
+      assert_select 'div.overflow-x-auto[tabindex="0"][role="region"][aria-label="原曲紐付けの表"]'
+      assert_select 'table[data-admin-bulk-edit-table] caption.sr-only', text: '原曲紐付けの表'
+      assert_select 'a[aria-current="page"]', text: /原曲紐付け/
       KaraokeSongBulkEditor::COLUMNS.each do |column|
         assert_select 'th[scope="col"][title=?]', column, text: KaraokeSongTsvColumns.label(column)
       end
@@ -27,18 +25,13 @@ module Admin
       end
       assert_select '#admin-karaoke-song-bulk-tsv-help', text: /TSVのヘッダー行とデータ行を貼り付けると、表示中の入力欄へ反映できます。/
       assert_select '#admin-karaoke-song-bulk-tsv-help', text: /Shiftキーを押しながら貼り付けると、各レコードへ展開します。/
-      assert_select 'form[data-admin-filter-form]'
-      assert_select '.admin-search-field .admin-sr-only', text: 'キーワード'
-      assert_select 'input[type="search"][name="q"][aria-label="原曲紐付けをキーワード検索"]'
-      assert_select 'select[name="status"][aria-label="表示対象"][data-admin-auto-submit]'
-      assert_select 'select[name="per_page"][aria-label="1ページの表示件数"][data-admin-auto-submit] option[selected][value="25"]'
-      assert_select 'select[name="per_page"] option[value="25"]'
-      assert_select 'select[name="per_page"] option[value="50"]'
-      assert_select 'select[name="per_page"] option[value="100"]'
-      assert_select '.admin-bulk-apply-warning.alert.alert-warning', text: '反映はDBを更新するため、先に紐付けチェックで内容を確認してください。'
+      assert_select 'form[role="search"][method="get"] label.input input[type="search"][name="q"][aria-label]'
+      assert_select 'select[name="per_page"]', count: 0
+      assert_select '.alert-warning', text: /反映はDBを更新するため、先に紐付けチェックで内容を確認してください。/
       assert_select '#admin-karaoke-song-bulk-update-note', text: '反映はDBを更新するため、先に紐付けチェックで内容を確認してください。'
       assert_select 'button[aria-label="原曲紐付けチェックを実行"][name="mode"][value="preview"]'
       assert_confirmation_prompt 'button.btn-warning', '配信曲の紐付けとURLをDBに反映します。チェック結果を確認済みですか？'
+      assert_select 'form[data-turbo="false"][data-controller="bulk-edit"] button.btn-primary[name="mode"][value="preview"]'
       assert_select 'button[aria-label="原曲紐付けとURLをDBに反映"][aria-describedby="admin-karaoke-song-bulk-update-note"][name="mode"][value="update"][disabled]'
       assert_select "input[name=?]", "songs[#{missing_song.id}][original_songs]"
       assert_select "input[name=?][placeholder=?]", "songs[#{missing_song.id}][youtube_url]", 'https://www.youtube.com/watch?v=...'
@@ -46,7 +39,7 @@ module Admin
       assert_select "input[aria-label=?][placeholder=?]", "#{missing_song.title}の原曲を検索", '原曲を検索'
       assert_select "input[name=?][aria-label=?]", "songs[#{missing_song.id}][youtube_url]", "#{missing_song.title}のYouTube URL"
       assert_select "input[name=?][aria-label=?]", "songs[#{missing_song.id}][spotify_url]", "#{missing_song.title}のSpotify URL"
-      assert_select 'button.admin-copy-button[data-admin-copy-text=?][aria-label=?]', missing_song.display_artist.name, "#{missing_song.display_artist.name}をコピー"
+      assert_select 'button.btn.btn-ghost.btn-xs[data-admin-copy-text=?][aria-label=?]', missing_song.display_artist.name, "#{missing_song.display_artist.name}をコピー"
       assert_select 'a[data-admin-copy-text]', count: 0
       assert_select 'a[href=?]', admin_song_path(missing_song), text: missing_song.title
       assert_select '[data-admin-original-song-picker]'
@@ -56,6 +49,120 @@ module Admin
       assert_select '[data-admin-original-song-picker-status][role="status"][aria-live="polite"][aria-atomic="true"][id]'
       assert_includes response.body, missing_song.title
       assert_not_includes response.body, linked_song.title
+    end
+
+    test 'renders in the new admin shell with a mobile notice and a link to the song list' do
+      get admin_karaoke_song_bulk_edit_path
+
+      assert_response :success
+      assert_select 'body[data-admin-layout="next"]'
+      assert_select 'script[src*="/admin_next"]'
+      assert_select 'script[src*="/application"]', count: 0
+      assert_select '[data-admin-original-linking-mobile].md\:hidden', text: /原曲紐付けは PC で開いてください。スマホでは配信曲の詳細の「原曲名で書き換える」から紐付けられます。/
+      assert_select '[data-admin-original-linking-mobile] a[href=?]', admin_songs_path(filters: { original_link: 'missing' })
+      assert_select 'a.btn[href=?]', admin_songs_path(filters: { original_link: 'missing' }), text: /配信曲一覧/
+      assert_select 'nav[aria-label="現在地"] li[aria-current="page"]', text: '原曲紐付け'
+    end
+
+    test 'filters by status values and keeps the url values working' do
+      artist = create_display_artist(name: 'Status Artist')
+      missing_song = create_song(display_artist: artist, title: 'Status Missing Song')
+      linked_song = create_song(display_artist: artist, title: 'Status Linked Song')
+      linked_song.original_songs << create_original_song(title: 'Status Linked Original')
+
+      get admin_karaoke_song_bulk_edit_path
+
+      assert_includes response.body, missing_song.title
+      assert_not_includes response.body, linked_song.title
+      assert_select 'a[data-admin-status="missing"][aria-pressed="true"]'
+      assert_select 'a[data-admin-status="linked"][aria-pressed="false"]'
+      assert_select 'a[data-admin-status="all"][aria-pressed="false"]'
+
+      get admin_karaoke_song_bulk_edit_path, params: { status: 'linked' }
+
+      assert_includes response.body, linked_song.title
+      assert_not_includes response.body, missing_song.title
+      assert_select 'a[data-admin-status="linked"][aria-pressed="true"]'
+
+      get admin_karaoke_song_bulk_edit_path, params: { status: 'all' }
+
+      assert_includes response.body, linked_song.title
+      assert_includes response.body, missing_song.title
+      assert_select 'a[data-admin-status="all"][aria-pressed="true"]'
+
+      get admin_karaoke_song_bulk_edit_path, params: { status: 'unknown' }
+
+      assert_includes response.body, missing_song.title
+      assert_not_includes response.body, linked_song.title
+    end
+
+    test 'searches the same fields as the song list and not the url' do
+      artist = create_display_artist(name: 'Search Field Artist', name_reading: 'さーちあーてぃすと')
+      title_song = create_song(display_artist: artist, title: 'Search Field Title', title_reading: 'ひらがなよみ', song_number: '1234-56', url: 'https://example.com/url-only-needle')
+      other_song = create_song(display_artist: create_display_artist(name: 'Other Search Artist'), title: 'Search Other Song')
+      linked_song = create_song(display_artist: artist, title: 'Search Linked Song')
+      linked_song.original_songs << create_original_song(title: 'Search Original Needle')
+
+      {
+        'Field Title' => title_song,
+        'ひらがなよみ' => title_song,
+        'ヒラガナヨミ' => title_song,
+        '1234-56' => title_song,
+        'Field Artist' => title_song,
+        'さーちあーてぃすと' => title_song
+      }.each do |term, expected|
+        # 検索語ごとに別の画面の読み込みなので、同じ形の問い合わせの繰り返しを N+1 と見なさないよう区切る
+        Prosopite.finish
+        Prosopite.scan
+        get admin_karaoke_song_bulk_edit_path, params: { q: term }
+
+        assert_includes response.body, expected.title, term
+        assert_not_includes response.body, other_song.title, term
+      end
+
+      get admin_karaoke_song_bulk_edit_path, params: { q: 'url-only-needle' }
+
+      assert_select 'tbody tr', 0
+
+      get admin_karaoke_song_bulk_edit_path, params: { q: 'Original Needle', status: 'all' }
+
+      assert_includes response.body, linked_song.title
+      assert_not_includes response.body, title_song.title
+      assert_select 'input[type="search"][name="q"][value="Original Needle"]'
+    end
+
+    test 'preview form posts without turbo and the apply button asks for confirmation through turbo-confirm' do
+      song = create_song(title: 'Confirm Attr Song')
+      original_song = create_original_song(title: 'Confirm Attr Original')
+
+      post admin_karaoke_song_bulk_edit_path, params: { mode: 'preview', songs: { song.id => { original_songs: original_song.title } } }
+
+      assert_response :success
+      assert_select 'form[method="post"][data-turbo="false"][data-action~="submit->bulk-edit#submit"]'
+      assert_confirmation_prompt 'button.btn-warning[name="mode"][value="update"]', '配信曲の紐付けとURLをDBに反映します。チェック結果を確認済みですか？'
+      assert_select 'button.btn-warning[name="mode"][value="update"][disabled]', false
+    end
+
+    test 'shows preview errors as alerts and keeps the page rendered with 422' do
+      song = create_song(title: 'Preview Error Song')
+
+      post admin_karaoke_song_bulk_edit_path, params: { mode: 'preview', songs: { song.id => { original_songs: 'Preview Unknown Original' } } }
+
+      assert_response :unprocessable_content
+      assert_select '[data-admin-original-preview-errors]', text: /Preview Unknown Original/
+      assert_select 'button.btn-warning[name="mode"][value="update"][disabled]'
+    end
+
+    test 'orders rows by artist name and then title' do
+      later_artist = create_display_artist(name: 'Order B Artist')
+      earlier_artist = create_display_artist(name: 'Order A Artist')
+      create_song(display_artist: later_artist, title: 'Order Song A')
+      create_song(display_artist: earlier_artist, title: 'Order Song Z')
+      create_song(display_artist: earlier_artist, title: 'Order Song B')
+
+      get admin_karaoke_song_bulk_edit_path, params: { q: 'Order' }
+
+      assert_equal ['Order Song B', 'Order Song Z', 'Order Song A'], css_select('tbody tr td:nth-child(4) a').map(&:text)
     end
 
     test 'returns original song options for picker search' do
@@ -74,23 +181,29 @@ module Admin
 
       assert_response :success
       assert_select 'tbody tr', 0
-      assert_select '.admin-table-scroll-hint', count: 0
-      assert_select '.admin-table-wrap.admin-table-wrap-empty[tabindex="0"][role="region"]'
-      assert_select '.admin-empty-state.alert[role="status"] p', text: '条件に一致する楽曲がありません'
-      assert_select '.admin-empty-state.alert a[href=?]', admin_karaoke_song_bulk_edit_path, text: /条件をクリア/
+      assert_select 'div[tabindex="0"][role="region"]'
+      assert_select '[data-admin-empty][role="status"] p', text: '条件に一致する楽曲がありません'
+      assert_select '[data-admin-empty] a[href=?]', admin_karaoke_song_bulk_edit_path, text: /条件をクリア/
     end
 
     test 'labels pagination navigation' do
       artist = create_display_artist(name: 'Bulk Pagination Artist')
       101.times { |index| create_song(display_artist: artist, title: "Bulk Pagination Song #{index}") }
 
-      get admin_karaoke_song_bulk_edit_path, params: { per_page: 50 }
+      get admin_karaoke_song_bulk_edit_path, params: { q: 'Bulk Pagination' }
 
       assert_response :success
-      assert_select '.admin-pagination[aria-label="原曲紐付けのページ移動"] span[aria-current="page"]', text: %r{1 / \d+}
-      assert_select 'select[name="per_page"] option[selected][value="50"]'
-      assert_select '.admin-result-summary', text: %r{表示中\s+50\s+/ .* 件}
-      assert_select 'a[href*="per_page=50"]', text: /次へ/
+      assert_select 'nav[aria-label="原曲紐付けのページ移動"] span[aria-current="page"]', text: %r{1 / 3}
+      assert_select 'tbody tr', 50
+      assert_select 'p', text: %r{表示中\s+50\s+/ 101 件}
+      assert_select 'nav[aria-label="原曲紐付けのページ移動"] a[rel="next"][href=?]', admin_karaoke_song_bulk_edit_path(status: 'missing', q: 'Bulk Pagination', page: 2), text: /次へ/
+      assert_select 'nav[aria-label="原曲紐付けのページ移動"] a[rel="prev"]', count: 0
+
+      get admin_karaoke_song_bulk_edit_path, params: { q: 'Bulk Pagination', page: 3 }
+
+      assert_select 'tbody tr', 1
+      assert_select 'nav[aria-label="原曲紐付けのページ移動"] a[rel="prev"]', text: /前へ/
+      assert_select 'nav[aria-label="原曲紐付けのページ移動"] a[rel="next"]', count: 0
     end
 
     test 'returns original song options with minor title notation differences' do
@@ -177,7 +290,7 @@ module Admin
       song = create_song(title: 'Controller Bulk Song')
       original_song = create_original_song(title: 'Controller Bulk Original')
 
-      post admin_karaoke_song_bulk_edit_path(per_page: 50), params: {
+      post admin_karaoke_song_bulk_edit_path, params: {
         songs: {
           song.id => {
             original_songs: original_song.title,
@@ -191,9 +304,9 @@ module Admin
         }
       }
 
-      assert_redirected_to admin_karaoke_song_bulk_edit_path(status: 'missing', per_page: 50)
+      assert_redirected_to admin_karaoke_song_bulk_edit_path(status: 'missing')
       follow_redirect!
-      assert_select '.admin-flash-notice', text: '更新が完了しました。更新件数: 1件、変更なし: 0件'
+      assert_select '[data-admin-flash="notice"]', text: '更新が完了しました。更新件数: 1件、変更なし: 0件'
       assert_equal [original_song], song.reload.original_songs.to_a
       assert_equal 'https://youtube.example/controller', song.youtube_url
     end
@@ -214,12 +327,12 @@ module Admin
       }
 
       assert_response :success
-      assert_select 'section.admin-original-song-preview[aria-labelledby="admin-karaoke-song-bulk-preview-heading"] h2#admin-karaoke-song-bulk-preview-heading', text: '原曲紐付けチェック結果'
-      assert_select '.admin-original-song-preview-row', text: /Controller Preview Song/
-      assert_select '.admin-original-song-preview-row li', text: /#{first_original_song.code}/
-      assert_select '.admin-original-song-preview-row li', text: /#{second_original_song.code}/
-      assert_select '.admin-original-song-preview-row li', text: /Controller Preview First/
-      assert_select '.admin-original-song-preview-row li', text: /Controller Preview Second/
+      assert_select 'section[data-admin-original-preview][aria-labelledby="admin-karaoke-song-bulk-preview-heading"] h2#admin-karaoke-song-bulk-preview-heading', text: '原曲紐付けチェック結果'
+      assert_select '[data-admin-original-preview-row]', text: /Controller Preview Song/
+      assert_select '[data-admin-original-preview-row] li', text: /#{first_original_song.code}/
+      assert_select '[data-admin-original-preview-row] li', text: /#{second_original_song.code}/
+      assert_select '[data-admin-original-preview-row] li', text: /Controller Preview First/
+      assert_select '[data-admin-original-preview-row] li', text: /Controller Preview Second/
       assert_select '#admin-karaoke-song-bulk-update-note', text: 'チェック結果を確認済みです。反映すると表示中の入力内容でDBを更新します。'
       assert_select 'button[aria-label="原曲紐付けとURLをDBに反映"][name="mode"][value="update"][disabled]', false
       assert_empty song.reload.original_songs
@@ -344,7 +457,7 @@ module Admin
 
       assert_redirected_to admin_karaoke_song_bulk_edit_path(status: 'missing')
       follow_redirect!
-      assert_select '.admin-flash-alert', /Unknown Controller Original/
+      assert_select '[data-admin-flash="alert"]', /Unknown Controller Original/
       assert_empty song.reload.original_songs
       assert_equal '', song.youtube_url
     end

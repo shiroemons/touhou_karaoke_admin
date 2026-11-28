@@ -88,7 +88,7 @@ globalThis.Event = class Event {
   }
 }
 
-const source = await readFile(new URL("../../../app/javascript/admin/bulk_edit_table.js", import.meta.url), "utf8")
+const source = await readFile(new URL("../../../app/javascript/admin_next/bulk_edit/bulk_edit_table.js", import.meta.url), "utf8")
 const moduleSource = source.replace(
   /^import[\s\S]+?from "\.\/original_song_picker"\n/,
   "const setOriginalSongPickerText = globalThis.__setOriginalSongPickerText\n"

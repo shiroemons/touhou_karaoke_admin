@@ -1,3 +1,12 @@
+// 見た目は Tailwind と daisyUI のクラスだけで付ける（専用の CSS は持たない）。
+// 色だけに頼らないよう、外せるチップには「×」、解決できなかったチップには文字を添える
+const ORIGINAL_SONG_CHIP_CLASS = "inline-flex max-w-full cursor-pointer items-center gap-1 break-words rounded-full border px-2.5 py-1 text-left text-xs font-semibold"
+const ORIGINAL_SONG_CHIP_STATUS_CLASS = {
+  valid: "border-success/50 bg-success/10 text-success after:font-black after:content-['×']",
+  invalid: "cursor-text border-error/50 bg-error/10 text-error after:content-['（未一致）']",
+}
+const ORIGINAL_SONG_OPTION_CLASS = "block w-full cursor-pointer whitespace-normal rounded-md px-2.5 py-2 text-left text-sm hover:bg-base-200 focus-visible:bg-base-200"
+
 const selectedOriginalSongTitles = (picker) => {
   const value = picker.querySelector("[data-admin-original-song-value]")?.value || ""
   return value.split("/").map((item) => item.trim()).filter(Boolean)
@@ -54,7 +63,7 @@ const updateOriginalSongPickerValue = (picker, items) => {
   uniqueItems.forEach((item) => {
     const chip = document.createElement("button")
     chip.type = "button"
-    chip.className = `admin-original-song-chip admin-original-song-chip-${item.status}`
+    chip.className = `${ORIGINAL_SONG_CHIP_CLASS} ${ORIGINAL_SONG_CHIP_STATUS_CLASS[item.status] || ORIGINAL_SONG_CHIP_STATUS_CLASS.valid}`
     chip.dataset.adminOriginalSongItem = item.title
     chip.dataset.adminOriginalSongStatus = item.status
     if (item.status === "invalid") {
@@ -170,7 +179,7 @@ const renderOriginalSongOptions = (picker, optionsPayload) => {
   optionsPayload.forEach((item) => {
     const option = document.createElement("button")
     option.type = "button"
-    option.className = "admin-original-song-option"
+    option.className = ORIGINAL_SONG_OPTION_CLASS
     option.setAttribute("role", "option")
     option.setAttribute("aria-selected", "false")
     option.dataset.adminOriginalSongSelect = item.title

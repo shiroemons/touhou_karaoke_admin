@@ -54,10 +54,9 @@ module Admin
       assert_equal '3日前', admin_days_ago(3)
     end
 
-    test 'screens not switched yet are opened without Turbo' do
-      assert_equal({}, admin_nav_turbo_data(:home))
-      assert_equal({}, admin_nav_turbo_data(:songs))
-      assert_equal({ turbo: false }, admin_nav_turbo_data(old_screen_nav_item.key))
+    test 'menu items on the new layout open with Turbo and unknown ones do not' do
+      Admin::Navigation.items.each { |item| assert_equal({}, admin_nav_turbo_data(item.key), item.key) }
+      assert_equal({ turbo: false }, admin_nav_turbo_data(:unknown))
     end
   end
 end
