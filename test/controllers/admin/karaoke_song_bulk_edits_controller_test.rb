@@ -11,35 +11,35 @@ module Admin
       get admin_karaoke_song_bulk_edit_path
 
       assert_response :success
-      assert_select 'h1', text: 'カラオケ楽曲紐づけ'
+      assert_select 'h1', text: '原曲紐付け'
       assert_select '#admin-karaoke-song-bulk-table-scroll-hint.admin-table-scroll-hint[role="note"]', text: /横にスクロールするとすべての入力欄を確認できます。左端の楽曲IDと種別は固定表示されます。/
       assert_select '.admin-table-wrap[aria-describedby="admin-karaoke-song-bulk-table-scroll-hint"]'
-      assert_select '.admin-table-wrap[tabindex="0"][role="region"][aria-label="カラオケ楽曲紐づけ一覧"]'
-      assert_select 'table.admin-table-karaoke-song-bulk-edit caption.admin-sr-only', text: 'カラオケ楽曲紐づけ一覧'
-      assert_select 'a.admin-nav-link-active[aria-current="page"]', text: /カラオケ楽曲紐づけ/
+      assert_select '.admin-table-wrap[tabindex="0"][role="region"][aria-label="原曲紐付け一覧"]'
+      assert_select 'table.admin-table-karaoke-song-bulk-edit caption.admin-sr-only', text: '原曲紐付け一覧'
+      assert_select 'a.admin-nav-link-active[aria-current="page"]', text: /原曲紐付け/
       KaraokeSongBulkEditor::COLUMNS.each do |column|
         assert_select 'th[scope="col"][title=?]', column, text: KaraokeSongTsvColumns.label(column)
       end
       assert_select 'textarea[name="bulk_tsv"]' do |elements|
         assert_equal KaraokeSongTsvColumns.labels(KaraokeSongBulkEditor::COLUMNS).join("\t"), elements.first['placeholder']
-        assert_equal '原曲紐づけTSV', elements.first['aria-label']
+        assert_equal '原曲紐付けTSV', elements.first['aria-label']
         assert_equal 'admin-karaoke-song-bulk-tsv-help', elements.first['aria-describedby']
       end
       assert_select '#admin-karaoke-song-bulk-tsv-help', text: /TSVのヘッダー行とデータ行を貼り付けると、表示中の入力欄へ反映できます。/
       assert_select '#admin-karaoke-song-bulk-tsv-help', text: /Shiftキーを押しながら貼り付けると、各レコードへ展開します。/
       assert_select 'form[data-admin-filter-form]'
       assert_select '.admin-search-field .admin-sr-only', text: 'キーワード'
-      assert_select 'input[type="search"][name="q"][aria-label="カラオケ楽曲紐づけをキーワード検索"]'
+      assert_select 'input[type="search"][name="q"][aria-label="原曲紐付けをキーワード検索"]'
       assert_select 'select[name="status"][aria-label="表示対象"][data-admin-auto-submit]'
       assert_select 'select[name="per_page"][aria-label="1ページの表示件数"][data-admin-auto-submit] option[selected][value="25"]'
       assert_select 'select[name="per_page"] option[value="25"]'
       assert_select 'select[name="per_page"] option[value="50"]'
       assert_select 'select[name="per_page"] option[value="100"]'
-      assert_select '.admin-bulk-apply-warning.alert.alert-warning', text: '反映はDBを更新するため、先に紐づけチェックで内容を確認してください。'
-      assert_select '#admin-karaoke-song-bulk-update-note', text: '反映はDBを更新するため、先に紐づけチェックで内容を確認してください。'
-      assert_select 'button[aria-label="原曲紐づけチェックを実行"][name="mode"][value="preview"]'
-      assert_confirmation_prompt 'button.btn-warning', 'カラオケ楽曲の紐づけとURLをDBに反映します。チェック結果を確認済みですか？'
-      assert_select 'button[aria-label="原曲紐づけとURLをDBに反映"][aria-describedby="admin-karaoke-song-bulk-update-note"][name="mode"][value="update"][disabled]'
+      assert_select '.admin-bulk-apply-warning.alert.alert-warning', text: '反映はDBを更新するため、先に紐付けチェックで内容を確認してください。'
+      assert_select '#admin-karaoke-song-bulk-update-note', text: '反映はDBを更新するため、先に紐付けチェックで内容を確認してください。'
+      assert_select 'button[aria-label="原曲紐付けチェックを実行"][name="mode"][value="preview"]'
+      assert_confirmation_prompt 'button.btn-warning', '配信曲の紐付けとURLをDBに反映します。チェック結果を確認済みですか？'
+      assert_select 'button[aria-label="原曲紐付けとURLをDBに反映"][aria-describedby="admin-karaoke-song-bulk-update-note"][name="mode"][value="update"][disabled]'
       assert_select "input[name=?]", "songs[#{missing_song.id}][original_songs]"
       assert_select "input[name=?][placeholder=?]", "songs[#{missing_song.id}][youtube_url]", 'https://www.youtube.com/watch?v=...'
       assert_select "input[name=?][placeholder=?]", "songs[#{missing_song.id}][spotify_url]", 'https://open.spotify.com/track/...'
@@ -70,7 +70,7 @@ module Admin
     end
 
     test 'shows empty state when no songs match filters' do
-      get admin_karaoke_song_bulk_edit_path, params: { q: '一致しない紐づけ検索語' }
+      get admin_karaoke_song_bulk_edit_path, params: { q: '一致しない紐付け検索語' }
 
       assert_response :success
       assert_select 'tbody tr', 0
@@ -87,7 +87,7 @@ module Admin
       get admin_karaoke_song_bulk_edit_path, params: { per_page: 50 }
 
       assert_response :success
-      assert_select '.admin-pagination[aria-label="カラオケ楽曲紐づけのページ移動"] span[aria-current="page"]', text: %r{1 / \d+}
+      assert_select '.admin-pagination[aria-label="原曲紐付けのページ移動"] span[aria-current="page"]', text: %r{1 / \d+}
       assert_select 'select[name="per_page"] option[selected][value="50"]'
       assert_select '.admin-result-summary', text: %r{表示中\s+50\s+/ .* 件}
       assert_select 'a[href*="per_page=50"]', text: /次へ/
@@ -229,14 +229,14 @@ module Admin
       }
 
       assert_response :success
-      assert_select 'section.admin-original-song-preview[aria-labelledby="admin-karaoke-song-bulk-preview-heading"] h2#admin-karaoke-song-bulk-preview-heading', text: '原曲紐づけチェック結果'
+      assert_select 'section.admin-original-song-preview[aria-labelledby="admin-karaoke-song-bulk-preview-heading"] h2#admin-karaoke-song-bulk-preview-heading', text: '原曲紐付けチェック結果'
       assert_select '.admin-original-song-preview-row', text: /Controller Preview Song/
       assert_select '.admin-original-song-preview-row li', text: /#{first_original_song.code}/
       assert_select '.admin-original-song-preview-row li', text: /#{second_original_song.code}/
       assert_select '.admin-original-song-preview-row li', text: /Controller Preview First/
       assert_select '.admin-original-song-preview-row li', text: /Controller Preview Second/
       assert_select '#admin-karaoke-song-bulk-update-note', text: 'チェック結果を確認済みです。反映すると表示中の入力内容でDBを更新します。'
-      assert_select 'button[aria-label="原曲紐づけとURLをDBに反映"][name="mode"][value="update"][disabled]', false
+      assert_select 'button[aria-label="原曲紐付けとURLをDBに反映"][name="mode"][value="update"][disabled]', false
       assert_empty song.reload.original_songs
       assert_equal '', song.youtube_url
     end

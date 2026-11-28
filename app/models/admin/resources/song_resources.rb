@@ -9,7 +9,7 @@ module Admin
         resource(
           key: :song,
           model: Song,
-          label: 'カラオケ配信曲',
+          label: '配信曲',
           title: ->(record) { "[#{record.karaoke_type}] #{record.title}" },
           includes: [:display_artist, { original_songs: :original }],
           order: { created_at: :desc },
@@ -72,10 +72,10 @@ module Admin
             operation('楽曲TSVをエクスポート', handler: :export_songs, group: 'TSV入出力', selection: :required, response: :download),
             operation('原曲未設定TSVをエクスポート', handler: :export_missing_original_songs, group: 'TSV入出力', response: :download),
             operation('原曲付き楽曲TSVをインポート', handler: :import_songs_with_original_songs, group: 'TSV入出力', inputs: [{ name: :tsv_file, label: 'TSVファイル', type: :file, accept: 'text/tab-separated-values' }]),
-            operation('DAM候補をカラオケ楽曲へ登録', key: :fetch_dam_songs, method_name: :register_dam_songs_from_candidates, group: '外部取得', async: true, repeat_while_created: true, max_attempts: 3, confirmation: '外部サイトへアクセスしてDAM候補をカラオケ楽曲へ登録します。実行しますか？'),
+            operation('DAM候補を配信曲へ登録', key: :fetch_dam_songs, method_name: :register_dam_songs_from_candidates, group: '外部取得', async: true, repeat_while_created: true, max_attempts: 3, confirmation: '外部サイトへアクセスしてDAM候補を配信曲へ登録します。実行しますか？'),
             operation('DAM配信機種を再同期', key: :update_dam_delivery_models, method_name: :sync_dam_delivery_models, group: '外部取得', async: true, confirmation: '外部サイトへアクセスしてDAM配信機種を再同期します。実行しますか？'),
-            operation('JOYSOUND候補をカラオケ楽曲へ登録', key: :fetch_joysound_songs, method_name: :register_joysound_songs_from_candidates, group: '外部取得', async: true, repeat_while_created: true, max_attempts: 3, confirmation: '外部サイトへアクセスしてJOYSOUND候補をカラオケ楽曲へ登録します。実行しますか？'),
-            operation('ミュージックポストをカラオケ楽曲へ登録', handler: :fetch_joysound_music_post_song, group: 'ミュージックポスト', async: true, repeat_while_created: true, max_attempts: 3, confirmation: '外部サイトへアクセスしてミュージックポストをカラオケ楽曲へ登録します。実行しますか？'),
+            operation('JOYSOUND候補を配信曲へ登録', key: :fetch_joysound_songs, method_name: :register_joysound_songs_from_candidates, group: '外部取得', async: true, repeat_while_created: true, max_attempts: 3, confirmation: '外部サイトへアクセスしてJOYSOUND候補を配信曲へ登録します。実行しますか？'),
+            operation('ミュージックポストを配信曲へ登録', handler: :fetch_joysound_music_post_song, group: 'ミュージックポスト', async: true, repeat_while_created: true, max_attempts: 3, confirmation: '外部サイトへアクセスしてミュージックポストを配信曲へ登録します。実行しますか？'),
             operation(
               'うたスキ重複曲を整理',
               handler: :reconcile_joysound_song_duplicates,

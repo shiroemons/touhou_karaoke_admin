@@ -89,7 +89,7 @@ module Admin
       ).run
 
       assert_equal 'インポートが完了しました。更新件数: 1件、スキップ件数: 2件', result.message
-      assert_includes OperationProgress.read(progress_id)[:detail], 'カラオケ配信曲 更新1件'
+      assert_includes OperationProgress.read(progress_id)[:detail], '配信曲 更新1件'
       assert_equal [original_song], song.reload.original_songs.to_a
       assert_equal 'https://youtube.example/import', song.youtube_url
     ensure

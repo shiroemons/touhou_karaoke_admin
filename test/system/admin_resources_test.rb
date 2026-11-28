@@ -15,10 +15,10 @@ class AdminResourcesTest < ApplicationSystemTestCase
     visit admin_root_path
 
     assert_text '管理画面'
-    click_on 'カラオケ配信曲', match: :first
+    click_on '配信曲', match: :first
 
     assert_current_path admin_songs_path, ignore_query: true
-    assert_text 'カラオケ配信曲'
+    assert_text '配信曲'
     assert_text @song.title
   end
 

@@ -14,7 +14,7 @@ module Admin
       fake_runner = lambda do |operation_key, progress_id|
         calls[operation_key] += 1
         detail = if operation_key == 'fetch_dam_touhou_songs' && calls[operation_key] == 1
-                   'DB変更: DAM楽曲一覧 追加2件'
+                   'DB変更: DAM候補一覧 追加2件'
                  else
                    '変更なし（追加・更新・削除はありません）'
                  end
@@ -47,7 +47,7 @@ module Admin
 
       fake_runner = lambda do |operation_key, progress_id|
         calls[operation_key] += 1
-        OperationProgress.complete!(progress_id, label: "#{operation_key}完了", detail: 'DB変更: DAM楽曲一覧 追加1件')
+        OperationProgress.complete!(progress_id, label: "#{operation_key}完了", detail: 'DB変更: DAM候補一覧 追加1件')
         FakeRunnerResult.new("#{operation_key}完了", nil, nil, nil, { change_summary: { created_count: 1 } })
       end
 
@@ -71,7 +71,7 @@ module Admin
 
       fake_runner = lambda do |operation_key, progress_id|
         calls[operation_key] += 1
-        OperationProgress.complete!(progress_id, label: "#{operation_key}完了", detail: 'DB変更: DAM楽曲一覧 追加99件')
+        OperationProgress.complete!(progress_id, label: "#{operation_key}完了", detail: 'DB変更: DAM候補一覧 追加99件')
         FakeRunnerResult.new("#{operation_key}完了", nil, nil, nil, { change_summary: { created_count: 0 } })
       end
 

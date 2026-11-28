@@ -12,10 +12,10 @@ ja:
     dashboard_refreshed: "ダッシュボードを再集計しました。"
     associations:
       original_songs: 原曲
-      songs: カラオケ配信曲
+      songs: 配信曲
       display_artists: アーティスト
       karaoke_delivery_models: 配信機種
       circles: サークル
-      dam_songs: DAM楽曲
+      dam_songs: DAM候補
       song_with_dam_ouchikaraoke: DAMおうちカラオケ
       song_with_joysound_utasuki: JOYSOUNDうたスキ

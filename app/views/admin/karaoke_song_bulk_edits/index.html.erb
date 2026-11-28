@@ -1,7 +1,7 @@
 <div class="admin-index-content admin-karaoke-song-bulk-edit admin-karaoke-song-original-linking">
   <header class="admin-page-header">
     <div>
-      <h1>カラオケ楽曲紐づけ</h1>
+      <h1>原曲紐付け</h1>
       <p class="admin-page-count">対象 <strong><%= number_with_delimiter(@total_count) %></strong> 件</p>
     </div>
     <%= link_to admin_songs_path(filters: { original_link: "missing" }), class: "admin-button btn" do %>
@@ -16,7 +16,7 @@
         <label class="admin-search-field input input-bordered">
           <span class="admin-sr-only">キーワード</span>
           <%= admin_icon(:search) %>
-          <%= form.search_field :q, value: @query, placeholder: "タイトル・アーティスト・曲番号・URL", class: "admin-input admin-input-plain", aria: { label: "カラオケ楽曲紐づけをキーワード検索" } %>
+          <%= form.search_field :q, value: @query, placeholder: "タイトル・アーティスト・曲番号・URL", class: "admin-input admin-input-plain", aria: { label: "原曲紐付けをキーワード検索" } %>
         </label>
         <%= form.select :status, options_for_select(karaoke_song_bulk_edit_status_options.map { |value, label| [label, value] }, @status), {}, class: "admin-select select select-bordered", aria: { label: "表示対象" }, data: { admin_auto_submit: true } %>
         <%= form.select :per_page, options_for_select(karaoke_song_bulk_edit_per_page_options, @per_page), {}, class: "admin-select select select-bordered", aria: { label: "1ページの表示件数" }, data: { admin_auto_submit: true } %>
@@ -38,7 +38,7 @@
       <section class="admin-panel admin-original-song-preview" aria-labelledby="admin-karaoke-song-bulk-preview-heading">
         <div class="admin-dashboard-section-heading">
           <div>
-            <h2 id="admin-karaoke-song-bulk-preview-heading">原曲紐づけチェック結果</h2>
+            <h2 id="admin-karaoke-song-bulk-preview-heading">原曲紐付けチェック結果</h2>
             <p><%= @preview_result.checked_count %>件の楽曲を確認しました。DBは更新していません。</p>
           </div>
         </div>
@@ -96,7 +96,7 @@
       </summary>
       <div class="admin-bulk-tsv-body">
         <p id="admin-karaoke-song-bulk-tsv-help" class="admin-form-help">TSVのヘッダー行とデータ行を貼り付けると、表示中の入力欄へ反映できます。原曲欄への通常貼り付けは、改行ごとの原曲をフォーカス中の1曲へ追加します。Shiftキーを押しながら貼り付けると、各レコードへ展開します。</p>
-        <%= text_area_tag :bulk_tsv, nil, class: "admin-bulk-tsv-input textarea textarea-bordered", rows: 5, placeholder: karaoke_song_bulk_edit_column_labels.join("\t"), aria: { label: "原曲紐づけTSV", describedby: "admin-karaoke-song-bulk-tsv-help" } %>
+        <%= text_area_tag :bulk_tsv, nil, class: "admin-bulk-tsv-input textarea textarea-bordered", rows: 5, placeholder: karaoke_song_bulk_edit_column_labels.join("\t"), aria: { label: "原曲紐付けTSV", describedby: "admin-karaoke-song-bulk-tsv-help" } %>
       </div>
     </details>
 
@@ -108,18 +108,18 @@
         <%= admin_icon(:action) %>
         <span id="admin-karaoke-song-bulk-update-note">
           <% if update_disabled %>
-            反映はDBを更新するため、先に紐づけチェックで内容を確認してください。
+            反映はDBを更新するため、先に紐付けチェックで内容を確認してください。
           <% else %>
             チェック結果を確認済みです。反映すると表示中の入力内容でDBを更新します。
           <% end %>
         </span>
       </div>
       <div class="admin-header-actions">
-        <%= button_tag type: :submit, name: :mode, value: :preview, class: "admin-button admin-button-primary btn btn-primary", aria: { label: "原曲紐づけチェックを実行" } do %>
+        <%= button_tag type: :submit, name: :mode, value: :preview, class: "admin-button admin-button-primary btn btn-primary", aria: { label: "原曲紐付けチェックを実行" } do %>
           <%= admin_icon(:search) %>
-          <span>紐づけチェック</span>
+          <span>紐付けチェック</span>
         <% end %>
-        <%= button_tag type: :submit, name: :mode, value: :update, class: "admin-button btn btn-warning", disabled: update_disabled, aria: { label: "原曲紐づけとURLをDBに反映", describedby: "admin-karaoke-song-bulk-update-note" }, data: { confirm: "カラオケ楽曲の紐づけとURLをDBに反映します。チェック結果を確認済みですか？" } do %>
+        <%= button_tag type: :submit, name: :mode, value: :update, class: "admin-button btn btn-warning", disabled: update_disabled, aria: { label: "原曲紐付けとURLをDBに反映", describedby: "admin-karaoke-song-bulk-update-note" }, data: { confirm: "配信曲の紐付けとURLをDBに反映します。チェック結果を確認済みですか？" } do %>
           <%= admin_icon(:action) %>
           <span>チェック結果を反映</span>
         <% end %>
@@ -138,9 +138,9 @@
         <span>横にスクロールするとすべての入力欄を確認できます。左端の楽曲IDと種別は固定表示されます。</span>
       </p>
     <% end %>
-    <div class="admin-table-wrap <%= "admin-table-wrap-empty" if @songs.empty? %>" tabindex="0" role="region" aria-label="カラオケ楽曲紐づけ一覧" <%= tag.attributes(aria: { describedby: "admin-karaoke-song-bulk-table-scroll-hint" }) if @songs.present? %>>
+    <div class="admin-table-wrap <%= "admin-table-wrap-empty" if @songs.empty? %>" tabindex="0" role="region" aria-label="原曲紐付け一覧" <%= tag.attributes(aria: { describedby: "admin-karaoke-song-bulk-table-scroll-hint" }) if @songs.present? %>>
       <table class="admin-table admin-table-karaoke-song-bulk-edit table table-zebra" data-admin-bulk-edit-table>
-        <caption class="admin-sr-only">カラオケ楽曲紐づけ一覧</caption>
+        <caption class="admin-sr-only">原曲紐付け一覧</caption>
         <thead>
           <tr>
             <% karaoke_song_bulk_edit_columns.each do |column| %>
@@ -231,7 +231,7 @@
     </div>
 
     <% if @total_pages > 1 %>
-      <nav class="admin-pagination" aria-label="カラオケ楽曲紐づけのページ移動">
+      <nav class="admin-pagination" aria-label="原曲紐付けのページ移動">
         <% if @page > 1 %>
           <%= link_to admin_karaoke_song_bulk_edit_path(status: @status, q: @query, page: @page - 1, per_page: @per_page), class: "admin-button btn" do %>
             <%= admin_icon(:back) %>

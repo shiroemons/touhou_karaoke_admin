@@ -58,7 +58,7 @@ module Admin
       {
         dam: 'DAM',
         joysound: 'JOYSOUND',
-        joysound_music_post: 'JOYSOUND(うたスキ)'
+        joysound_music_post: 'うたスキ'
       }
     end
 
@@ -66,7 +66,7 @@ module Admin
       {
         'DAM' => 'DAM',
         'JOYSOUND' => 'JOYSOUND',
-        'JOYSOUND(うたスキ)' => 'JOYSOUND(うたスキ)'
+        'JOYSOUND(うたスキ)' => 'うたスキ'
       }
     end
 

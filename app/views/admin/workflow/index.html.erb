@@ -1,6 +1,6 @@
 <header class="admin-page-header">
   <div>
-    <h1>運用フロー</h1>
+    <h1>更新</h1>
     <p>配信種別ごとに、操作内容から推定した実行順で整理しています</p>
   </div>
   <%= link_to admin_workflow_steps_path("full"), class: "admin-button admin-button-primary btn btn-primary", aria: { label: "全体更新のステップ実行を開く" } do %>
@@ -12,7 +12,7 @@
 <section class="admin-workflow-route admin-panel" aria-labelledby="admin-workflow-route">
   <div class="admin-section-heading">
     <h2 id="admin-workflow-route">推奨実行順</h2>
-    <p>全体更新時の基本順です。DAMのみ、JOYSOUND(うたスキ)のみの運用もできます。</p>
+    <p>全体更新時の基本順です。DAMのみ、うたスキのみの運用もできます。</p>
   </div>
   <ol class="admin-workflow-route-list">
     <% @workflow_order.each_with_index do |label, index| %>

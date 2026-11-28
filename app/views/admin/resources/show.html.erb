@@ -102,15 +102,15 @@
               <span><%= number_with_delimiter(count) %> 件</span>
             </div>
             <% if @resource.key == :display_artist && association == :circles && policy(@record).update? %>
-              <button type="button" class="admin-button btn btn-sm" aria-label="<%= admin_record_title(@resource, @record) %>のサークルを紐づけ" data-admin-association-dialog-trigger="display-artist-circles">
+              <button type="button" class="admin-button btn btn-sm" aria-label="<%= admin_record_title(@resource, @record) %>のサークルを紐付け" data-admin-association-dialog-trigger="display-artist-circles">
                 <%= admin_icon(:edit) %>
-                <span>紐づけ</span>
+                <span>紐付け</span>
               </button>
             <% end %>
             <% if @resource.key == :song && association == :original_songs && policy(@record).update? %>
-              <button type="button" class="admin-button btn btn-sm" aria-label="<%= admin_record_title(@resource, @record) %>の原曲を紐づけ" data-admin-association-dialog-trigger="song-original-songs">
+              <button type="button" class="admin-button btn btn-sm" aria-label="<%= admin_record_title(@resource, @record) %>の原曲を紐付け" data-admin-association-dialog-trigger="song-original-songs">
                 <%= admin_icon(:edit) %>
-                <span>紐づけ</span>
+                <span>紐付け</span>
               </button>
             <% end %>
           </header>
@@ -144,7 +144,7 @@
         <div class="admin-operation-modal-header">
           <div>
             <span class="admin-operation-modal-resource">関連データ</span>
-            <h2 id="admin-association-dialog-title-display-artist-circles">サークルを紐づけ</h2>
+            <h2 id="admin-association-dialog-title-display-artist-circles">サークルを紐付け</h2>
           </div>
           <button type="button" class="btn btn-sm btn-circle btn-ghost" aria-label="閉じる" data-admin-association-dialog-close><%= admin_icon(:clear) %></button>
         </div>
@@ -155,11 +155,11 @@
             <%= admin_field_input(form, circle_field) %>
           </div>
           <div class="admin-form-actions">
-            <%= button_tag type: :submit, class: "admin-button admin-button-primary btn btn-primary", aria: { label: "サークル紐づけを更新" } do %>
+            <%= button_tag type: :submit, class: "admin-button admin-button-primary btn btn-primary", aria: { label: "サークル紐付けを更新" } do %>
               <%= admin_icon(:edit) %>
               <span>更新</span>
             <% end %>
-            <button type="button" class="admin-button btn" aria-label="サークル紐づけをキャンセル" data-admin-association-dialog-close>
+            <button type="button" class="admin-button btn" aria-label="サークル紐付けをキャンセル" data-admin-association-dialog-close>
               <%= admin_icon(:clear) %>
               <span>キャンセル</span>
             </button>
@@ -179,7 +179,7 @@
       <div class="admin-operation-modal-header">
         <div>
           <span class="admin-operation-modal-resource">関連データ</span>
-          <h2 id="admin-association-dialog-title-song-original-songs">原曲を紐づけ</h2>
+          <h2 id="admin-association-dialog-title-song-original-songs">原曲を紐付け</h2>
         </div>
         <button type="button" class="btn btn-sm btn-circle btn-ghost" aria-label="閉じる" data-admin-association-dialog-close><%= admin_icon(:clear) %></button>
       </div>
@@ -217,11 +217,11 @@
           </div>
         </div>
         <div class="admin-form-actions">
-          <%= button_tag type: :submit, class: "admin-button admin-button-primary btn btn-primary", aria: { label: "原曲紐づけを更新" } do %>
+          <%= button_tag type: :submit, class: "admin-button admin-button-primary btn btn-primary", aria: { label: "原曲紐付けを更新" } do %>
             <%= admin_icon(:edit) %>
             <span>更新</span>
           <% end %>
-          <button type="button" class="admin-button btn" aria-label="原曲紐づけをキャンセル" data-admin-association-dialog-close>
+          <button type="button" class="admin-button btn" aria-label="原曲紐付けをキャンセル" data-admin-association-dialog-close>
             <%= admin_icon(:clear) %>
             <span>キャンセル</span>
           </button>

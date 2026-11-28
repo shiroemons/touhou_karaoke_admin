@@ -34,7 +34,7 @@ module Admin
 
       assert_response :success
       assert_select '.admin-dashboard-hero h1', text: '管理画面'
-      assert_select '.admin-dashboard-feature-card', text: /カラオケ配信曲/
+      assert_select '.admin-dashboard-feature-card', text: /配信曲/
       assert_select '.admin-dashboard-status-list', text: /原曲紐付け済み/
       assert_select '.admin-dashboard-status-card[aria-label="原曲紐付け状況"]'
       assert_select '.admin-dashboard-type-card[aria-labelledby="admin-dashboard-type-heading"] h2#admin-dashboard-type-heading', text: '配信種別'
@@ -49,12 +49,12 @@ module Admin
       assert_select '.admin-dashboard-delivery-summary', text: /DAM/
       assert_select '.admin-dashboard-bar-group', false
       assert_select '.admin-dashboard-workflow', false
-      assert_select 'a.admin-nav-link', text: /運用フロー/
+      assert_select 'a.admin-nav-link', text: /更新/
       assert_select 'aside.admin-sidebar[aria-label="管理サイドバー"]'
       assert_select 'nav#admin-navigation.admin-nav[aria-label="管理メニュー"]'
-      assert_select '.admin-nav-group-primary[aria-label="メイン"] a.admin-nav-link-primary', text: /カラオケ配信曲/
+      assert_select '.admin-nav-group-primary[aria-label="メイン"] a.admin-nav-link-primary', text: /配信曲/
       assert_operator response.body.index('aria-label="メイン"'), :<, response.body.index('aria-label="運用"')
-      assert_select '.admin-dashboard-action-link', text: 'DAM候補をカラオケ楽曲へ登録'
+      assert_select '.admin-dashboard-action-link', text: 'DAM候補を配信曲へ登録'
       css_select('.admin-dashboard-action-group, .admin-dashboard-management-panel').each do |section|
         heading_id = section['aria-labelledby']
         assert heading_id.present?
@@ -70,7 +70,7 @@ module Admin
       assert_select '.admin-dashboard-management-panel h3', text: 'メイン'
       assert_select '.admin-dashboard-management-panel h3', text: '配信管理'
       assert_select '.admin-dashboard-management-primary', text: /まず見る/
-      assert_select '.admin-dashboard-management-primary', text: /カラオケ配信曲/
+      assert_select '.admin-dashboard-management-primary', text: /配信曲/
       assert_select 'a.admin-dashboard-management-link', text: /原曲/
     end
 
@@ -110,12 +110,12 @@ module Admin
       get admin_workflow_path
 
       assert_response :success
-      assert_select 'h1', text: '運用フロー'
-      assert_select '.admin-nav-link-active', text: /運用フロー/
+      assert_select 'h1', text: '更新'
+      assert_select '.admin-nav-link-active', text: /更新/
       assert_select 'a[aria-label="全体更新のステップ実行を開く"][href=?]', admin_workflow_steps_path('full')
       assert_select '.admin-workflow-group h2', text: 'DAM'
       assert_select '.admin-workflow-group h2', text: 'JOYSOUND'
-      assert_select '.admin-workflow-group h2', text: 'JOYSOUND(うたスキ)'
+      assert_select '.admin-workflow-group h2', text: 'うたスキ'
       assert_select '.admin-workflow-group h2', text: '共通作業'
       workflow_group_heading_ids = css_select('.admin-workflow-group[aria-labelledby]').pluck('aria-labelledby')
       assert_equal workflow_group_heading_ids.length, workflow_group_heading_ids.uniq.length
@@ -124,7 +124,7 @@ module Admin
       assert_select '.admin-workflow-action', text: /DAM候補一覧とDAMアーティストURLを作る/
       assert_select '.admin-workflow-action', text: /DAM楽曲URLから候補を追加/
       assert_select '.admin-workflow-action', text: /JOYSOUND楽曲URLから候補を追加/
-      assert_select '.admin-workflow-action', text: /JOYSOUND候補をカラオケ楽曲へ登録/
+      assert_select '.admin-workflow-action', text: /JOYSOUND候補を配信曲へ登録/
       assert_select '.admin-workflow-action', text: /ミュージックポスト一覧を取得/
       assert_select '.admin-workflow-action', text: /原曲未設定TSVをエクスポート/
       assert_select '.admin-workflow-action', { text: /楽曲TSVをエクスポート/, count: 0 }
@@ -135,7 +135,7 @@ module Admin
       assert_select '.admin-workflow-action-number', text: '1'
       assert_select '.admin-workflow-metric', { text: /期限切れ/, count: 0 }
       assert_select '.admin-workflow-deadline-window-expired', text: /期限切れ/
-      assert_select '.admin-workflow-question-list li', text: /JOYSOUND\(うたスキ\) → JOYSOUND → DAM/
+      assert_select '.admin-workflow-question-list li', text: /うたスキ → JOYSOUND → DAM/
     end
 
     test 'workflow step page renders auto run and individual actions' do
@@ -184,10 +184,10 @@ module Admin
       get admin_songs_path
 
       assert_response :success
-      assert_select 'a[href=?]', admin_karaoke_song_bulk_edit_path, text: /カラオケ楽曲紐づけ/
+      assert_select 'a[href=?]', admin_karaoke_song_bulk_edit_path, text: /原曲紐付け/
       assert_select '.admin-operation-guide-item', text: /楽曲TSVをエクスポート/
       assert_select '.admin-operation-guide-item', { text: /原曲未設定TSVをエクスポート/, count: 0 }
-      assert_select '.admin-operation-guide-item', { text: /DAM候補をカラオケ楽曲へ登録/, count: 0 }
+      assert_select '.admin-operation-guide-item', { text: /DAM候補を配信曲へ登録/, count: 0 }
     end
 
     test 'collection operation and selection controls use unique DOM ids' do
@@ -373,14 +373,14 @@ module Admin
       WorkflowRunProgress.create!(run_id, workflow:)
       WorkflowRunProgress.start!(run_id, workflow:)
       child_progress_id = SecureRandom.uuid
-      OperationProgress.complete!(child_progress_id, label: 'DAM候補一覧を取得しました', detail: 'DB変更: DAM楽曲一覧 追加2件')
+      OperationProgress.complete!(child_progress_id, label: 'DAM候補一覧を取得しました', detail: 'DB変更: DAM候補一覧 追加2件')
       WorkflowRunProgress.mark_step!(
         run_id,
         'dam:dam:dam_song:fetch_dam_touhou_songs',
         status: 'completed',
         progress_id: child_progress_id,
         attempt: 1,
-        detail: 'DB変更: DAM楽曲一覧 追加2件'
+        detail: 'DB変更: DAM候補一覧 追加2件'
       )
 
       get admin_workflow_steps_path('dam', run_id:)
@@ -389,7 +389,7 @@ module Admin
       assert_select '[data-admin-workflow-results][role="status"][aria-live="polite"][aria-atomic="true"]:not([hidden])'
       assert_select '[data-admin-workflow-results][aria-labelledby="admin-workflow-results-heading"] h2#admin-workflow-results-heading', text: '実行結果'
       assert_select '.admin-workflow-result-item', text: /DAM候補一覧を取得/
-      assert_select '.admin-workflow-result-item', text: /DAM楽曲一覧 追加2件/
+      assert_select '.admin-workflow-result-item', text: /DAM候補一覧 追加2件/
     end
 
     test 'all resources render index and show pages' do
@@ -637,7 +637,7 @@ module Admin
 
       assert_response :success
       assert_select 'table.admin-table-resource-song'
-      assert_select 'table.admin-table-resource-song caption.admin-sr-only', text: 'カラオケ配信曲一覧'
+      assert_select 'table.admin-table-resource-song caption.admin-sr-only', text: '配信曲一覧'
       assert_select 'table.admin-table-resource-song thead th[scope="col"]', minimum: 1
       assert_select 'thead th:nth-child(2)', text: 'カラオケ種別'
       assert_select 'thead th.admin-table-field-karaoke-type'
@@ -1033,7 +1033,7 @@ module Admin
       get admin_workflow_steps_path('full')
 
       assert_select '#admin-workflow-detail-group-full', text: '現在の状況'
-      assert_select '.admin-workflow-deadlines h3', text: 'JOYSOUND(うたスキ)の配信期限'
+      assert_select '.admin-workflow-deadlines h3', text: 'うたスキの配信期限'
       assert_select '.admin-workflow-deadline-window', 4
 
       get admin_workflow_steps_path('dam')
@@ -1056,10 +1056,10 @@ module Admin
       get admin_songs_path
 
       assert_response :success
-      assert_select 'a.admin-nav-link-active[aria-current="page"]', text: /カラオケ配信曲/
+      assert_select 'a.admin-nav-link-active[aria-current="page"]', text: /配信曲/
       assert_select 'form.admin-inline-operation', false
       assert_select '.admin-operation-guide'
-      assert_select '.admin-operation-guide-kicker', text: 'カラオケ配信曲'
+      assert_select '.admin-operation-guide-kicker', text: '配信曲'
       assert_select '.admin-operation-guide h2', text: '運用アクション'
       assert_select '.admin-operation-guide-group h3', text: 'TSV入出力'
       assert_select '.admin-operation-guide-group h3', { text: '外部取得', count: 0 }
@@ -1151,8 +1151,8 @@ module Admin
       get admin_songs_path, params: { q: '一致しない検索語' }
 
       assert_response :success
-      assert_select 'input[type="search"][name="q"][aria-label="カラオケ配信曲をキーワード検索"]'
-      assert_select '.admin-table-wrap.admin-table-wrap-empty[tabindex="0"][role="region"][aria-label="カラオケ配信曲一覧"]'
+      assert_select 'input[type="search"][name="q"][aria-label="配信曲をキーワード検索"]'
+      assert_select '.admin-table-wrap.admin-table-wrap-empty[tabindex="0"][role="region"][aria-label="配信曲一覧"]'
       assert_select 'tbody tr', 0
       assert_select '.admin-selection-toolbar', false
       assert_select '.admin-table-scroll-hint', false
@@ -1280,7 +1280,7 @@ module Admin
       get edit_admin_song_path(@song)
 
       assert_response :success
-      assert_select 'section.admin-panel[aria-label="カラオケ配信曲の編集フォーム"] form.admin-form'
+      assert_select 'section.admin-panel[aria-label="配信曲の編集フォーム"] form.admin-form'
       assert_select 'form'
       assert_select 'input[name="song[youtube_url]"]'
     end
@@ -1301,9 +1301,9 @@ module Admin
 
       assert_response :success
       assert_select '.admin-related-section[aria-labelledby="admin-detail-association-circles"] h3#admin-detail-association-circles', text: 'サークル'
-      assert_select '.admin-related-section header button[aria-label="[DAM] ZUNのサークルを紐づけ"][data-admin-association-dialog-trigger="display-artist-circles"]', text: /紐づけ/
+      assert_select '.admin-related-section header button[aria-label="[DAM] ZUNのサークルを紐付け"][data-admin-association-dialog-trigger="display-artist-circles"]', text: /紐付け/
       assert_select 'dialog[aria-labelledby="admin-association-dialog-title-display-artist-circles"][data-admin-association-dialog="display-artist-circles"]'
-      assert_select '#admin-association-dialog-title-display-artist-circles', text: 'サークルを紐づけ'
+      assert_select '#admin-association-dialog-title-display-artist-circles', text: 'サークルを紐付け'
       assert_select '[data-admin-searchable-select]'
       assert_select 'label[for="admin_searchable_select_display_artist_circle_ids-search"]', text: 'サークル'
       assert_select 'input[type="search"][data-admin-searchable-select-search][id="admin_searchable_select_display_artist_circle_ids-search"][placeholder="サークルを検索"][aria-controls="admin_searchable_select_display_artist_circle_ids-options"][aria-expanded="false"][aria-haspopup="listbox"][aria-describedby="admin_searchable_select_display_artist_circle_ids-status"]'
@@ -1316,8 +1316,8 @@ module Admin
       assert_select '[data-admin-searchable-select-values] input[type="hidden"][name="display_artist[circle_ids][]"][value=?]', @circle.id.to_s
       ids = css_select('[id]').filter_map { |element| element['id'] }
       assert_equal ids.uniq, ids
-      assert_select 'button[aria-label="サークル紐づけを更新"]', text: /更新/
-      assert_select 'button[aria-label="サークル紐づけをキャンセル"][data-admin-association-dialog-close]', text: /キャンセル/
+      assert_select 'button[aria-label="サークル紐付けを更新"]', text: /更新/
+      assert_select 'button[aria-label="サークル紐付けをキャンセル"][data-admin-association-dialog-close]', text: /キャンセル/
       assert_select '[data-admin-searchable-select-option]', text: @circle.name do
         assert_select '[aria-selected="true"]'
         assert_select 'input[type="checkbox"][name]', 0
@@ -1331,7 +1331,7 @@ module Admin
     end
 
     test 'renders display artist circles by first linked time' do
-      later_circle = Circle.create!(name: '後から紐づけ')
+      later_circle = Circle.create!(name: '後から紐付け')
       unselected_circle = Circle.create!(name: 'AAA未選択')
       DisplayArtistsCircle.find_by!(display_artist: @display_artist, circle: @circle).update!(created_at: 2.days.ago)
       DisplayArtistsCircle.create!(display_artist: @display_artist, circle: later_circle, created_at: 1.day.ago)
@@ -1460,7 +1460,7 @@ module Admin
                     Constants::Karaoke::Dam::SONG_URL,
                     "#{Constants::Karaoke::Dam::SONG_URL}（新しいタブで開く）"
       assert_select 'form[data-admin-operation-form][data-admin-operation-action="FetchDamSong"]'
-      assert_select 'form[data-admin-operation-form][data-admin-operation-label="DAM楽曲URLから候補を追加"][data-admin-operation-resource-label="DAM楽曲"]'
+      assert_select 'form[data-admin-operation-form][data-admin-operation-label="DAM楽曲URLから候補を追加"][data-admin-operation-resource-label="DAM候補"]'
       assert_select 'form[data-admin-operation-form][data-admin-operation-progress-url]'
       assert_select '.admin-form-label-row label[for$="-dam_song_url"]', text: 'DAM楽曲URL'
       assert_select '.admin-form-label-row .admin-form-requirement', text: '必須'

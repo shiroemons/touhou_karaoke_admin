@@ -10,7 +10,7 @@ module Admin
       get admin_song_path(song)
 
       assert_response :success
-      assert_select '[data-admin-association-dialog-trigger="song-original-songs"]', text: /紐づけ/
+      assert_select '[data-admin-association-dialog-trigger="song-original-songs"]', text: /紐付け/
       assert_select 'dialog[data-admin-association-dialog="song-original-songs"]' do
         assert_select '[data-admin-original-song-picker]'
         assert_select '[data-admin-original-song-picker-status][role="status"][aria-live="polite"][aria-atomic="true"]'
@@ -37,7 +37,7 @@ module Admin
 
       assert_redirected_to admin_song_path(song)
       follow_redirect!
-      assert_select '.admin-flash-notice[role="status"][aria-live="polite"][aria-atomic="true"]', text: '原曲紐づけを更新しました。'
+      assert_select '.admin-flash-notice[role="status"][aria-live="polite"][aria-atomic="true"]', text: '原曲紐付けを更新しました。'
       song.reload
       assert_equal [original_song], song.original_songs.to_a
       assert_equal 'https://youtube.example/keep', song.youtube_url

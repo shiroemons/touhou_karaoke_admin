@@ -10,11 +10,11 @@ module Admin
       get admin_karaoke_song_delivery_url_bulk_edit_path
 
       assert_response :success
-      assert_select 'h1', text: 'カラオケ配信URL編集'
+      assert_select 'h1', text: '配信URL編集'
       assert_select '#admin-delivery-url-bulk-table-scroll-hint.admin-table-scroll-hint[role="note"]', text: /横にスクロールするとすべての入力欄を確認できます。左端の楽曲IDと種別は固定表示されます。/
       assert_select '.admin-table-wrap[aria-describedby="admin-delivery-url-bulk-table-scroll-hint"]'
-      assert_select '.admin-table-wrap[tabindex="0"][role="region"][aria-label="カラオケ配信URL編集一覧"]'
-      assert_select 'table.admin-table-karaoke-delivery-url-bulk-edit caption.admin-sr-only', text: 'カラオケ配信URL編集一覧'
+      assert_select '.admin-table-wrap[tabindex="0"][role="region"][aria-label="配信URL編集一覧"]'
+      assert_select 'table.admin-table-karaoke-delivery-url-bulk-edit caption.admin-sr-only', text: '配信URL編集一覧'
       KaraokeSongDeliveryUrlBulkEditor::COLUMNS.each do |column|
         assert_select 'th[scope="col"][title=?]', column, text: KaraokeSongTsvColumns.label(column)
       end
@@ -35,7 +35,7 @@ module Admin
       assert_select 'a[href=?]', admin_song_path(linked_song), text: linked_song.title
       assert_select 'form[data-admin-filter-form]'
       assert_select '.admin-search-field .admin-sr-only', text: 'キーワード'
-      assert_select 'input[type="search"][name="q"][aria-label="カラオケ配信URL編集をキーワード検索"]'
+      assert_select 'input[type="search"][name="q"][aria-label="配信URL編集をキーワード検索"]'
       assert_select '.admin-bulk-apply-warning.alert.alert-warning', text: '反映は配信URLを更新するため、先に変更チェックで内容を確認してください。'
       assert_select '#admin-delivery-url-bulk-update-note', text: '反映は配信URLを更新するため、先に変更チェックで内容を確認してください。'
       assert_select 'button[aria-label="配信URL変更チェックを実行"][name="mode"][value="preview"]'
@@ -57,7 +57,7 @@ module Admin
       assert_includes response.body, linked_song.title
       assert_includes response.body, missing_song.title
       assert_includes response.body, 'Delivery URL Linked Original'
-      assert_select 'a[href=?]', admin_karaoke_song_bulk_edit_path(status: 'all'), text: /カラオケ楽曲紐づけ/
+      assert_select 'a[href=?]', admin_karaoke_song_bulk_edit_path(status: 'all'), text: /原曲紐付け/
     end
 
     test 'filters songs by missing delivery url columns' do
@@ -103,7 +103,7 @@ module Admin
       get admin_karaoke_song_delivery_url_bulk_edit_path, params: { per_page: 50 }
 
       assert_response :success
-      assert_select '.admin-pagination[aria-label="カラオケ配信URL編集のページ移動"] span[aria-current="page"]', text: %r{1 / \d+}
+      assert_select '.admin-pagination[aria-label="配信URL編集のページ移動"] span[aria-current="page"]', text: %r{1 / \d+}
       assert_select 'select[name="per_page"] option[selected][value="50"]'
       assert_select '.admin-result-summary', text: %r{表示中\s+50\s+/ .* 件}
       assert_select 'a[href*="per_page=50"]', text: /次へ/

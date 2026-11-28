@@ -9,7 +9,7 @@ module Admin
         resource(
           key: :dam_song,
           model: DamSong,
-          label: 'DAM楽曲',
+          label: 'DAM候補',
           title: ->(record) { "[#{record.display_artist&.name}] #{record.title}" },
           includes: [:display_artist],
           order: { created_at: :desc },
@@ -58,8 +58,8 @@ module Admin
             association_exact_filter(:karaoke_type, label: 'カラオケ種別', association: :song, column: :karaoke_type, options: karaoke_type_value_options)
           ],
           fields: [
-            field(:song, label: 'カラオケ配信曲', type: :belongs_to, form: false, link: true, sortable: true),
-            field(:song_id, label: 'カラオケ配信曲', type: :belongs_to_select, index: false, show: false, readonly: true, options: -> { Song.order(:title).limit(500).pluck(:title, :id) }),
+            field(:song, label: '配信曲', type: :belongs_to, form: false, link: true, sortable: true),
+            field(:song_id, label: '配信曲', type: :belongs_to_select, index: false, show: false, readonly: true, options: -> { Song.order(:title).limit(500).pluck(:title, :id) }),
             field(:url, label: 'URL', type: :url, readonly: true, sortable: true)
           ]
         )

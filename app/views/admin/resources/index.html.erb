@@ -11,11 +11,11 @@
     <% if @resource.key == :song %>
       <%= link_to admin_karaoke_song_bulk_edit_path, class: "admin-button btn" do %>
         <%= admin_icon(:table) %>
-        <span>カラオケ楽曲紐づけ</span>
+        <span>原曲紐付け</span>
       <% end %>
       <%= link_to admin_karaoke_song_delivery_url_bulk_edit_path, class: "admin-button btn" do %>
         <%= admin_icon(:table) %>
-        <span>カラオケ配信URL編集</span>
+        <span>配信URL編集</span>
       <% end %>
     <% end %>
     <% if policy(@resource.model).create? %>

@@ -1,7 +1,7 @@
 module Admin
   class WorkflowController < BaseController
     def index
-      @workflow_order = ['JOYSOUND(うたスキ)', 'JOYSOUND', 'DAM']
+      @workflow_order = %w[うたスキ JOYSOUND DAM]
       @workflow_groups = workflow_groups
       @workflow_operation_resources = @workflow_groups.flat_map { |group| group[:actions].map { |action| action[:resource] } }.uniq
       @workflow_notes = workflow_notes
@@ -164,8 +164,8 @@ module Admin
 
     def workflow_notes
       [
-        '全体で回す時は JOYSOUND(うたスキ) → JOYSOUND → DAM。必要な配信種別だけ単独実行してもよい。',
-        'JOYSOUNDアーティスト読み補完は、JOYSOUND候補をカラオケ楽曲へ登録した後でないと対象アーティストが作られない。',
+        '全体で回す時は うたスキ → JOYSOUND → DAM。必要な配信種別だけ単独実行してもよい。',
+        'JOYSOUNDアーティスト読み補完は、JOYSOUND候補を配信曲へ登録した後でないと対象アーティストが作られない。',
         'DAM候補一覧取得は内部リトライとページ巡回を持つが、最終件数の照合まではしていないため、件数が不自然なら再実行する。',
         'ミュージックポストのフルメンテナンスは手順4〜6と期限切れ整理のまとめ実行。手順1〜3の代替ではない。'
       ]

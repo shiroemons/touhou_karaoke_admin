@@ -5,7 +5,7 @@
     <div class="admin-dashboard-hero-actions">
       <%= link_to admin_songs_path, class: "admin-button admin-button-primary btn btn-primary" do %>
         <%= admin_icon(:songs) %>
-        <span>カラオケ配信曲</span>
+        <span>配信曲</span>
       <% end %>
       <%= link_to admin_display_artists_path, class: "admin-button btn" do %>
         <%= admin_icon(:display_artists) %>
@@ -72,7 +72,7 @@
 <section class="admin-dashboard-overview" aria-label="主要データ">
   <%= link_to admin_songs_path, class: "admin-dashboard-feature-card admin-dashboard-feature-card-primary" do %>
     <div class="admin-dashboard-feature-icon"><%= admin_icon(:songs) %></div>
-    <span>カラオケ配信曲</span>
+    <span>配信曲</span>
     <strong><%= number_with_delimiter(@dashboard_summary[:total_songs]) %></strong>
     <small>DAM / JOYSOUND / ミュージックポスト</small>
   <% end %>

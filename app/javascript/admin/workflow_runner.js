@@ -181,19 +181,19 @@ export const setupAdminWorkflowRunner = ({ showFlash } = {}) => {
           signal: controller?.signal,
         })
         if (!response.ok) {
-          const error = new Error(`運用フロー進捗の取得に失敗しました（HTTP ${response.status}）。`)
+          const error = new Error(`更新進捗の取得に失敗しました（HTTP ${response.status}）。`)
           error.status = response.status
           throw error
         }
 
         const payload = await response.json()
-        if (requestTimeout?.timedOut()) throw new Error("運用フロー進捗の取得がタイムアウトしました。")
+        if (requestTimeout?.timedOut()) throw new Error("更新進捗の取得がタイムアウトしました。")
         if (pollingStopped || !runnerIsMounted()) {
           stopPolling()
           return
         }
         if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
-          throw new Error("運用フロー進捗の形式が不正です。")
+          throw new Error("更新進捗の形式が不正です。")
         }
 
         pollFailureCount = 0
@@ -203,7 +203,7 @@ export const setupAdminWorkflowRunner = ({ showFlash } = {}) => {
         runner.dataset.adminWorkflowState = payload.state
         if (payload.state === "completed" && !completionNotified) {
           completionNotified = true
-          showFlash?.(payload.label || `${payload.workflow?.workflow_label || "運用フロー"}が完了しました。`)
+          showFlash?.(payload.label || `${payload.workflow?.workflow_label || "更新"}が完了しました。`)
         }
         if (payload.state === "completed" || payload.state === "failed") stopPolling()
       } catch (error) {
