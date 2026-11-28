@@ -182,6 +182,15 @@ module Admin
       assert_select 'a[href=?]', edit_admin_display_artist_path(artist)
     end
 
+    test 'the page title and breadcrumb name the kind as short as the song pages do' do
+      artist = create_display_artist(karaoke_type: 'JOYSOUND(うたスキ)', name: '種別のアーティスト')
+
+      get edit_admin_display_artist_path(artist)
+
+      assert_select 'title', text: /\A\[うたスキ\] 種別のアーティストを編集/
+      assert_select 'nav[aria-label="現在地"] a[href=?]', admin_display_artist_path(artist), text: '[うたスキ] 種別のアーティスト'
+    end
+
     test 'the detail page marks an artist without circles or songs' do
       artist = create_display_artist
 

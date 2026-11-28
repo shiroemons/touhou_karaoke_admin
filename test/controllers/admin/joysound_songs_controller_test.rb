@@ -13,7 +13,8 @@ module Admin
 
       assert_response :success
       assert_select 'script[src*="/admin_next"]'
-      assert_select 'input[type="search"][placeholder=?]', '表示タイトル'
+      # 表示タイトルにはアーティスト名も入るので、アーティスト名でも当たる
+      assert_select 'input[type="search"][placeholder=?]', 'タイトル・アーティスト'
       assert_select '[data-admin-nav] [aria-current="page"]', text: /JOYSOUND候補/
       assert_select 'turbo-frame#admin-results[target="_top"]' do
         assert_select 'table caption', text: /JOYSOUND候補の一覧/

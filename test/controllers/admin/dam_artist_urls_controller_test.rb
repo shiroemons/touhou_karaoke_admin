@@ -13,7 +13,8 @@ module Admin
 
       assert_response :success
       assert_select 'script[src*="/admin_next"]'
-      assert_select 'input[type="search"][placeholder=?]', 'URL'
+      # 検索は URL の部分一致なので、URL に入っている artistCode でも当たる
+      assert_select 'input[type="search"][placeholder=?]', 'URL・artistCode'
       assert_select 'turbo-frame#admin-results[target="_top"]' do
         assert_select 'table caption', text: /DAMアーティストURLの一覧/
         assert_select 'a.row-link', text: 'https://example.com/dam/list'
@@ -65,6 +66,16 @@ module Admin
       end
       assert_select "tr[data-admin-record='#{unregistered.id}'] [data-admin-unregistered]", text: '未登録'
       assert_select "tr[data-admin-record='#{unregistered.id}'] a[data-admin-registered]", 0
+    end
+
+    test 'the search finds a URL by its artist code, as the placeholder says' do
+      create_dam_artist_url(url: 'https://www.clubdam.com/karaokesearch/artistleaf.html?artistCode=303')
+      create_dam_artist_url(url: 'https://www.clubdam.com/karaokesearch/artistleaf.html?artistCode=404')
+
+      get admin_dam_artist_urls_path(q: '303'), headers: RESULTS_FRAME
+
+      assert_select '[data-admin-artist-code]', text: /=303\z/
+      assert_select '[data-admin-artist-code]', text: /=404\z/, count: 0
     end
 
     test 'a row names the registered artist, and shows the artist code because every URL starts the same' do

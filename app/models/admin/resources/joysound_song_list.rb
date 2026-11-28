@@ -8,7 +8,7 @@ module Admin
 
       def joysound_song_list
         list(
-          search_placeholder: '表示タイトル',
+          search_placeholder: 'タイトル・アーティスト',
           columns: [
             column(:display_title, label: '表示タイトル', priority: :primary, sort: :display_title, cell: :joysound_song_title, width: :main),
             column(:registration, label: '登録', priority: :primary, cell: :joysound_song_registration),

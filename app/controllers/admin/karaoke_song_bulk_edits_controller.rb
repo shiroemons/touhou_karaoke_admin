@@ -1,8 +1,9 @@
 module Admin
   class KaraokeSongBulkEditsController < BaseController
+    # 呼び名は配信曲の一覧のチップ（原曲未紐付け）とそろえる
     STATUSES = {
-      'missing' => '原曲未設定',
-      'linked' => '原曲設定済み',
+      'missing' => '未紐付け',
+      'linked' => '紐付け済み',
       'all' => 'すべて'
     }.freeze
 

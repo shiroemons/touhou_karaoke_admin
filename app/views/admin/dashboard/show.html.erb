@@ -18,7 +18,7 @@
       <% end %>
       <%# 行き先が PC 専用なら、スマホでは同じ件数の一覧へ（詳細の「原曲名で書き換える」で 1 曲ずつ紐付けられる） %>
       <% if mobile_path %>
-        <p class="text-sm text-muted md:hidden">原曲紐付けの画面は PC 用です。スマホでは配信曲の詳細の「原曲名で書き換える」から紐付けられます。</p>
+        <p class="text-sm text-muted md:hidden">原曲紐付けは PC で開いてください。スマホでは配信曲の詳細の「原曲名で書き換える」から紐付けられます。</p>
         <%= link_to mobile_path, class: "btn btn-primary w-fit md:hidden", data: { admin_next_action_mobile_link: true } do %>
           原曲未紐付けの配信曲を見る<%= admin_icon("arrow-right") %>
         <% end %>

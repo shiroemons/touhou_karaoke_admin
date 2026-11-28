@@ -10,7 +10,8 @@ module Admin
           key: :display_artist,
           model: DisplayArtist,
           label: 'アーティスト',
-          title: ->(record) { "[#{record.karaoke_type}] #{record.name}" },
+          # 種別は配信曲と同じ短い名前で前に付ける（「[JOYSOUND(うたスキ)]」だとスマホのパンくずで名前が切れる）
+          title: ->(record) { "[#{Admin::Badges.kind(record.karaoke_type).label}] #{record.name}" },
           # 詳細の先読み。曲は詳細が件数と直近 5 曲を自分で引くので入れない（入れると全曲を読んで捨てる）
           includes: %i[circles],
           order: { created_at: :desc },
