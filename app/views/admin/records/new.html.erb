@@ -1,0 +1,11 @@
+<% title = admin_page_title("#{@resource.label}を追加") %>
+<% content_for :breadcrumbs do %>
+  <li><%= link_to @resource.label, admin_index_return_path(@resource) %></li>
+  <li aria-current="page">追加</li>
+<% end %>
+<div class="page-stack max-w-3xl">
+  <section class="panel panel-section" aria-labelledby="admin-form-heading">
+    <h1 id="admin-form-heading" class="text-xl font-bold"><%= title %></h1>
+    <%= render "admin/records/form", resource: @resource, record: @record %>
+  </section>
+</div>

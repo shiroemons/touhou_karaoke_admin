@@ -2,23 +2,212 @@ require 'test_helper'
 
 module Admin
   class SongsControllerTest < ActionDispatch::IntegrationTest
-    test 'show page renders the original song picker with the current chips' do
-      original_song = create_original_song(title: 'Show Page Original')
+    RESULTS_FRAME = { 'Turbo-Frame' => 'admin-results' }.freeze
+
+    # --- 一覧 ---
+
+    test 'the list is on the new layout with its own search bar and a results frame' do
+      create_song(title: '一覧の曲')
+
+      get admin_songs_path
+
+      assert_response :success
+      assert_select 'script[src*="/admin_next"]'
+      assert_select 'form#admin-search[role="search"][data-turbo-frame="admin-results"][data-turbo-action="replace"]' do
+        assert_select 'input[type="search"][name="q"][aria-keyshortcuts="/"]'
+      end
+      # 一覧の検索バーがあるので、ヘッダーの検索窓は出さない
+      assert_select '.header-search-area', 0
+      assert_select 'turbo-frame#admin-results[target="_top"]' do
+        assert_select 'table caption', text: /配信曲の一覧/
+        assert_select '[role="region"][tabindex="0"][aria-labelledby="admin-list-caption"]'
+        assert_select 'a.row-link', text: '一覧の曲'
+      end
+      assert_select 'nav[aria-label="現在地"] ol li[aria-current="page"]', text: '配信曲'
+    end
+
+    test 'a results frame request renders only the frame, without the layout' do
+      create_song(title: '枠だけの曲')
+
+      get admin_songs_path(q: '枠だけ'), headers: RESULTS_FRAME
+
+      assert_response :success
+      assert_select 'turbo-frame#admin-results', 1
+      assert_select '.app-sidebar, .app-header, form#admin-search', 0
+      assert_select 'a.row-link', text: '枠だけの曲'
+      # 条件は検索窓のフォームに紐づく hidden で持つ（検索語は入れない。検索窓そのものが持つ）
+      assert_select 'input[type="hidden"][form="admin-search"][name="q"]', 0
+    end
+
+    test 'the list stays within its query budget' do
+      Prosopite.pause do
+        artist = create_display_artist
+        original_song = create_original_song
+        3.times { |index| create_song(display_artist: artist, title: "件数 #{index}").original_songs = [original_song] }
+      end
+
+      page = capture_sql_statements { get admin_songs_path }
+      assert_response :success
+      frame = capture_sql_statements { get admin_songs_path(q: '件数', filters: { karaoke_type: 'dam' }), headers: RESULTS_FRAME }
+      assert_response :success
+
+      assert_operator page.size, :<=, 12, page.join("\n")
+      assert_operator frame.size, :<=, 6, frame.join("\n")
+    end
+
+    test 'a search narrows the list and shows both counts and a removable search chip' do
+      create_song(title: '紅楼夢の曲')
+      create_song(title: '別の曲')
+
+      get admin_songs_path(q: '紅楼夢'), headers: RESULTS_FRAME
+
+      assert_select '[data-admin-list-count="1"]', text: /全2件中.*1件/m
+      assert_select '[data-admin-active-condition="検索語: 紅楼夢"]' do |nodes|
+        assert_equal '検索語: 紅楼夢 を外す', nodes.first['aria-label']
+      end
+      # 検索語を外すボタンは、検索窓に打ってある語を入れ直さない
+      assert_select 'form[data-search-input-skip] [data-admin-active-condition="検索語: 紅楼夢"]'
+      assert_select 'a.row-link', count: 1, text: '紅楼夢の曲'
+    end
+
+    test 'the kind segment marks the chosen kind as pressed' do
+      create_song(title: 'DAM の曲')
+
+      get admin_songs_path(filters: { karaoke_type: 'dam' }), headers: RESULTS_FRAME
+
+      assert_select '[role="group"][aria-label="種別"]' do
+        assert_select 'button[aria-pressed="true"][data-admin-segment="DAM"]'
+        assert_select 'button[aria-pressed="false"][data-admin-segment="全種別"]'
+      end
+    end
+
+    test 'the missing-original chip shows its count and toggles' do
+      create_song(title: '原曲なし')
+
+      get admin_songs_path, headers: RESULTS_FRAME
+      assert_select 'button[aria-pressed="false"][data-admin-chip="原曲未紐付け"]', text: /1/
+
+      get admin_songs_path(filters: { original_link: 'missing' }), headers: RESULTS_FRAME
+      assert_select 'button[aria-pressed="true"][data-admin-chip="原曲未紐付け"]'
+      # 押すと外れる（同じボタンの行き先には、その条件が入っていない）
+      assert_select 'form:has(button[data-admin-chip="原曲未紐付け"]) input[name="filters[original_link]"]', 0
+    end
+
+    test 'the missing-original chip hides when nothing is missing' do
+      create_song.original_songs = [create_original_song]
+
+      get admin_songs_path, headers: RESULTS_FRAME
+
+      assert_select '[data-admin-chip="原曲未紐付け"]', 0
+      assert_select '[data-admin-chip="直近7日の追加"]'
+    end
+
+    test 'sortable headers hold a button and only the sorted column has aria-sort' do
+      create_song
+
+      get admin_songs_path(sort: 'title', direction: 'asc'), headers: RESULTS_FRAME
+
+      assert_select 'th[scope="col"][aria-sort="ascending"] button[data-admin-sort="title"]'
+      assert_select 'th[aria-sort]', 1
+      # もう一度押すと降順
+      assert_select 'form:has(button[data-admin-sort="title"]) input[name="direction"][value="desc"]'
+      assert_select 'th[scope="col"]:not([aria-sort]) button[data-admin-sort="created_at"]'
+    end
+
+    test 'the list shows fifty songs per page with next and previous links' do
+      Prosopite.pause do
+        artist = create_display_artist
+        51.times { |index| create_song(display_artist: artist, title: format('ページ %02d', index)) }
+      end
+
+      get admin_songs_path, headers: RESULTS_FRAME
+      assert_select 'tbody tr', 50
+      assert_select '[data-admin-pagination] a[rel="next"][data-turbo-frame="admin-results"]'
+
+      get admin_songs_path(page: 2), headers: RESULTS_FRAME
+      assert_select 'tbody tr', 1
+      assert_select '[data-admin-pagination] a[rel="prev"]'
+    end
+
+    test 'an unlinked song links to the original-song screen with its title' do
+      song = create_song(title: '紐付け待ち')
+
+      get admin_songs_path, headers: RESULTS_FRAME
+
+      assert_select "tr[data-admin-record='#{song.id}'] a[data-admin-original-missing][href=?]", admin_karaoke_song_bulk_edit_path(q: '紐付け待ち')
+    end
+
+    test 'a linked song shows its first original song and how many more' do
       song = create_song
-      song.original_songs = [original_song]
+      song.original_songs = [create_original_song(title: '最初の原曲'), create_original_song(title: '二つ目の原曲')]
+
+      get admin_songs_path, headers: RESULTS_FRAME
+
+      assert_select "tr[data-admin-record='#{song.id}'] [data-admin-original-linked]" do
+        assert_select '[aria-label="ほか1曲"]', text: '+1'
+      end
+    end
+
+    test 'an empty search offers the same words on the other lists' do
+      get admin_songs_path(q: '見つからない語'), headers: RESULTS_FRAME
+
+      assert_select '[data-admin-empty]' do
+        assert_select 'button', text: '条件を外す'
+        assert_select 'a[data-admin-empty-link="dam_song"][href=?]', admin_dam_songs_path(q: '見つからない語')
+        assert_select 'a[data-admin-empty-link="joysound_music_post"]'
+      end
+    end
+
+    test 'the header offers the delivery URL editor on PC and the operations menu' do
+      get admin_songs_path
+
+      assert_select 'a.hidden.md\\:inline-flex[href=?]', admin_karaoke_song_delivery_url_bulk_edit_path, text: '配信URL編集'
+      assert_select '[data-admin-operations-menu]' do
+        assert_select 'a[data-admin-operation-link="export_songs"][href=?]', operation_admin_songs_path(operation: 'export_songs')
+      end
+    end
+
+    # --- 詳細・編集 ---
+
+    test 'the detail page shows the song, its originals and a way back to the same list' do
+      song = create_song(title: '詳細の曲', youtube_url: 'https://youtube.example/v')
+      song.original_songs = [create_original_song(title: '詳細の原曲')]
+      get admin_songs_path(q: '詳細')
 
       get admin_song_path(song)
 
       assert_response :success
-      assert_select '[data-admin-association-dialog-trigger="song-original-songs"]', text: /紐付け/
-      assert_select 'dialog[data-admin-association-dialog="song-original-songs"]' do
-        assert_select '[data-admin-original-song-picker]'
-        assert_select '[data-admin-original-song-picker-status][role="status"][aria-live="polite"][aria-atomic="true"]'
-        assert_select 'input[type="hidden"][name="original_songs"][value=?][data-admin-original-song-value]', original_song.title
-        assert_select 'form[action=?][method="post"]', original_songs_admin_song_path(song) do
-          assert_select 'input[name="_method"][value="patch"]', 1
-        end
-      end
+      assert_select 'script[src*="/admin_next"]'
+      assert_select 'h1', text: '詳細の曲'
+      assert_select '[data-admin-detail-originals="1"]', text: /詳細の原曲/
+      assert_select 'form[action=?] input[name="original_songs"][value="詳細の原曲"]', original_songs_admin_song_path(song)
+      assert_select 'a[href="https://youtube.example/v"][rel="noopener"]'
+      assert_select 'nav[aria-label="現在地"] a[href=?]', admin_songs_path(q: '詳細')
+      assert_select 'a[href=?]', edit_admin_song_path(song), text: /URL を編集/
+    end
+
+    test 'the detail page marks a song without originals' do
+      song = create_song
+
+      get admin_song_path(song)
+
+      assert_select '[data-admin-detail-originals="0"] [data-admin-status="failed"]', text: /未紐付け/
+    end
+
+    test 'the edit page saves the service URLs and returns to the detail' do
+      song = create_song
+
+      get edit_admin_song_path(song)
+      assert_response :success
+      assert_select 'script[src*="/admin_next"]'
+      assert_select 'input[name="song[youtube_url]"]'
+      assert_select 'input[name="song[title]"]', 0
+
+      patch admin_song_path(song), params: { song: { spotify_url: 'https://spotify.example/t' } }
+      assert_redirected_to admin_song_path(song)
+      follow_redirect!
+      assert_select '[data-admin-flash="notice"]'
+      assert_equal 'https://spotify.example/t', song.reload.spotify_url
     end
 
     test 'original_songs action links a resolved original song and redirects to show' do
@@ -31,7 +220,7 @@ module Admin
 
       assert_redirected_to admin_song_path(song)
       follow_redirect!
-      assert_select '.admin-flash-notice[role="status"][aria-live="polite"][aria-atomic="true"]', text: '原曲紐付けを更新しました。'
+      assert_select '[data-admin-flash="notice"][role="status"]', text: '原曲紐付けを更新しました。'
       song.reload
       assert_equal [original_song], song.original_songs.to_a
       assert_equal 'https://youtube.example/keep', song.youtube_url
@@ -58,8 +247,88 @@ module Admin
 
       assert_redirected_to admin_song_path(song)
       follow_redirect!
-      assert_select '.admin-flash-alert[role="alert"][aria-live="assertive"][aria-atomic="true"]', text: /Missing Controller Original/
+      assert_select '[data-admin-flash="alert"][role="alert"]', text: /Missing Controller Original/
       assert_empty song.reload.original_songs
+    end
+
+    # --- 操作ページ ---
+
+    test 'the export page targets the list conditions it came from' do
+      create_song(title: 'エクスポート対象')
+      create_song(title: '対象外')
+      get admin_songs_path(q: 'エクスポート')
+
+      get operation_admin_songs_path(operation: 'export_songs')
+
+      assert_response :success
+      assert_select 'form[data-turbo="false"][action=?]', operation_admin_songs_path(operation: 'export_songs') do
+        assert_select 'input[type="hidden"][name="q"][value="エクスポート"]'
+        assert_select '[data-admin-operation-target="1"]', text: /いまの条件/
+        assert_select 'button[type="submit"]', text: /書き出す/
+      end
+    end
+
+    test 'exporting with the list conditions downloads only the matching songs' do
+      create_song(title: 'エクスポート対象')
+      create_song(title: '対象外')
+
+      post operation_admin_songs_path(operation: 'export_songs'), params: { q: 'エクスポート' }
+
+      assert_response :success
+      assert_includes response.body, 'エクスポート対象'
+      assert_not_includes response.body, '対象外'
+    end
+
+    test 'an operation with a confirmation asks with the description as detail' do
+      get operation_admin_songs_path(operation: 'update_dam_delivery_models')
+
+      assert_response :success
+      assert_select 'button[type="submit"][data-admin-confirm-detail]', text: /実行する/
+      assert_confirmation_prompt 'button[type="submit"]', '外部サイトへアクセスしてDAM配信機種を再同期します。実行しますか？'
+      assert_select 'input[type="hidden"][name="operation_progress_id"]', 1
+    end
+
+    test 'starting a background operation comes back to its page and follows the progress' do
+      post operation_admin_songs_path(operation: 'update_dam_delivery_models'), params: { operation_progress_id: (progress_id = SecureRandom.uuid) }
+
+      assert_response :see_other
+      assert_redirected_to operation_admin_songs_path(operation: 'update_dam_delivery_models', operation_progress_id: progress_id)
+      follow_redirect!
+      assert_select '[data-admin-operation-progress] [data-controller="progress-poll"]' do
+        assert_select "turbo-frame#admin-progress-#{progress_id} [data-admin-progress=\"queued\"]"
+      end
+    end
+
+    test 'the progress of an operation answers the frame with HTML and others with JSON' do
+      progress_id = SecureRandom.uuid
+      Admin::OperationProgress.enqueue!(progress_id, label: '開始待ち')
+
+      get operation_progress_admin_songs_path(operation: 'update_dam_delivery_models', operation_progress_id: progress_id),
+          headers: { 'Turbo-Frame' => "admin-progress-#{progress_id}" }
+      assert_response :success
+      assert_select "turbo-frame#admin-progress-#{progress_id} [data-admin-progress]"
+
+      get operation_progress_admin_songs_path(operation: 'update_dam_delivery_models', operation_progress_id: progress_id)
+      assert_equal 'queued', response.parsed_body['state']
+    end
+
+    test 'an unknown progress stops the frame from polling' do
+      get operation_progress_admin_songs_path(operation: 'update_dam_delivery_models', operation_progress_id: SecureRandom.uuid),
+          headers: { 'Turbo-Frame' => 'admin-progress-x' }
+
+      assert_response :success
+      assert_select '[data-admin-progress="unknown"]'
+    end
+
+    test 'a finished operation shows its result without polling' do
+      progress_id = SecureRandom.uuid
+      Admin::OperationProgress.enqueue!(progress_id, label: '開始待ち')
+      Admin::OperationProgress.complete!(progress_id, label: '再同期しました', detail: '12 件を更新')
+
+      get operation_admin_songs_path(operation: 'update_dam_delivery_models', operation_progress_id: progress_id)
+
+      assert_select '[data-admin-operation-progress] [data-admin-progress-detail]', text: '12 件を更新'
+      assert_select '[data-controller="progress-poll"]', 0
     end
   end
 end

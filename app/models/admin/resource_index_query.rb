@@ -2,15 +2,30 @@
 
 module Admin
   class ResourceIndexQuery
-    def initialize(resource:, params:, scope:, per_page_options:)
+    # list を渡すと新しい一覧として読む（先読み・表示用の列・並べ替えの候補・1 ページの件数を list の定義に従う）
+    def initialize(resource:, params:, scope:, per_page_options: nil, list: nil)
       @resource = resource
       @params = params
       @scope = scope
-      @per_page_options = per_page_options
+      @list = list
+      @per_page_options = list ? [list.per_page] : per_page_options
     end
 
     def records
-      ordered_scope.offset((page - 1) * per_page).limit(per_page)
+      paged = ordered_scope.offset((page - 1) * per_page).limit(per_page)
+      return paged if list.nil? || list.select.blank?
+
+      paged.select(model.arel_table[Arel.star], *list.select.map { |name, sql| Arel.sql("(#{sql}) AS #{model.connection.quote_column_name(name)}") })
+    end
+
+    # いまの並べ替え [列, 向き]。新しい一覧の見出しの aria-sort に使う（指定がなければ nil）
+    def sort
+      column = list_sort_column
+      [column.sort, sort_direction] if column
+    end
+
+    def search_query
+      scalar_param(:q).to_s.strip.presence
     end
 
     def total_count
@@ -68,16 +83,17 @@ module Admin
 
     private
 
-    attr_reader :resource, :params, :scope
+    attr_reader :resource, :params, :scope, :list
 
     def model
       resource.model
     end
 
     def apply_includes(scoped)
-      return scoped if resource.includes.blank?
+      includes = list ? list.includes : resource.includes
+      return scoped if includes.blank?
 
-      scoped.includes(*resource.includes)
+      scoped.includes(*includes)
     end
 
     # 検索。語どうしは AND、列どうしは OR（表記ゆれの扱いは SearchTerms）。関連の列は外部キー（belongs_to）か主キーの
@@ -159,8 +175,10 @@ module Admin
     end
 
     def apply_order(scoped)
+      return apply_list_order(scoped) if list
+
       sort_field = resource.fields.find { |field| field.sortable && field.name.to_s == scalar_param(:sort).to_s }
-      direction = params[:direction] == 'asc' ? :asc : :desc
+      direction = sort_direction
       sort_column = (sort_field&.sort_by || sort_field&.name).to_s
 
       if sort_field && model.column_names.include?(sort_column)
@@ -174,6 +192,24 @@ module Admin
       else
         scoped
       end
+    end
+
+    # 新しい一覧の並べ替えは、列の定義にある実際の列だけ。同じ値の行が入れ替わらないよう、主キーで並びを固定する
+    def apply_list_order(scoped)
+      column = list_sort_column
+      return scoped.order(resource.order).order(model.primary_key) unless column
+
+      scoped.reorder(column.sort => sort_direction, model.primary_key => sort_direction)
+    end
+
+    def list_sort_column
+      return unless list
+
+      list.columns.find { |column| column.sort && column.sort.to_s == scalar_param(:sort).to_s }
+    end
+
+    def sort_direction
+      params[:direction] == 'asc' ? :asc : :desc
     end
 
     def apply_association_order(scoped, field, direction)

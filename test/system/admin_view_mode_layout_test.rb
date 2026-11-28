@@ -7,11 +7,11 @@ class AdminViewModeLayoutTest < ApplicationSystemTestCase
 
   setup do
     artist = create_display_artist(name: 'Responsive View Mode Artist')
-    create_song(display_artist: artist, title: 'Responsive View Mode Song')
+    create_song(display_artist: artist)
   end
 
   test 'mobile display mode controls fill the available width' do
-    visit admin_songs_path(view_mode: 'infinite')
+    visit admin_display_artists_path(view_mode: 'infinite')
     resize_browser(375, 812)
 
     metrics = page.execute_script(<<~JS)

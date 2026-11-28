@@ -67,21 +67,12 @@ module Admin
       assert_response :success
       assert_select '.admin-operation-guide-item', text: /DAM楽曲URLから候補を追加/
       assert_select '.admin-operation-guide-item', { text: /DAM候補一覧を取得/, count: 0 }
-
-      get admin_songs_path
-
-      assert_response :success
-      assert_select 'a[href=?]', admin_karaoke_song_bulk_edit_path, text: /原曲紐付け/
-      assert_select '.admin-operation-guide-item', text: /楽曲TSVをエクスポート/
-      assert_select '.admin-operation-guide-item', text: /原曲未設定TSVをエクスポート/
-      assert_select '.admin-operation-guide-item', text: /DAM配信機種を再同期/
-      assert_select '.admin-operation-guide-item', { text: /DAM候補を配信曲へ登録/, count: 0 }
     end
 
     test 'collection operation and selection controls use unique DOM ids' do
-      get admin_songs_path, params: {
+      get admin_display_artists_path, params: {
         q: 'テスト',
-        sort: 'title',
+        sort: 'name',
         direction: 'asc',
         filters: { karaoke_type: 'dam' }
       }
@@ -107,7 +98,7 @@ module Admin
       assert_select '[data-admin-resource-content][aria-busy="false"][tabindex="-1"]'
       assert_select '.admin-result-summary[role="status"][aria-live="polite"][aria-atomic="true"]'
       assert_select 'th.admin-table-field-karaoke-type[aria-label="カラオケ種別"][aria-sort="none"]'
-      assert_select 'th.admin-table-field-title[aria-label="タイトル"][aria-sort="ascending"]'
+      assert_select 'th.admin-table-field-name[aria-label="アーティスト名"][aria-sort="ascending"]'
       assert_select 'th.admin-table-field-updated-at[aria-label="更新日時"][aria-sort="none"]'
     end
 
@@ -128,8 +119,13 @@ module Admin
         with_request_scoped_prosopite_scan { get admin_resources_path(resource) }
 
         assert_response :success, "#{resource.key} index should render"
-        assert_select 'tbody tr td:not(.admin-actions-column)', { minimum: 1 }, "#{resource.key} index should render data cells"
-        assert_select 'tbody tr[data-admin-row-href]', { minimum: 1 }, "#{resource.key} index rows should link to show pages"
+        if new_screen?(resource)
+          # 新しい一覧は行の中のリンク（行ぜんぶに広がる）で詳細へ移る
+          assert_select 'tbody tr[data-admin-record] a.row-link', { minimum: 1 }, "#{resource.key} index rows should link to show pages"
+        else
+          assert_select 'tbody tr td:not(.admin-actions-column)', { minimum: 1 }, "#{resource.key} index should render data cells"
+          assert_select 'tbody tr[data-admin-row-href]', { minimum: 1 }, "#{resource.key} index rows should link to show pages"
+        end
 
         with_request_scoped_prosopite_scan { get admin_resource_path(resource, record) }
 
@@ -161,12 +157,12 @@ module Admin
       get admin_songs_path, params: { q: @song.title }
 
       assert_response :success
-      assert_select 'td.admin-table-field-display-artist > a[href=?]', admin_display_artist_path(@display_artist), text: /ZUN/
-      assert_select 'td.admin-table-field-display-artist a a', 0
+      assert_select 'a a', 0
 
       get admin_dam_songs_path, params: { q: @dam_song.title }
 
       assert_response :success
+      assert_select 'td.admin-table-field-display-artist > a[href=?]', admin_display_artist_path(@display_artist), text: /ZUN/
       assert_select 'td.admin-table-field-display-artist a a', 0
       assert_select 'td.admin-table-field-url a a', 0
     end
@@ -186,9 +182,10 @@ module Admin
     test 'show page renders title labels identifiers and badge fields' do
       get admin_song_path(@song)
 
+      # 新しい詳細は種別をバッジで出し、見出しは曲名だけにする
       assert_response :success
-      assert_select 'h1', text: '[DAM] Karaoke Song'
-      assert_select '.admin-detail-identity code', text: @song.id.to_s
+      assert_select 'h1', text: 'Karaoke Song'
+      assert_select '[data-admin-kind="dam"]', text: /DAM/
 
       get admin_original_path(@original)
 
@@ -255,8 +252,8 @@ module Admin
       get admin_songs_path, params: { filters: { created_since: 'last_7_days' } }
 
       assert_response :success
-      assert_select 'td', text: recent.title
-      assert_select 'td', { text: old.title, count: 0 }
+      assert_select 'a.row-link', text: recent.title
+      assert_select 'a.row-link', { text: old.title, count: 0 }
     end
 
     test 'filters artists that have songs but no circle' do
@@ -333,8 +330,8 @@ module Admin
       get admin_songs_path, params: { q: other_artist.name }
 
       assert_response :success
-      assert_select 'td', text: target_song.title
-      assert_select 'td', { text: @song.title, count: 0 }
+      assert_select 'a.row-link', text: target_song.title
+      assert_select 'a.row-link', { text: @song.title, count: 0 }
     end
 
     test 'filters songs by original link status' do
@@ -343,14 +340,14 @@ module Admin
       get admin_songs_path, params: { filters: { original_link: 'missing' } }
 
       assert_response :success
-      assert_select 'td', text: missing_song.title
-      assert_select 'td', { text: @song.title, count: 0 }
+      assert_select 'a.row-link', text: missing_song.title
+      assert_select 'a.row-link', { text: @song.title, count: 0 }
 
       get admin_songs_path, params: { filters: { original_link: 'linked' } }
 
       assert_response :success
-      assert_select 'td', text: @song.title
-      assert_select 'td', { text: missing_song.title, count: 0 }
+      assert_select 'a.row-link', text: @song.title
+      assert_select 'a.row-link', { text: missing_song.title, count: 0 }
     end
 
     test 'filters songs by original song category' do
@@ -372,23 +369,23 @@ module Admin
       get admin_songs_path, params: { filters: { original_category: 'touhou_arrange' } }
 
       assert_response :success
-      assert_select 'td', text: @song.title
-      assert_select 'td', { text: original_category_song.title, count: 0 }
-      assert_select 'td', { text: missing_song.title, count: 0 }
+      assert_select 'a.row-link', text: @song.title
+      assert_select 'a.row-link', { text: original_category_song.title, count: 0 }
+      assert_select 'a.row-link', { text: missing_song.title, count: 0 }
 
       get admin_songs_path, params: { filters: { original_category: 'original_or_other' } }
 
       assert_response :success
-      assert_select 'td', text: original_category_song.title
-      assert_select 'td', { text: @song.title, count: 0 }
-      assert_select 'td', { text: missing_song.title, count: 0 }
+      assert_select 'a.row-link', text: original_category_song.title
+      assert_select 'a.row-link', { text: @song.title, count: 0 }
+      assert_select 'a.row-link', { text: missing_song.title, count: 0 }
 
       get admin_songs_path, params: { filters: { original_category: 'missing' } }
 
       assert_response :success
-      assert_select 'td', text: missing_song.title
-      assert_select 'td', { text: @song.title, count: 0 }
-      assert_select 'td', { text: original_category_song.title, count: 0 }
+      assert_select 'a.row-link', text: missing_song.title
+      assert_select 'a.row-link', { text: @song.title, count: 0 }
+      assert_select 'a.row-link', { text: original_category_song.title, count: 0 }
     end
 
     test 'filters songs by original category without duplicate rows for multiple originals' do
@@ -404,64 +401,8 @@ module Admin
       get admin_songs_path, params: { q: multi_original_song.title, filters: { original_category: 'touhou_arrange' } }
 
       assert_response :success
-      assert_select %(tbody tr[data-admin-row-href="#{admin_song_path(multi_original_song)}"]), 1
-      assert_select 'td', text: multi_original_song.title
-    end
-
-    test 'song index shows service status columns in information order' do
-      @song.update!(
-        youtube_url: 'https://youtube.example/watch',
-        apple_music_url: 'https://music.apple.example/song',
-        spotify_url: 'https://spotify.example/track'
-      )
-
-      get admin_songs_path, params: { q: @song.title }
-
-      assert_response :success
-      assert_select 'table.admin-table-resource-song'
-      assert_select 'table.admin-table-resource-song caption.admin-sr-only', text: '配信曲一覧'
-      assert_select 'table.admin-table-resource-song thead th[scope="col"]', minimum: 1
-      assert_select 'thead th:nth-child(2)', text: 'カラオケ種別'
-      assert_select 'thead th.admin-table-field-karaoke-type'
-      assert_select 'thead th:nth-child(3)', text: 'タイトル'
-      assert_select 'thead th.admin-table-field-title'
-      assert_select 'thead th:nth-child(4)', text: 'アーティスト'
-      assert_select 'thead th.admin-table-field-display-artist'
-      assert_select 'thead th:nth-child(5)', text: '原曲紐付け'
-      assert_select 'thead th.admin-table-field-original-songs-link-status'
-      assert_select 'thead th:nth-child(6)', text: '原曲数'
-      assert_select 'thead th.admin-table-field-original-songs-count-label'
-      assert_select 'thead th:nth-child(7)', text: '分類'
-      assert_select 'thead th.admin-table-field-original-song-category-label'
-      assert_select 'thead th:nth-child(8)', text: '動画'
-      assert_select 'thead th:nth-child(9)', text: '音楽配信'
-      assert_select 'thead th', text: '更新日時'
-      formatted_updated_at = @song.updated_at.in_time_zone('Asia/Tokyo').strftime('%Y/%m/%d %H:%M')
-      assert_select 'td', text: /#{Regexp.escape(formatted_updated_at)}/
-      assert_select '.admin-badge', text: 'あり'
-      assert_select 'td', text: '1曲'
-      assert_select '.admin-badge', text: '東方アレンジ'
-      assert_select '.admin-service-badge-active', text: 'YouTube'
-      assert_select '.admin-service-badge-active', text: 'Apple'
-      assert_select '.admin-service-badge-active', text: 'Spotify'
-      assert_select 'th', { text: 'touhou', count: 0 }
-    end
-
-    test 'song index shows original song status for missing and original other songs' do
-      original_song = OriginalSong.create!(code: '000199', original: @original, title: 'オリジナル', composer: 'ZUN', track_number: 99)
-      original_category_song = Song.create!(display_artist: @display_artist, karaoke_type: 'DAM', title: 'Original Category Song', url: 'https://example.com/original-category')
-      original_category_song.original_songs << original_song
-      missing_song = Song.create!(display_artist: @display_artist, karaoke_type: 'DAM', title: 'Missing Category Song', url: 'https://example.com/missing-category')
-
-      get admin_songs_path, params: { q: 'Category Song' }
-
-      assert_response :success
-      assert_select 'td', text: original_category_song.title
-      assert_select 'td', text: missing_song.title
-      assert_select '.admin-badge', text: 'オリジナル・その他'
-      assert_select '.admin-badge', text: '未紐付け'
-      assert_select '.admin-badge', text: 'なし'
-      assert_select 'td', text: '0曲'
+      assert_select %(tbody tr[data-admin-record="#{multi_original_song.id}"]), 1
+      assert_select 'a.row-link', text: multi_original_song.title
     end
 
     test 'sorts index by updated at column' do
@@ -504,34 +445,25 @@ module Admin
       get admin_songs_path, params: { filters: { video_service: { nicovideo: 'present' }, music_service: { spotify: 'present' } } }
 
       assert_response :success
-      assert_select 'td', text: service_song.title
-      assert_select 'td', { text: @song.title, count: 0 }
-      assert_select 'input[name="filters[video_service][nicovideo]"][value="present"][checked="checked"]'
-      assert_select 'input[name="filters[music_service][spotify]"][value="present"][checked="checked"]'
+      assert_select 'a.row-link', text: service_song.title
+      assert_select 'a.row-link', { text: @song.title, count: 0 }
+      # 新しい一覧には入力欄を置かない条件も、外せる条件のチップとして見える
+      assert_select '[data-admin-active-condition="動画: ニコニコあり"]'
+      assert_select '[data-admin-active-condition="音楽配信: Spotifyあり"]'
 
       get admin_songs_path, params: { filters: { video_service: { youtube: 'missing' }, music_service: { spotify: 'missing' } } }
 
       assert_response :success
-      assert_select 'td', text: @song.title
-      assert_select 'td', { text: service_song.title, count: 0 }
+      assert_select 'a.row-link', text: @song.title
+      assert_select 'a.row-link', { text: service_song.title, count: 0 }
     end
 
     test 'chooses filter controls by option count and combinability' do
-      get admin_songs_path
+      get admin_display_artists_path
 
       assert_response :success
       assert_select 'input[type="radio"][name="filters[karaoke_type]"]'
       assert_select 'fieldset.admin-filter-choice-group[aria-label="カラオケ種別"]'
-      assert_select 'input[type="radio"][name="filters[original_link]"][value="linked"]'
-      assert_select 'input[type="radio"][name="filters[original_link]"][value="missing"]'
-      assert_select 'fieldset.admin-filter-choice-group[aria-label="原曲紐付け"]'
-      assert_select 'input[type="radio"][name="filters[original_category]"][value="touhou_arrange"]'
-      assert_select 'input[type="radio"][name="filters[original_category]"][value="original_or_other"]'
-      assert_select 'input[type="radio"][name="filters[original_category]"][value="missing"]'
-      assert_select 'input[type="radio"][name="filters[video_service][youtube]"][value="present"]'
-      assert_select 'input[type="radio"][name="filters[video_service][youtube]"][value="missing"]'
-      assert_select 'input[type="radio"][name="filters[music_service][spotify]"][value="present"]'
-      assert_select 'input[type="radio"][name="filters[music_service][spotify]"][value="missing"]'
 
       get admin_original_songs_path
 
@@ -599,10 +531,10 @@ module Admin
     test 'sorts index by belongs to association display column' do
       artist_a = DisplayArtist.create!(karaoke_type: 'DAM', name: 'Association Sort Artist A', url: 'https://example.com/association-sort-a')
       artist_b = DisplayArtist.create!(karaoke_type: 'DAM', name: 'Association Sort Artist B', url: 'https://example.com/association-sort-b')
-      song_b = Song.create!(display_artist: artist_b, karaoke_type: 'DAM', title: 'Association Sort Song B', url: 'https://example.com/association-sort-song-b')
-      song_a = Song.create!(display_artist: artist_a, karaoke_type: 'DAM', title: 'Association Sort Song A', url: 'https://example.com/association-sort-song-a')
+      song_b = DamSong.create!(display_artist: artist_b, title: 'Association Sort Song B', url: 'https://example.com/association-sort-song-b')
+      song_a = DamSong.create!(display_artist: artist_a, title: 'Association Sort Song A', url: 'https://example.com/association-sort-song-a')
 
-      get admin_songs_path, params: { q: 'Association Sort Song', sort: 'display_artist', direction: 'asc' }
+      get admin_dam_songs_path, params: { q: 'Association Sort Song', sort: 'display_artist', direction: 'asc' }
 
       assert_response :success
       assert_select 'tbody tr', 2
@@ -630,30 +562,6 @@ module Admin
       per_circle_count_queries = sql.count { |statement| statement.match?(/WHERE "display_artists_circles"."circle_id" = \$\d+/) }
       assert_equal 0, per_circle_count_queries
       assert(sql.any? { |statement| statement.include?('GROUP BY "display_artists_circles"."circle_id"') })
-    end
-
-    test 'song index uses eager loaded originals for displayed counts' do
-      3.times do |index|
-        song = Song.create!(
-          display_artist: @display_artist,
-          karaoke_type: 'DAM',
-          title: "N+1 Original Count Song #{index}",
-          url: "https://example.com/n-plus-one-original-count-song-#{index}"
-        )
-        song.original_songs << create_original_song(code: "n1-original-count-#{index}")
-      end
-
-      sql = capture_sql do
-        get admin_songs_path, params: { q: 'N+1 Original Count Song' }
-      end
-
-      assert_response :success
-      assert_select 'tbody tr', 3
-      per_song_original_count_queries = sql.count do |statement|
-        statement.include?('SELECT COUNT(*) FROM "original_songs"') && statement.include?('"songs_original_songs"."song_id" =')
-      end
-      assert_equal 0, per_song_original_count_queries
-      assert(sql.any? { |statement| statement.include?('FROM "songs_original_songs"') && statement.include?('"songs_original_songs"."song_id" IN') })
     end
 
     test 'display artist index preloads songs used by destroy policy' do
@@ -765,49 +673,31 @@ module Admin
       assert_select 'a.admin-view-mode-button-active[aria-current="true"]', text: 'ページ送り'
     end
 
+    # 旧画面の「運用アクション」。対象を選ぶ操作は配信曲の新しい画面に移ったので、選択の部品はここでは確かめない
     test 'index links operations to dedicated action pages' do
-      get admin_songs_path
+      get admin_display_artists_path
 
       assert_response :success
-      assert_select 'a.admin-nav-link-active[aria-current="page"]', text: /配信曲/
+      assert_select 'a.admin-nav-link-active[aria-current="page"]', text: /アーティスト/
       assert_select 'form.admin-inline-operation', false
       assert_select '.admin-operation-guide'
-      assert_select '.admin-operation-guide-kicker', text: '配信曲'
+      assert_select '.admin-operation-guide-kicker', text: 'アーティスト'
       assert_select '.admin-operation-guide h2', text: '運用アクション'
-      assert_select '.admin-operation-guide-group h3', text: 'TSV入出力'
-      assert_select '.admin-operation-guide-group h3', text: '外部取得'
+      assert_select '.admin-operation-guide-group h3', text: '検証・削除'
       operation_groups = css_select('.admin-operation-guide-group')
       operation_groups.each do |group|
         heading_id = group['aria-labelledby']
         assert heading_id.present?
         assert_select "##{heading_id}", text: group.at_css('h3').text
       end
-      assert_select '.admin-operation-guide-item[data-admin-operation-trigger][data-admin-operation-resource="song"][data-admin-operation-key="export_songs"][data-admin-operation-label="楽曲TSVをエクスポート"] strong', text: '楽曲TSVをエクスポート'
-      assert_select '.admin-operation-guide-cta', text: /対象を選択して実行/
-      assert_select '.admin-operation-guide-meta small', text: '選択必須'
-      assert_select '.admin-operation-guide-meta small', text: 'バックグラウンド'
-      assert_select 'th.admin-select-column input[data-admin-resource-select-all][aria-checked="false"]'
-      assert_select '.admin-selection-toolbar[role="status"][aria-live="polite"][aria-atomic="true"]'
-      assert_select '.admin-selection-toolbar [data-admin-selection-count]', text: '0'
-      assert_select '.admin-selection-toolbar [data-admin-selection-note]', text: '一括操作を実行するには、対象行を選択してください。'
-      assert_select '.admin-selection-toolbar button[data-admin-resource-selection-clear][disabled]', text: /選択解除/
-      assert_select 'input[data-admin-resource-select]', 1
       assert_select '.admin-table-scroll-hint[role="note"]', text: /横にスクロールすると全項目を確認できます。/
-      assert_select '.admin-table-wrap[aria-describedby="admin-table-scroll-hint-song"]'
-      assert_select 'dialog[data-admin-operation-modal][aria-labelledby="admin-operation-modal-title-song"]'
-      assert_select '#admin-operation-modal-title-song[data-admin-operation-modal-title]'
-      assert_select '[data-admin-operation-panel="export_songs"][aria-labelledby="admin-operation-modal-title-song"]'
-      assert_select '[data-admin-operation-panel="export_songs"] form[data-admin-operation-form][data-admin-operation-inline-confirmation="true"][data-admin-operation-selection-required="true"]'
-      assert_select '[data-admin-operation-panel="export_songs"] [data-admin-operation-selected-ids]'
-      assert_select '[data-admin-operation-panel="export_songs"] .admin-operation-selection-summary.alert.alert-warning[role="status"][aria-live="polite"][aria-atomic="true"]'
-      assert_select '[data-admin-operation-panel="export_songs"] [data-admin-operation-selection-note]', text: '対象を選択してください。'
-      assert_select '[data-admin-operation-panel="export_songs"] button[aria-label="楽曲TSVをエクスポートをキャンセル"][data-admin-operation-modal-cancel]'
-      assert_select '[data-admin-operation-panel="export_songs"] button[data-admin-operation-submit][disabled][aria-describedby]'
-      assert_select '[data-admin-operation-panel="export_songs"] [data-admin-operation-submit-note][role="status"][aria-live="polite"][aria-atomic="true"]', text: '対象を選択すると実行できます。'
+      assert_select '.admin-table-wrap[aria-describedby="admin-table-scroll-hint-display_artist"]'
+      assert_select 'dialog[data-admin-operation-modal][aria-labelledby="admin-operation-modal-title-display_artist"]'
       assert_select '.admin-display-settings .admin-operation-dropdown-wrap', false
       assert_select '.admin-table-controls .admin-table-display-settings'
       assert_select '.admin-view-mode-group[role="group"][aria-label="表示方式"]'
-      assert_select 'a.admin-operation-guide-item[href=?][data-admin-operation-trigger][data-admin-operation-resource="song"][data-admin-operation-key="export_songs"][data-admin-operation-label="楽曲TSVをエクスポート"] strong', operation_admin_songs_path(operation: 'export_songs'), text: '楽曲TSVをエクスポート'
+      assert_select 'a.admin-operation-guide-item[href=?][data-admin-operation-trigger][data-admin-operation-resource="display_artist"][data-admin-operation-key="validate_display_artist_urls"] strong',
+                    operation_admin_display_artists_path(operation: 'validate_display_artist_urls'), text: 'URLを検証'
     end
 
     test 'all operations have explicit descriptions' do
@@ -820,14 +710,14 @@ module Admin
     end
 
     test 'filters are collapsible and open when active' do
-      get admin_songs_path
+      get admin_display_artists_path
 
       assert_response :success
       assert_select 'details.admin-filter-disclosure'
       assert_select 'details.admin-filter-disclosure[open]', false
       assert_select 'input#admin-filter-panel-state[data-admin-filter-disclosure-state][value="closed"]'
 
-      get admin_songs_path, params: { filters: { karaoke_type: 'dam' } }
+      get admin_display_artists_path, params: { filters: { karaoke_type: 'dam' } }
 
       assert_response :success
       assert_select 'details.admin-filter-disclosure[open]'
@@ -836,43 +726,32 @@ module Admin
     end
 
     test 'filter disclosure state overrides active filter default' do
-      get admin_songs_path, params: { filters: { karaoke_type: 'dam' }, filter_panel: 'closed' }
+      get admin_display_artists_path, params: { filters: { karaoke_type: 'dam' }, filter_panel: 'closed' }
 
       assert_response :success
       assert_select 'details.admin-filter-disclosure[open]', false
       assert_select 'input#admin-filter-panel-state[value="closed"]'
 
-      get admin_songs_path, params: { filter_panel: 'open' }
+      get admin_display_artists_path, params: { filter_panel: 'open' }
 
       assert_response :success
       assert_select 'details.admin-filter-disclosure[open]'
       assert_select 'input#admin-filter-panel-state[value="open"]'
     end
 
-    test 'presence filter choices identify their service group' do
-      get admin_songs_path
-
-      assert_response :success
-      assert_select '.admin-presence-filter-row[role="group"][aria-label="YouTube"]'
-      assert_select '.admin-presence-filter-row[role="group"][aria-label="ニコニコ"]'
-      assert_select 'input#filters_video_service_youtube_present[aria-label="YouTube: あり"]'
-      assert_select 'input#filters_video_service_nicovideo_missing[aria-label="ニコニコ: なし"]'
-      assert_select 'input#filters_music_service_apple_music_present[aria-label="Apple: あり"]'
-    end
-
     test 'index explains empty filtered results near the table' do
-      get admin_songs_path, params: { q: '一致しない検索語' }
+      get admin_display_artists_path, params: { q: '一致しない検索語' }
 
       assert_response :success
-      assert_select 'input[type="search"][name="q"][aria-label="配信曲をキーワード検索"]'
-      assert_select '.admin-table-wrap.admin-table-wrap-empty[tabindex="0"][role="region"][aria-label="配信曲一覧"]'
+      assert_select 'input[type="search"][name="q"][aria-label="アーティストをキーワード検索"]'
+      assert_select '.admin-table-wrap.admin-table-wrap-empty[tabindex="0"][role="region"][aria-label="アーティスト一覧"]'
       assert_select 'tbody tr', 0
       assert_select '.admin-selection-toolbar', false
       assert_select '.admin-table-scroll-hint', false
       assert_select '.admin-empty-state.alert[role="status"]'
       assert_select '.admin-empty-state p', text: '条件に一致するデータがありません'
       assert_select '.admin-empty-state span', text: 'キーワードや絞り込み条件を見直すか、条件をクリアしてください。'
-      assert_select '.admin-empty-state a[href=?]', admin_songs_path, text: /条件をクリア/
+      assert_select '.admin-empty-state a[href=?]', admin_display_artists_path, text: /条件をクリア/
     end
 
     test 'row delete confirmation names the target record' do
@@ -972,9 +851,9 @@ module Admin
       get edit_admin_song_path(@song)
 
       assert_response :success
-      assert_select 'section.admin-panel[aria-label="配信曲の編集フォーム"] form.admin-form'
-      assert_select 'form'
-      assert_select 'input[name="song[youtube_url]"]'
+      assert_select 'form[action=?]', admin_song_path(@song) do
+        assert_select 'input[name="song[youtube_url]"]'
+      end
     end
 
     test 'does not render circle selector on display artist basic edit form' do
@@ -1058,8 +937,7 @@ module Admin
       assert_equal 'YouTube URL', Admin::ChangeLog.last.changed_fields.fetch('youtube_url').fetch('label')
 
       follow_redirect!
-      assert_select '.admin-change-event-update', text: '更新'
-      assert_select '.admin-change-field dt', text: 'YouTube URL'
+      assert_select '[data-admin-change-logs]', text: /更新.*YouTube URL/m
     end
 
     test 'updates display artist circle links through edit form' do
@@ -1213,8 +1091,8 @@ module Admin
       assert_response :success
       assert_select 'h1', text: 'うたスキ重複曲を整理'
       assert_select 'input[type="checkbox"][name="operation_fields[dry_run]"][checked="checked"]'
-      assert_select '.admin-checkbox-field', text: /削除・更新せず対象件数を確認する/
-      assert_select '.admin-operation-description', text: %r{旧アーティストURLが404/410}
+      assert_select 'label', text: /削除・更新せず対象件数を確認する/
+      assert_select '[data-admin-operation] p', text: %r{旧アーティストURLが404/410}
     end
 
     test 'operation progress endpoint returns current progress payload' do
@@ -1407,14 +1285,6 @@ module Admin
       assert_select 'button[aria-label="上へ移動を実行"][data-admin-operation-submit]'
     end
 
-    test 'requires selected songs for selection-only export operation' do
-      post operation_admin_songs_path, params: { operation: 'export_songs' }
-
-      assert_redirected_to admin_songs_path
-      follow_redirect!
-      assert_select '.admin-flash-alert', text: '対象を選択してください。'
-    end
-
     test 'exports selected songs tsv from operation' do
       other_artist = DisplayArtist.create!(karaoke_type: 'JOYSOUND', name: 'Other Artist', url: 'https://example.com/other-artist')
       other_song = Song.create!(display_artist: other_artist, karaoke_type: 'JOYSOUND', title: 'Other Song', url: 'https://example.com/other-song')
@@ -1429,9 +1299,9 @@ module Admin
     test 'invalid selected song ids do not broaden export scope' do
       post operation_admin_songs_path, params: { operation: 'export_songs', selected_ids: ['invalid-id'] }
 
-      assert_redirected_to admin_songs_path
-      follow_redirect!
-      assert_select '.admin-flash-alert', text: '対象を選択してください。'
+      # 送った ID がどれも使えなければ、全件ではなく 0 件を書き出す
+      assert_response :success
+      assert_not_includes response.body, @song.title
     end
 
     test 'imports songs with original songs tsv from operation' do
@@ -1616,14 +1486,14 @@ module Admin
     end
 
     test 'back to the list returns to the search, filters and page the list was opened with' do
-      list_params = { q: 'Karaoke', filters: { created_since: 'last_7_days' }, page: 2, view_mode: 'paginated' }
-      get admin_songs_path, params: list_params
+      list_params = { q: '上海', filters: { deletion_candidate: 'only' }, page: 2, view_mode: 'paginated' }
+      get admin_circles_path, params: list_params
       # 無限スクロールの続きの読み込みは、戻り先を上書きしない
-      get admin_songs_path, params: { page: 3, view_mode: 'infinite', partial: 'rows' }
+      get admin_circles_path, params: { page: 3, view_mode: 'infinite', partial: 'rows' }
 
-      get admin_song_path(@song)
+      get admin_circle_path(@circle)
 
-      assert_select 'a[href=?]', admin_songs_path(list_params), text: '一覧へ戻る'
+      assert_select 'a[href=?]', admin_circles_path(list_params), text: '一覧へ戻る'
     end
 
     test 'back to the list drops conditions that do not fit in the session' do
@@ -1730,6 +1600,10 @@ module Admin
       statements
     ensure
       ActiveSupport::Notifications.unsubscribe(subscriber) if subscriber
+    end
+
+    def new_screen?(resource)
+      "Admin::#{resource.route_name.camelize}Controller".safe_constantize&.next_screen
     end
 
     def resource_records

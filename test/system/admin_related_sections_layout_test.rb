@@ -6,12 +6,12 @@ class AdminRelatedSectionsLayoutTest < ApplicationSystemTestCase
   driven_by :selenium, using: :headless_chrome, screen_size: [1400, 900]
 
   setup do
-    artist = create_display_artist(name: 'Responsive Related Artist')
-    @song = create_song(display_artist: artist, title: 'Responsive Related Song')
+    @artist = create_display_artist(name: 'Responsive Related Artist')
+    create_song(display_artist: @artist, title: 'Responsive Related Song')
   end
 
   test 'related data sections do not overflow the detail card on mobile' do
-    visit admin_song_path(@song)
+    visit admin_display_artist_path(@artist)
     resize_browser(320, 812)
 
     metrics = page.execute_script(<<~JS)

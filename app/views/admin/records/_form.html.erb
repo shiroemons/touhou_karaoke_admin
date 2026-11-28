@@ -1,0 +1,30 @@
+<%# 新しい画面の編集フォーム。エラーは先頭にまとめ、各項目へ飛べるようにする。locals: (resource:, record:) %>
+<%= form_with model: [:admin, record], url: record.persisted? ? admin_resource_path(resource, record) : admin_resources_path(resource), class: "mt-4 grid gap-4" do |form| %>
+  <% if record.errors.any? %>
+    <div class="alert alert-error grid justify-items-start gap-1" role="alert" tabindex="-1" data-admin-form-error-summary>
+      <p><%= record.errors.count %> 件のエラーがあります。入力内容を確認してください。</p>
+      <ul class="list-disc ps-5">
+        <% record.errors.each do |error| %>
+          <% error_field = resource.form_fields.find { |field| field.name.to_sym == error.attribute.to_sym } %>
+          <li><%= error_field ? link_to(error.full_message, "##{form.field_id(error_field.name)}", class: "link") : error.full_message %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <% resource.form_fields.each do |field| %>
+    <% errors = record.errors.full_messages_for(field.name) %>
+    <% error_id = "#{form.field_id(field.name)}_error" %>
+    <div class="grid gap-1">
+      <%= form.label field.name, field.label, class: "text-sm font-medium" %>
+      <%= admin_field_input(form, field, class: ["input w-full", ("input-error" if errors.any?)],
+                                         aria: { invalid: (true if errors.any?), describedby: (error_id if errors.any?) }.compact) %>
+      <% if errors.any? %><p id="<%= error_id %>" class="text-sm text-error"><%= errors.join("。") %></p><% end %>
+    </div>
+  <% end %>
+
+  <div class="flex flex-wrap items-center gap-3">
+    <button type="submit" class="btn btn-primary"><%= record.persisted? ? "保存" : "作成" %></button>
+    <%= link_to "キャンセル", record.persisted? ? admin_resource_path(resource, record) : admin_index_return_path(resource), class: "btn btn-ghost" %>
+  </div>
+<% end %>

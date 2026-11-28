@@ -6,18 +6,18 @@ class AdminAssociationDialogLayoutTest < ApplicationSystemTestCase
   driven_by :selenium, using: :headless_chrome, screen_size: [1400, 900]
 
   setup do
-    artist = create_display_artist(name: 'Responsive Association Artist')
-    @song = create_song(display_artist: artist, title: 'Responsive Association Song')
+    @artist = create_display_artist(name: 'Responsive Association Artist')
+    Circle.create!(name: 'Responsive Association Circle')
   end
 
-  test 'original song association dialog stays inside a narrow viewport' do
-    visit admin_song_path(@song)
+  test 'circle association dialog stays inside a narrow viewport' do
+    visit admin_display_artist_path(@artist)
     resize_browser(320, 812)
-    find('[data-admin-association-dialog-trigger="song-original-songs"]').click
+    find('[data-admin-association-dialog-trigger="display-artist-circles"]').click
 
     metrics = page.execute_script(<<~JS)
       const modal = document.querySelector('.admin-association-dialog-box');
-      const picker = document.querySelector('.admin-original-song-picker');
+      const picker = document.querySelector('.admin-association-dialog [data-admin-searchable-select]');
       const actions = document.querySelector('.admin-association-dialog-form .admin-form-actions');
 
       return {

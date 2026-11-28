@@ -3,6 +3,9 @@
 module Admin
   # 新しい外枠（admin_next）の小さな表示部品。色は tone クラスに任せ、ここでは HTML の形だけを決める
   module UiHelper
+    # 画面に出す時刻は日本時間（アプリの Time.zone は UTC のまま。旧画面と同じく表示のときに直す）
+    TIME_ZONE = 'Asia/Tokyo'
+
     # 種別バッジ「● DAM」。点は飾りなので読み上げない
     def admin_kind_badge(karaoke_type)
       kind = Badges.kind(karaoke_type)
@@ -30,7 +33,8 @@ module Admin
 
     # 「11/28 22:40」。datetime 属性に正確な時刻を入れる
     def admin_time(time)
-      tag.time(l(time, format: '%-m/%-d %H:%M'), datetime: time.iso8601)
+      local = time.in_time_zone(TIME_ZONE)
+      tag.time(l(local, format: '%-m/%-d %H:%M'), datetime: local.iso8601)
     end
 
     def admin_days_ago(days)

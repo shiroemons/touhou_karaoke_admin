@@ -1,0 +1,14 @@
+<%# 原曲。未紐付けは赤いチップで、原曲紐付け画面へ曲名で探しに行く（紐付ける場所は 1 か所）。md 未満はチップか ✓ だけ %>
+<% count = record.original_songs_count.to_i %>
+<% if count.zero? %>
+  <%= link_to admin_karaoke_song_bulk_edit_path(q: record.title), class: "row-action status-badge tone-failed whitespace-nowrap",
+                                                                    data: { turbo: false, admin_original_missing: true }, aria: { label: "原曲未紐付け（原曲紐付けで開く）" } do %>
+    <%= admin_icon("circle-alert") %>未紐付け
+  <% end %>
+<% else %>
+  <span class="hidden min-w-0 items-center gap-1 md:flex" data-admin-original-linked>
+    <span class="truncate" title="<%= record.first_original_song_title %>"><%= record.first_original_song_title %></span>
+    <% if count > 1 %><span class="text-xs text-muted tabular-nums" aria-label="ほか<%= count - 1 %>曲">+<%= count - 1 %></span><% end %>
+  </span>
+  <span class="text-success md:hidden" aria-label="原曲紐付け済み"><%= admin_icon("check") %></span>
+<% end %>

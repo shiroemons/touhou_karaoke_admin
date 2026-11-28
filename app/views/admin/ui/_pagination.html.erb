@@ -1,0 +1,12 @@
+<%# 前へ・次へと、いまのページ。ページ番号のリンクは並べない（50 件ずつで、検索で絞るのが主のため） %>
+<% if list.total_pages > 1 %>
+  <nav class="flex items-center justify-center gap-3 text-sm" aria-label="ページ" data-admin-pagination>
+    <% if list.page > 1 %>
+      <%= admin_list_link(safe_join([admin_icon("chevron-left"), "前へ"]), list.resource, list.page_params(list.page - 1), class: "btn btn-sm btn-ghost", rel: "prev") %>
+    <% end %>
+    <span class="tabular-nums" aria-current="page"><%= list.page %> / <%= list.total_pages %></span>
+    <% if list.page < list.total_pages %>
+      <%= admin_list_link(safe_join(["次へ", admin_icon("chevron-right")]), list.resource, list.page_params(list.page + 1), class: "btn btn-sm btn-ghost", rel: "next") %>
+    <% end %>
+  </nav>
+<% end %>

@@ -506,6 +506,14 @@
     }
   }
 
+  /* 一覧の行: タイトルのリンクを行ぜんぶに広げる。行の中のほかのリンク（未紐付けなど）は row-action で上に出す */
+  .record-table tbody tr { position: relative; }
+  .record-table tbody tr:hover { background: var(--color-base-200); }
+  .row-link::after { content: ""; position: absolute; inset: 0; }
+  .row-link:focus-visible { outline: none; }
+  .row-link:focus-visible::after { outline: 2px solid var(--color-primary); outline-offset: -2px; }
+  .row-action { position: relative; z-index: 1; }
+
   @media (prefers-reduced-motion: no-preference) {
     .nav-group-chevron,
     .step-details > summary .admin-icon {

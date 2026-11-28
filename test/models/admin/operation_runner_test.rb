@@ -30,7 +30,7 @@ module Admin
 
     test 'requires selection when operation demands selected ids' do
       resource = ResourceRegistry.fetch(:song)
-      operation = resource.operations.find { |item| item.key == 'export_songs' }
+      operation = resource.operations.find { |item| item.key == 'export_songs' }.with(selection: :required)
       progress_id = SecureRandom.uuid
       runner = OperationRunner.new(resource:, operation:, record: nil, params: { selected_ids: [], operation_progress_id: progress_id }, scope: Song.all)
 

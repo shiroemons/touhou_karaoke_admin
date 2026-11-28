@@ -4,6 +4,10 @@ module Admin
 
     PER_PAGE_OPTIONS = [24, 48, 72, 100].freeze
     class_attribute :resource_key
+    # 新しい外枠（admin_next）に切り替えた画面か。切り替えたリソースのコントローラーで true にする（S7 で消す）
+    class_attribute :next_screen, default: false
+
+    layout -> { next_screen ? 'admin_next' : 'admin' }
 
     helper_method :admin_cached_association_count, :admin_recent_change_logs
 
@@ -12,6 +16,8 @@ module Admin
 
     def index
       authorize model
+      return render_record_list if next_screen
+
       query = resource_index_query(policy_scope(model))
       @active_filters = query.active_filters
       @page = query.page
@@ -33,18 +39,18 @@ module Admin
     def show
       authorize @record
       @change_logs = ChangeLog.recent_for_record(@resource.key.to_s, @record)
-      render 'admin/resources/show'
+      render screen_template('show')
     end
 
     def new
       @record = model.new
       authorize @record
-      render 'admin/resources/new'
+      render screen_template('new')
     end
 
     def edit
       authorize @record
-      render 'admin/resources/edit'
+      render screen_template('edit')
     end
 
     def create
@@ -55,7 +61,7 @@ module Admin
         ChangeLog.record_create!(resource: @resource, record: @record, actor_name: current_user.name)
         redirect_to admin_resource_path(@resource, @record), notice: I18n.t('admin.created', resource: @resource.label)
       else
-        render 'admin/resources/new', status: :unprocessable_content
+        render screen_template('new'), status: :unprocessable_content
       end
     end
 
@@ -66,7 +72,7 @@ module Admin
         ChangeLog.record_update!(resource: @resource, record: @record, actor_name: current_user.name)
         redirect_to admin_resource_path(@resource, @record), notice: I18n.t('admin.updated', resource: @resource.label)
       else
-        render 'admin/resources/edit', status: :unprocessable_content
+        render screen_template('edit'), status: :unprocessable_content
       end
     end
 
@@ -82,7 +88,8 @@ module Admin
       authorize_operation!
 
       if request.get? || request.head?
-        render 'admin/resources/operation'
+        prepare_next_operation_page if next_screen
+        render screen_template('operation')
         return
       end
 
@@ -106,7 +113,10 @@ module Admin
             }, status: :accepted
           end
           format.html do
-            redirect_back_or_to admin_resources_path(@resource), notice: message
+            # 新しい画面は操作ページに戻り、その実行の進捗を出す
+            next redirect_back_or_to admin_resources_path(@resource), notice: message unless next_screen
+
+            redirect_to "#{admin_operation_path(@resource, @record, @operation.key)}&operation_progress_id=#{progress_id}", status: :see_other, notice: message
           end
         end
         return
@@ -134,16 +144,46 @@ module Admin
       @operation = find_operation
       authorize_operation!
       progress_id = scalar_param(:operation_progress_id)
+      known = OperationProgress.known?(progress_id)
 
-      unless OperationProgress.known?(progress_id)
-        render json: OperationProgress.unknown_payload, status: :not_found
-        return
+      # 新しい画面の読み直し（Turbo Frame）には進捗の部分 HTML を返す。知らない実行は「状態不明」として返し、読み直しを止める。
+      # 旧画面には今までどおり JSON を返す（Accept を見て分けると、Accept を付けない呼び出しが HTML を受け取ってしまう）
+      if turbo_frame_request?
+        progress = known ? RunProgress.new(progress_id, OperationProgress.read(progress_id)) : RunProgress.unknown(progress_id.to_s)
+        return render partial: 'admin/ui/progress_frame', locals: { progress: }
       end
+      return render json: OperationProgress.unknown_payload, status: :not_found unless known
 
       render json: OperationProgress.read(progress_id)
     end
 
     private
+
+    def screen_template(name)
+      next_screen ? "admin/records/#{name}" : "admin/resources/#{name}"
+    end
+
+    # 新しい操作ページ。実行した直後はその進捗を、一覧の条件で絞る操作は対象の条件と件数を出す
+    def prepare_next_operation_page
+      progress_id = scalar_param(:operation_progress_id)
+      @operation_progress = RunProgress.new(progress_id, OperationProgress.read(progress_id)) if OperationProgress.known?(progress_id)
+      return unless @operation.selection == :list
+
+      @list_params = stored_index_params(@resource).slice('q', 'filters')
+      @target_count = ResourceIndexQuery.new(resource: @resource, params: ActionController::Parameters.new(@list_params), scope: policy_scope(model),
+                                             list: @resource.list).filtered_count
+    end
+
+    # 新しい一覧。結果の Turbo Frame だけを読み直すときは、外枠もメニューの件数も描かない
+    def render_record_list
+      scope = policy_scope(model)
+      query = ResourceIndexQuery.new(resource: @resource, params:, scope:, list: @resource.list)
+      @list = RecordList.new(resource: @resource, query:, scope:, counter: admin_metric_counter)
+      remember_index_query(@resource)
+      return render partial: 'admin/records/results', locals: { list: @list } if turbo_frame_request?
+
+      render 'admin/records/index'
+    end
 
     def set_resource
       @resource = ResourceRegistry.fetch(resource_key || params[:resource])

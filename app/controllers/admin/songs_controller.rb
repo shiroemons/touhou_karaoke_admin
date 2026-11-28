@@ -1,6 +1,7 @@
 module Admin
   class SongsController < ResourcesController
     self.resource_key = :song
+    self.next_screen = true
 
     # NOTE: intentionally a distinct callback name (not `:set_record`). Redeclaring
     # `before_action :set_record, only: ...` here would replace ResourcesController's

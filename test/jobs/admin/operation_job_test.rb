@@ -60,8 +60,12 @@ module Admin
       assert_not_includes captured_scope.pluck(:id), unselected.id
     end
 
-    test 'rejects selection-based async operations without submitted ids' do
-      assert_raises ArgumentError, '対象を選択してください。' do
+    # export_songs は一覧の条件で絞る（:list）。ID を送らなければ、条件に合うもの（ここでは全件）が対象になる
+    test 'a list-selection operation without submitted ids targets the whole scope' do
+      songs = [create_song(title: '一覧の対象 1'), create_song(title: '一覧の対象 2')]
+      captured_scope = nil
+
+      stub_operation_runner(capture: ->(args) { captured_scope = args.fetch(:scope) }) do
         OperationJob.perform_now(
           resource_key: 'song',
           operation_key: 'export_songs',
@@ -70,6 +74,8 @@ module Admin
           params: { operation: 'export_songs', operation_progress_id: SecureRandom.uuid }
         )
       end
+
+      assert_equal songs.map(&:id).sort, captured_scope.pluck(:id).sort
     end
 
     private

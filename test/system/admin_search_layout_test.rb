@@ -7,11 +7,11 @@ class AdminSearchLayoutTest < ApplicationSystemTestCase
 
   setup do
     artist = create_display_artist(name: 'Responsive Search Artist')
-    create_song(display_artist: artist, title: 'Responsive Search Song')
+    create_song(display_artist: artist)
   end
 
   test 'search actions stay inline on desktop and stack on mobile' do
-    visit admin_songs_path(view_mode: 'paginated')
+    visit admin_display_artists_path(view_mode: 'paginated')
 
     resize_browser(900, 900)
     desktop_search = search_layout_metrics

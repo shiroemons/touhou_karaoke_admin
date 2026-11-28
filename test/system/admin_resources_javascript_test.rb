@@ -12,31 +12,6 @@ class AdminResourcesJavascriptTest < ApplicationSystemTestCase
     @dam_song = DamSong.create!(display_artist: @dam_artist, title: 'System JS DAM Candidate', url: "#{Constants::Karaoke::Dam::SONG_URL}existing")
   end
 
-  test 'selection required operation modal updates submit state with JavaScript' do
-    visit admin_songs_path(view_mode: 'paginated')
-
-    find('.admin-operation-guide-summary').click
-    find('[data-admin-operation-trigger][data-admin-operation-key="export_songs"]').click
-
-    within('[data-admin-operation-panel="export_songs"]') do
-      assert_selector '[data-admin-operation-selection-count]', text: '0'
-      assert_selector '[data-admin-operation-selection-note]', text: '対象を選択してください。'
-      assert_selector '[data-admin-operation-submit][disabled]'
-    end
-
-    find('[data-admin-operation-modal-close]').click
-    assert_no_selector '[data-admin-operation-modal][open]'
-    find("[data-admin-resource-select][value='#{@song.id}']").check
-    find('.admin-operation-guide-summary').click unless page.has_selector?('[data-admin-operation-trigger][data-admin-operation-key="export_songs"]')
-    find('[data-admin-operation-trigger][data-admin-operation-key="export_songs"]').click
-
-    within('[data-admin-operation-panel="export_songs"]') do
-      assert_selector '[data-admin-operation-selection-count]', text: '1'
-      assert_selector '[data-admin-operation-selection-note]', text: '選択した対象で実行できます。'
-      assert_no_selector '[data-admin-operation-submit][disabled]'
-    end
-  end
-
   test 'async operation modal validates required input starts progress and completes' do
     visit operation_admin_dam_songs_path(operation: 'fetch_dam_song')
 
@@ -60,25 +35,19 @@ class AdminResourcesJavascriptTest < ApplicationSystemTestCase
     assert_selector '[data-admin-operation-progress-percent]', text: '100%'
   end
 
-  test 'resource selection handlers work after async index replacement' do
-    visit admin_songs_path(view_mode: 'paginated')
+  # 旧画面の一覧は、並べ替えると表の部分だけを読み直す。読み直したあとも並べ替えのリンクが効く
+  test 'sort links work after async index replacement' do
+    visit admin_display_artists_path(view_mode: 'paginated')
 
-    find('.admin-sort-link', text: 'タイトル').click
-    assert_selector '.admin-sort-link-active', text: 'タイトル'
+    find('.admin-sort-link .admin-sort-label', exact_text: 'アーティスト名').click
+    assert_selector '.admin-sort-link-active .admin-sort-label', exact_text: 'アーティスト名'
 
-    find("[data-admin-resource-select][value='#{@song.id}']").check
-    find('.admin-operation-guide-summary').click
-    find('[data-admin-operation-trigger][data-admin-operation-key="export_songs"]').click
-
-    within('[data-admin-operation-panel="export_songs"]') do
-      assert_selector '[data-admin-operation-selection-count]', text: '1'
-      assert_selector '[data-admin-operation-selection-note]', text: '選択した対象で実行できます。'
-      assert_no_selector '[data-admin-operation-submit][disabled]'
-    end
+    find('.admin-sort-link .admin-sort-label', exact_text: 'アーティスト名読み').click
+    assert_selector '.admin-sort-link-active .admin-sort-label', exact_text: 'アーティスト名読み'
   end
 
   test 'filter disclosure stays open when a selection returns to the default' do
-    visit admin_songs_path
+    visit admin_display_artists_path
 
     find('[data-admin-filter-disclosure] summary').click
     assert_selector '[data-admin-filter-disclosure][open]'

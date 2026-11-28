@@ -3,6 +3,7 @@ require 'test_helper'
 module Admin
   class UiHelperTest < ActionView::TestCase
     include Admin::IconsHelper
+    include Admin::RecordsHelper
 
     test 'kind badge shows a short label and hides the dot from screen readers' do
       render html: admin_kind_badge('JOYSOUND(うたスキ)')
@@ -32,6 +33,16 @@ module Admin
       assert_equal 'pending', Badges.status(nil).tone
     end
 
+    test 'times and dates are shown in Japan time' do
+      time = Time.utc(2026, 11, 28, 18, 30)
+
+      render html: admin_time(time)
+      assert_select 'time[datetime="2026-11-29T03:30:00+09:00"]', text: '11/29 03:30'
+
+      render html: admin_date(time)
+      assert_select 'time[datetime="2026-11-29T03:30:00+09:00"]', text: '2026-11-29'
+    end
+
     test 'counts keep the number and the unit together' do
       render html: admin_count(1234, '曲')
 
@@ -45,7 +56,8 @@ module Admin
 
     test 'screens not switched yet are opened without Turbo' do
       assert_equal({}, admin_nav_turbo_data(:home))
-      assert_equal({ turbo: false }, admin_nav_turbo_data(:songs))
+      assert_equal({}, admin_nav_turbo_data(:songs))
+      assert_equal({ turbo: false }, admin_nav_turbo_data(:display_artists))
     end
   end
 end

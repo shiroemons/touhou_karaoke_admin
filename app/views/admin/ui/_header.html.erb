@@ -1,7 +1,8 @@
 <header class="app-header">
   <label for="admin-drawer" class="btn btn-ghost btn-square btn-sm md:hidden" aria-label="メニューを開く"><%= admin_icon("menu") %></label>
   <nav class="breadcrumbs min-w-0 flex-1 py-0 text-sm" aria-label="現在地">
-    <ul><%= content_for?(:breadcrumbs) ? yield(:breadcrumbs) : tag.li(yield(:title)) %></ul>
+    <%# 最後の項目（いまのページ）には aria-current="page" を付ける %>
+    <ol><%= content_for?(:breadcrumbs) ? yield(:breadcrumbs) : tag.li(yield(:title), aria: { current: "page" }) %></ol>
   </nav>
   <%# 一覧ページでは一覧の検索バーがあるので、ヘッダーの窓は出さない（窓が 2 つ並ばないように） %>
   <% unless content_for?(:list_search) %>

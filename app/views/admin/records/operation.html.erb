@@ -1,0 +1,64 @@
+<% title = admin_page_title(@operation.label) %>
+<% content_for :breadcrumbs do %>
+  <li><%= link_to @resource.label, admin_index_return_path(@resource) %></li>
+  <% if @record %><li><%= link_to admin_record_title(@resource, @record), admin_resource_path(@resource, @record) %></li><% end %>
+  <li aria-current="page"><%= title %></li>
+<% end %>
+<% download = @operation.response == :download %>
+<% file_input = @operation.inputs.any? { |input| input[:type] == :file } %>
+<div class="page-stack max-w-3xl">
+  <section class="panel panel-section" aria-labelledby="admin-operation-heading" data-admin-operation="<%= @operation.key %>">
+    <h1 id="admin-operation-heading" class="text-xl font-bold"><%= title %></h1>
+    <p class="mt-2 whitespace-pre-line text-sm text-muted"><%= @operation.description %></p>
+
+    <% if (progress = @operation_progress) %>
+      <div class="mt-4" data-admin-operation-progress>
+        <%= render "admin/ui/progress", progress:, url: admin_operation_progress_path(@resource, @record, @operation.key, progress.id) %>
+      </div>
+    <% end %>
+
+    <%# ダウンロードは Turbo を通さずにブラウザで受け取る %>
+    <%= form_with url: admin_operation_path(@resource, @record, @operation.key), method: :post, multipart: file_input, class: "mt-4 grid gap-4",
+                  data: { turbo: (false if download) }.compact do %>
+      <%= hidden_field_tag :operation_progress_id, SecureRandom.uuid, id: nil if @operation.async %>
+      <% if @operation.selection == :list %>
+        <%= admin_hidden_fields(@list_params, form: nil) %>
+        <p class="text-sm" data-admin-operation-target="<%= @target_count %>">
+          対象：一覧の<%= @list_params.present? ? "いまの条件" : "全件" %>（<%= admin_count(@target_count, "件") %>）
+          <%= link_to "一覧で条件を変える", admin_index_return_path(@resource), class: "link ms-2" %>
+        </p>
+      <% end %>
+
+      <% @operation.inputs.each do |input| %>
+        <% input_id = "admin-operation-#{input[:name]}" %>
+        <% required = input.fetch(:required, true) %>
+        <% case input[:type] %>
+        <% when :checkbox %>
+          <label class="flex items-start gap-3" for="<%= input_id %>">
+            <%= hidden_field_tag "operation_fields[#{input[:name]}]", "0", id: nil %>
+            <%= check_box_tag "operation_fields[#{input[:name]}]", "1", input.fetch(:checked, false), id: input_id, class: "checkbox checkbox-sm mt-0.5" %>
+            <span><%= input[:label] %><% if input[:description] %><span class="block text-sm text-muted"><%= input[:description] %></span><% end %></span>
+          </label>
+        <% when :file %>
+          <div class="grid gap-1">
+            <label class="text-sm font-medium" for="<%= input_id %>"><%= input[:label] %></label>
+            <%= file_field_tag "operation_fields[#{input[:name]}]", accept: input[:accept], id: input_id, class: "file-input w-full", required: %>
+          </div>
+        <% else %>
+          <div class="grid gap-1">
+            <label class="text-sm font-medium" for="<%= input_id %>"><%= input[:label] %></label>
+            <%= text_field_tag "operation_fields[#{input[:name]}]", nil, id: input_id, placeholder: input[:placeholder], class: "input w-full", required: %>
+          </div>
+        <% end %>
+      <% end %>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <%= button_tag type: :submit, class: "btn btn-primary",
+                       data: { turbo_confirm: @operation.confirmation, admin_confirm_detail: (@operation.description if @operation.confirmation) }.compact do %>
+          <%= admin_icon(download ? "download" : "play") %><%= download ? "書き出す" : "実行する" %>
+        <% end %>
+        <%= link_to "一覧へ戻る", admin_index_return_path(@resource), class: "btn btn-ghost" %>
+      </div>
+    <% end %>
+  </section>
+</div>

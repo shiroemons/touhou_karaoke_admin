@@ -67,7 +67,8 @@ module Admin
         fields:,
         associations: attributes.fetch(:associations, []),
         operations: attributes.fetch(:operations, []),
-        strong_parameters: attributes.fetch(:strong_parameters, nil) || fields.select { |field| field.form && !field.readonly }.map(&:name)
+        strong_parameters: attributes.fetch(:strong_parameters, nil) || fields.select { |field| field.form && !field.readonly }.map(&:name),
+        list: attributes.fetch(:list, nil)
       )
     end
 

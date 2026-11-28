@@ -7,7 +7,9 @@
 @source "../../views/admin/ui";
 @source "../../views/admin/dashboard";
 @source "../../views/admin/workflow";
+@source "../../views/admin/records";
 @source "../../helpers/admin/ui_helper.rb";
+@source "../../helpers/admin/records_helper.rb";
 @source "../../javascript/admin_next";
 
 @plugin "daisyui" {

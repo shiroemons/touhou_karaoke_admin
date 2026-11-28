@@ -31,5 +31,10 @@ module Admin
       path = admin_resources_path(resource)
       query.present? ? "#{path}?#{query}" : path
     end
+
+    # 残してある一覧の条件を引数の形で（一覧の条件で絞る操作の対象に使う）
+    def stored_index_params(resource)
+      Rack::Utils.parse_nested_query(session.dig(:admin_index, resource.key.to_s).to_s)
+    end
   end
 end

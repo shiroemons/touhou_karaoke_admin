@@ -202,7 +202,7 @@ module Admin
 
       assert_equal 'ExportSongs', export.action_key
       assert_equal :collection, export.scope
-      assert_equal :required, export.selection
+      assert_equal :list, export.selection
       assert_equal 'FetchDamSong', fetch.action_key
       assert_equal :fetch_dam_song, fetch.handler
       assert(fetch.inputs.any? { |input| input[:name] == :dam_song_url })

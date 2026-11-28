@@ -1,0 +1,152 @@
+# frozen_string_literal: true
+
+module Admin
+  # 新しい一覧の画面に出すものを組み立てる。条件を変えるボタンの行き先（GET の引数）はサーバーで作り、
+  # 押したときの状態がずれないようにする（チップ・並べ替え・ページはどれも、いまの条件から 1 か所だけ変えた引数を持つ）
+  class RecordList
+    Option = Data.define(:label, :active, :params)
+    ChipState = Data.define(:label, :count, :active, :params)
+    ActiveCondition = Data.define(:label, :params)
+    # 種別のセグメントは短い名前で出す（バッジと同じ呼び方）
+    SEGMENT_LABELS = { 'JOYSOUND' => 'JOY', 'JOYSOUND(うたスキ)' => 'うたスキ' }.freeze
+
+    attr_reader :resource, :query
+
+    delegate :list, to: :resource
+    delegate :page, :total_pages, to: :query
+    delegate :sort, to: :query, prefix: :current
+    delegate :columns, to: :list
+
+    def initialize(resource:, query:, scope:, counter:)
+      @resource = resource
+      @query = query
+      @scope = scope
+      @counter = counter
+    end
+
+    def records
+      @records ||= query.records.to_a
+    end
+
+    def filtered_count
+      query.total_count
+    end
+
+    # 絞り込んでいるときだけ全体の件数を数える（「全 3,841 件中 22 件」）
+    def total_count
+      @total_count ||= filtering? ? scope.count : filtered_count
+    end
+
+    def filtering?
+      q.present? || filters.present?
+    end
+
+    def q
+      query.search_query
+    end
+
+    def filters
+      @filters ||= query.active_filters
+    end
+
+    # いまの条件（検索語・絞り込み・並べ替え）。ページは含めない
+    def state
+      { q:, filters: filters.presence, sort: current_sort&.first, direction: current_sort&.last }.compact
+    end
+
+    # いまの条件の 1 か所を変えた引数。ページは 1 に戻す
+    def params_with(filters: nil, **changes)
+      next_state = state.merge(changes)
+      next_state[:filters] = self.filters.merge(filters).compact.presence if filters
+      next_state.compact
+    end
+
+    def segment
+      return [] unless (filter = list.segment && resource.filter_by_name(list.segment))
+
+      current = filters[filter.name.to_s]
+      all = Option.new(label: '全種別', active: current.nil?, params: params_with(filters: { filter.name.to_s => nil }))
+      [all] + filter.options.map do |value, label|
+        Option.new(label: SEGMENT_LABELS.fetch(label, label), active: current == value.to_s, params: params_with(filters: { filter.name.to_s => value.to_s }))
+      end
+    end
+
+    # 件数付きのチップは、未適用で 0 件なら出さない。適用中なら 0 件でも出す（片付けた瞬間にレイアウトが跳ねないように）
+    def chips
+      list.chips.filter_map do |chip|
+        active = filters[chip.filter.to_s] == chip.value
+        count = (counter.count(chip.metric) if chip.metric)
+        next if count&.zero? && !active
+
+        ChipState.new(label: chip.label, count:, active:, params: params_with(filters: { chip.filter.to_s => (active ? nil : chip.value) }))
+      end
+    end
+
+    # 「＋条件」の選択肢。選ぶと、その条件だけを入れ替える
+    def more_options
+      list.more.flat_map do |name, values|
+        filter = resource.filter_by_name(name)
+        values.map do |value|
+          Option.new(label: "#{filter.label}: #{filter.options.fetch(value.to_sym)}", active: filters[name.to_s] == value,
+                     params: params_with(filters: { name.to_s => (filters[name.to_s] == value ? nil : value) }))
+        end
+      end
+    end
+
+    # 外せる条件のチップ（検索語と、セグメント・チップでは見えない条件）。セグメントとチップは押下状態で見えるので二重に出さない。
+    # 「＋条件」で選んだものに加え、URL で付いた条件（サービスの有無など）もここに出して、外せるようにする
+    def active_conditions
+      shown = [list.segment, *list.chips.map(&:filter)].compact.map(&:to_s)
+      conditions = filters.except(*shown).filter_map do |name, value|
+        filter = resource.filter_by_name(name)
+        ActiveCondition.new(label: condition_label(filter, value), params: params_with(filters: { name => nil })) if filter
+      end
+      conditions.unshift(ActiveCondition.new(label: "検索語: #{q}", params: params_with(q: nil))) if q
+      conditions
+    end
+
+    # 条件をすべて外した引数（並べ替えは残す）
+    def cleared_params
+      state.slice(:sort, :direction)
+    end
+
+    # その列で並べているときの向き（:asc / :desc）。並べ替えを選んでいないときは、既定の並び（新しい順など）の列に付ける
+    def sorted_direction(column)
+      current = current_sort || default_sort
+      return unless column.sort && current
+
+      current.last if current.first.to_s == column.sort.to_s
+    end
+
+    # 列の見出しを押したときの引数。同じ列なら向きを入れ替え、別の列なら昇順から
+    def sort_params(column)
+      direction = sorted_direction(column) == :asc ? 'desc' : 'asc'
+      params_with(sort: column.sort.to_s, direction:)
+    end
+
+    def page_params(number)
+      state.merge(page: number)
+    end
+
+    private
+
+    attr_reader :scope, :counter
+
+    # 「分類: 東方アレンジ」「動画: ニコニコあり」
+    def condition_label(filter, value)
+      return "#{filter.label}: #{filter.options.fetch(value.to_sym, value)}" unless value.is_a?(Hash)
+
+      parts = value.map { |key, presence| "#{filter.options.fetch(key.to_sym, key)}#{presence == 'present' ? 'あり' : 'なし'}" }
+      "#{filter.label}: #{parts.join('・')}"
+    end
+
+    # リソースの既定の並び（{ created_at: :desc } のように 1 列だけのとき）が一覧の列にあれば、その列と向き
+    def default_sort
+      order = resource.order
+      return unless order.is_a?(Hash) && order.size == 1
+
+      key, direction = order.first
+      [key, direction.to_sym] if columns.any? { |column| column.sort.to_s == key.to_s }
+    end
+  end
+end

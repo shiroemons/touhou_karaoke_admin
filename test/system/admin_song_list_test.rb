@@ -1,0 +1,70 @@
+require 'application_system_test_case'
+
+# 配信曲の新しい一覧のスモーク：打つと結果の枠だけが変わる → 条件を足す → 詳細 → 一覧へ戻ると同じ条件
+class AdminSongListTest < ApplicationSystemTestCase
+  setup do
+    artist = create_display_artist(name: '検索のアーティスト')
+    @target = create_song(display_artist: artist, title: '紅楼夢の曲')
+    @other = create_song(display_artist: artist, title: '別の曲')
+    @target_linked = create_song(display_artist: artist, title: '紅楼夢の紐付け済み')
+    @target_linked.original_songs << create_original_song(title: '赤より紅い夢')
+  end
+
+  test 'typing narrows the results in place, and the conditions survive a visit to the detail' do
+    visit admin_songs_path
+    assert_text @other.title
+    # 画面全体を読み直していないことを確かめる印
+    page.execute_script('window.__adminListMarker = true')
+
+    find('#admin-search-q').send_keys('紅楼夢')
+
+    assert_no_text @other.title
+    assert_text @target.title
+    assert_current_path(/q=/)
+    assert page.evaluate_script('window.__adminListMarker === true')
+
+    # 条件を足しても、打った語はそのまま
+    click_on '原曲未紐付け'
+    assert_no_text @target_linked.title
+    assert_text @target.title
+    assert_field 'admin-search-q', with: '紅楼夢'
+    assert page.evaluate_script('window.__adminListMarker === true')
+
+    click_on @target.title
+    assert_selector 'h1', text: @target.title
+
+    click_on '一覧へ戻る'
+    assert_field 'admin-search-q', with: '紅楼夢'
+    assert_selector 'button[aria-pressed="true"][data-admin-chip="原曲未紐付け"]'
+    assert_text @target.title
+    assert_no_text @other.title
+  end
+
+  test 'removing the search chip empties the search box' do
+    visit admin_songs_path(q: '紅楼夢')
+    assert_no_text @other.title
+
+    find('[data-admin-active-condition="検索語: 紅楼夢"]').click
+
+    assert_text @other.title
+    assert_field 'admin-search-q', with: ''
+  end
+
+  test 'the slash key moves to the list search' do
+    visit admin_songs_path
+
+    find('body').send_keys('/')
+
+    assert_equal 'admin-search-q', page.evaluate_script('document.activeElement.id')
+  end
+
+  test 'the list fits a phone screen with only the main columns' do
+    page.driver.browser.manage.window.resize_to(375, 812)
+    visit admin_songs_path
+
+    assert_text @target.title
+    assert_equal false, page.evaluate_script('document.documentElement.scrollWidth > window.innerWidth')
+    assert_no_selector 'th', text: '追加日'
+    assert_selector 'th', text: '原曲'
+  end
+end

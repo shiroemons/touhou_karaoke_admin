@@ -4,9 +4,11 @@
 module Admin
   module ResourceRegistryDefinitions
     include ResourceRegistryBuilder
+    include ListBuilder
     include ResourceFilterDefinitions
     include Resources::MasterResources
     include Resources::SongResources
+    include Resources::SongList
     include Resources::DisplayArtistResources
     include Resources::DamResources
     include Resources::JoysoundResources

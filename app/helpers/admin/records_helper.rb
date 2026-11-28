@@ -1,0 +1,64 @@
+# frozen_string_literal: true
+
+module Admin
+  # 新しい一覧・詳細の表示部品
+  module RecordsHelper
+    LIST_FRAME = 'admin-results'
+    LIST_FORM = 'admin-search'
+    PRIORITY_CLASSES = { primary: nil, secondary: 'hidden md:table-cell', wide: 'hidden xl:table-cell' }.freeze
+    # 配信曲の「外部」列: 列 => [短い名前, 読み上げる名前]
+    SONG_SERVICES = {
+      youtube_url: %w[YT YouTube], nicovideo_url: %w[ニコ ニコニコ動画], apple_music_url: ['Apple', 'Apple Music'],
+      youtube_music_url: ['YTM', 'YouTube Music'], spotify_url: %w[Spotify Spotify], line_music_url: ['LINE', 'LINE MUSIC']
+    }.freeze
+
+    def admin_list_column_class(column)
+      [PRIORITY_CLASSES.fetch(column.priority), ('text-end' if column.align == :end)].compact.join(' ')
+    end
+
+    # 一覧の条件を 1 か所変えるボタン。結果の枠だけを読み直し、履歴に積む（戻るで前の条件に戻れる）。
+    # 検索窓に打ちかけの語は、押したときに引数へ入れ直す（search-input#syncQuery）。検索語を外すボタンは keep_query: false。
+    # options のうち label・pressed（aria-pressed）・form_class・keep_query はここで使い、残りはボタンの属性になる
+    def admin_list_button(resource, params, **options, &)
+      label, pressed, form_class = options.extract!(:label, :pressed, :form_class).values_at(:label, :pressed, :form_class)
+      skip_query = options.delete(:keep_query) == false
+      form_options = { class: form_class, data: { turbo_frame: LIST_FRAME, turbo_action: 'advance', search_input_skip: (true if skip_query) }.compact }
+      options[:aria] = { pressed: (pressed.to_s unless pressed.nil?) }.compact.merge(options[:aria] || {})
+      path = admin_resources_path(resource)
+      html_options = options.merge(method: :get, params:, form: form_options)
+      # button_to はブロックがあると、1 つ目の引数を行き先として読む
+      block_given? ? button_to(path, html_options, &) : button_to(label, path, html_options)
+    end
+
+    def admin_list_link(label, resource, params, **)
+      link_to label, admin_resources_path(resource, params), data: { turbo_frame: LIST_FRAME, turbo_action: 'advance' }, **
+    end
+
+    # 検索窓のフォームに、いまの条件（絞り込み・並べ替え）を持たせる。結果の枠の中に置き、枠と一緒に新しくなる
+    def admin_hidden_fields(params, form:, prefix: nil)
+      safe_join(params.map do |key, value|
+        name = prefix ? "#{prefix}[#{key}]" : key.to_s
+        value.is_a?(Hash) ? admin_hidden_fields(value, form:, prefix: name) : hidden_field_tag(name, value, form:, id: nil)
+      end)
+    end
+
+    def admin_list_cell(column, record, resource)
+      return render("admin/records/cells/#{column.cell}", record:, resource:) if column.cell
+
+      value = record.public_send(column.key)
+      case column.format
+      when :date then admin_date(value)
+      when :number then admin_number(value)
+      else value.presence || tag.span('—', class: 'text-muted', aria: { label: 'なし' })
+      end
+    end
+
+    # 「2026-11-29」（日本時間の日付）。時刻はホバーと datetime 属性で
+    def admin_date(time)
+      return tag.span('—', class: 'text-muted') if time.blank?
+
+      local = time.in_time_zone(UiHelper::TIME_ZONE)
+      tag.time(local.to_date.iso8601, datetime: local.iso8601, title: l(local, format: '%Y-%m-%d %H:%M'), class: 'tabular-nums whitespace-nowrap')
+    end
+  end
+end

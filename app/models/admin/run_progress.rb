@@ -34,6 +34,10 @@ module Admin
       payload[:label]
     end
 
+    def detail
+      payload[:detail]
+    end
+
     def percentage
       payload[:percentage].to_i
     end

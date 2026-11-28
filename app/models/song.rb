@@ -17,11 +17,11 @@ class Song < ApplicationRecord
   ORIGINAL_OR_OTHER_TITLES = %w[オリジナル その他].freeze
 
   scope :missing_original_songs, -> { where.missing(:songs_original_songs) }
-  scope :with_original_songs, -> { joins(:songs_original_songs).distinct }
+  scope :with_original_songs, -> { where(id: SongsOriginalSong.select(:song_id)) }
   scope :dam, -> { where(karaoke_type: "DAM") }
   scope :joysound, -> { where(karaoke_type: "JOYSOUND") }
   scope :music_post, -> { where(karaoke_type: "JOYSOUND(うたスキ)") }
-  scope :touhou_arrange, -> { joins(:original_songs).where.not(original_songs: { title: Song::ORIGINAL_OR_OTHER_TITLES }).distinct }
+  scope :touhou_arrange, -> { where(id: SongsOriginalSong.joins(:original_song).where.not(original_songs: { title: Song::ORIGINAL_OR_OTHER_TITLES }).select(:song_id)) }
   scope :original_or_other, -> { with_original_songs.where.not(id: touhou_arrange.select(:id)) }
   scope :youtube, -> { where.not(youtube_url: "") }
   scope :apple_music, -> { where.not(apple_music_url: "") }
