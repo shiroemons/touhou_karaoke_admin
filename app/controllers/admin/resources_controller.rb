@@ -185,7 +185,7 @@ module Admin
     end
 
     # 新しい一覧。結果の Turbo Frame だけを読み直すときは、外枠もメニューの件数も描かない。
-    # ただし枠の移動は履歴に積むので、追跡アセットだけを持つ薄いレイアウトで包む（layouts/admin_next_frame）
+    # ただし枠の移動は履歴に積む（ページとして読まれる）ので、本体と同じ <head> を持つ薄いレイアウトで包む（layouts/admin_next_frame）
     def render_record_list
       scope = policy_scope(model)
       query = ResourceIndexQuery.new(resource: @resource, params:, scope:, list: @resource.list)
