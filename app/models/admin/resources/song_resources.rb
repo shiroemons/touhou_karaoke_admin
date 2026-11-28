@@ -18,6 +18,10 @@ module Admin
             karaoke_type_filter,
             # アーティストの一覧の「曲数」から、そのアーティストの配信曲へ絞って移る
             reference_filter(:display_artist_id, label: 'アーティスト', model: DisplayArtist, title: :name),
+            # 原曲の一覧の「使用曲数」から、その原曲を使っている配信曲へ絞って移る
+            reference_filter(:original_song_code, label: '原曲', model: OriginalSong, title: :title, key: :code) do |scope, value|
+              scope.where(id: SongsOriginalSong.where(original_song_code: value).select(:song_id))
+            end,
             filter(:original_link, label: '原曲紐付け', type: :radio, options: { linked: 'あり', missing: 'なし' }) do |scope, value|
               case value
               when 'linked'

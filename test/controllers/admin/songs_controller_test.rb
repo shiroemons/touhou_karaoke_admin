@@ -161,6 +161,18 @@ module Admin
       assert_select '[data-admin-active-condition]', 0
     end
 
+    test 'a reference condition can narrow through a join table, like songs by an original song' do
+      original_song = create_original_song(title: '参照の原曲')
+      create_song(title: '原曲を使う曲').original_songs = [original_song]
+      create_song(title: '原曲を使わない曲')
+
+      get admin_songs_path(filters: { original_song_code: original_song.code }), headers: RESULTS_FRAME
+
+      assert_select 'a.row-link', text: '原曲を使う曲'
+      assert_select 'a.row-link', text: '原曲を使わない曲', count: 0
+      assert_select '[data-admin-active-condition="原曲: 参照の原曲"]'
+    end
+
     # 原作・配信機種（全件・検索窓なし）や、原曲＋原作のタブは S5 で使う。ここでは配信曲の定義を差し替えて口の動きを固める
     test 'a list without a search box keeps the header search, and tabs mark the current list' do
       song = Admin::ResourceRegistry.fetch(:song)

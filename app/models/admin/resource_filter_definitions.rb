@@ -11,11 +11,11 @@ module Admin
     end
 
     # ID やコードで絞る（アーティストの曲数から配信曲へ、原作から原曲へ など）。選択肢は持たず、値は形だけ確かめる。
-    # 外せる条件のチップには lookup で引いた名前を出す（見つからなければ値そのもの）
-    def reference_filter(name, label:, model:, title:, key: :id)
-      filter(name, label:, type: :reference, options: {}, lookup: ->(value) { model.find_by(key => value)&.public_send(title) }) do |scope, value|
-        scope.where(name => value)
-      end
+    # 外せる条件のチップには lookup で引いた名前を出す（見つからなければ値そのもの）。
+    # 自分の列ではなく中間の表で絞るとき（原曲で配信曲を絞る など）は、絞り方をブロックで渡す
+    def reference_filter(name, label:, model:, title:, key: :id, &apply)
+      apply ||= ->(scope, value) { scope.where(name => value) }
+      filter(name, label:, type: :reference, options: {}, lookup: ->(value) { model.find_by(key => value)&.public_send(title) }, &apply)
     end
 
     def association_exact_filter(name, label:, association:, column:, options:)
