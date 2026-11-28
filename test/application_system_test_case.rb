@@ -19,5 +19,21 @@ end
 Capybara::Selenium::Driver::ChromeDriver.prepend(ChromeStorageResetWithoutWildcard)
 
 class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
+  # Selenium のブラウザはテストをまたいで使い回されるので、前のテストが変えた窓の大きさや表示幅の上書きが残る。
+  # 各テストの初めに、そのクラスが宣言した大きさへ戻す
+  class_attribute :window_size, instance_writer: false, default: [1400, 1400]
+
+  def self.driven_by(driver, screen_size: [1400, 1400], **)
+    self.window_size = screen_size
+    super
+  end
+
   driven_by :selenium, using: :chrome, screen_size: [1400, 1400]
+
+  setup do
+    next unless page.driver.is_a?(Capybara::Selenium::Driver)
+
+    page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
+    page.driver.browser.manage.window.resize_to(*window_size)
+  end
 end
