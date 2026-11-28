@@ -87,7 +87,7 @@ module Admin
       list.more.flat_map do |name, values|
         filter = resource.filter_by_name(name)
         values.map do |value|
-          Option.new(label: "#{filter.label}: #{option_label(filter, value)}", active: filters[name.to_s] == value,
+          Option.new(label: condition_text(filter, option_label(filter, value)), active: filters[name.to_s] == value,
                      params: params_with(filters: { name.to_s => (filters[name.to_s] == value ? nil : value) }))
         end
       end
@@ -139,11 +139,17 @@ module Admin
 
     # 「分類: 東方アレンジ」「動画: ニコニコあり」（値は ResourceIndexQuery#active_filters で整えたもの）
     def condition_label(filter, value)
+      # 参照の値は利用者のデータの名前なので、たまたまフィルターの名前で始まっても前置きを省かない
       return "#{filter.label}: #{filter.lookup.call(value) || value}" if filter.type == :reference
-      return "#{filter.label}: #{Array(value).map { |item| option_label(filter, item) }.join('・')}" unless value.is_a?(Hash)
+      return condition_text(filter, Array(value).map { |item| option_label(filter, item) }.join('・')) unless value.is_a?(Hash)
 
       parts = value.map { |key, presence| "#{option_label(filter, key)}#{presence == 'present' ? 'あり' : 'なし'}" }
-      "#{filter.label}: #{parts.join('・')}"
+      condition_text(filter, parts.join('・'))
+    end
+
+    # 「分類: 東方アレンジ」。選択肢の名前がフィルターの名前を含むとき（「曲なし」「読みなし」）は、それだけで通じるので前置きを付けない
+    def condition_text(filter, text)
+      text.to_s.start_with?(filter.label) ? text.to_s : "#{filter.label}: #{text}"
     end
 
     # 選択肢のキーは記号のものと文字列のものがある

@@ -109,6 +109,30 @@ class AdminSongListTest < ApplicationSystemTestCase
     assert_selector '[data-admin-song-number]', text: '1111-22'
   end
 
+  # スマホの「＋条件」は画面の下から出るシート。閉じるボタン・Esc・外を押すで閉じ、ボタンと Esc は「＋条件」へフォーカスを戻す
+  test 'the more-conditions sheet closes from its close button, Escape and a tap outside' do
+    page.driver.browser.manage.window.resize_to(375, 812)
+    visit admin_songs_path
+    more = find('[data-admin-more-filters] summary')
+
+    more.click
+    within('[data-admin-more-filters]') { assert_text '条件を足す' }
+    find('[data-admin-more-filters] button[aria-label="閉じる"]').click
+    assert_no_selector '[data-admin-more-filters][open]'
+    assert_active_element '[data-admin-more-filters] summary'
+
+    more.click
+    assert_selector '[data-admin-more-filters][open]'
+    find('[data-admin-more-filters] .menu button', match: :first).send_keys(:escape)
+    assert_no_selector '[data-admin-more-filters][open]'
+    assert_active_element '[data-admin-more-filters] summary'
+
+    more.click
+    assert_selector '[data-admin-more-filters][open]'
+    find('h1').click
+    assert_no_selector '[data-admin-more-filters][open]'
+  end
+
   private
 
   # スクロールは描画の後に動くので、待ちながら確かめる（1px のずれは許す）

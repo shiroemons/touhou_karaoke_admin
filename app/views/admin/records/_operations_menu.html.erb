@@ -1,7 +1,7 @@
 <%# 一覧の見出しの「操作」。単発の操作をまとめ、選ぶとその操作のページ（入力と実行）へ移る。locals: (resource:) %>
 <% operations = resource.operations.select { |operation| operation.scope == :collection } %>
 <% if operations.any? %>
-  <details class="dropdown dropdown-end" data-admin-operations-menu>
+  <details class="dropdown dropdown-end" data-admin-operations-menu data-controller="dropdown" data-action="keydown.esc->dropdown#escape">
     <summary class="btn btn-sm btn-outline">操作<%= admin_icon("chevron-down") %></summary>
     <div class="dropdown-content z-10 mt-1 w-72 rounded-box border border-base-300 bg-base-100 p-2 shadow-sm">
       <% operations.group_by(&:group).each do |group, items| %>

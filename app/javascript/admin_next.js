@@ -4,6 +4,7 @@ import { config } from "@hotwired/turbo"
 import { Application } from "@hotwired/stimulus"
 import { confirmWithDialog } from "./admin_next/lib/confirm"
 import DisclosureController from "./admin_next/controllers/disclosure_controller"
+import DropdownController from "./admin_next/controllers/dropdown_controller"
 import GlobalSearchController from "./admin_next/controllers/global_search_controller"
 import ProgressPollController from "./admin_next/controllers/progress_poll_controller"
 import SearchInputController from "./admin_next/controllers/search_input_controller"
@@ -14,6 +15,7 @@ config.forms.confirm = (message, form, submitter) =>
 
 const application = Application.start()
 application.register("disclosure", DisclosureController)
+application.register("dropdown", DropdownController)
 application.register("global-search", GlobalSearchController)
 application.register("progress-poll", ProgressPollController)
 application.register("search-input", SearchInputController)

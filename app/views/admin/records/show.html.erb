@@ -27,5 +27,15 @@
     </details>
   <% end %>
 
-  <p><%= link_to safe_join([admin_icon("chevron-left"), "一覧へ戻る"]), admin_index_return_path(@resource), class: "btn btn-ghost btn-sm" %></p>
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <%= link_to safe_join([admin_icon("chevron-left"), "一覧へ戻る"]), admin_index_return_path(@resource), class: "btn btn-ghost btn-sm" %>
+    <%# 削除できるのは、使われていないもの（曲のないアーティスト・空のサークルなど）だけ。権限が決める %>
+    <% if policy(@record).destroy? %>
+      <% confirmation = admin_record_destroy_confirmation(@resource, @record) %>
+      <%= button_to admin_resource_path(@resource, @record), method: :delete, class: "btn btn-sm btn-outline btn-error",
+                    form: { data: { turbo_confirm: confirmation, admin_delete_confirmation: confirmation } } do %>
+        <%= admin_icon("trash-2") %>削除
+      <% end %>
+    <% end %>
+  </div>
 </div>

@@ -86,7 +86,7 @@ module Admin
       authorize @record
       @record.destroy!
       ChangeLog.record_destroy!(resource: @resource, record: @record, actor_name: current_user.name)
-      redirect_to admin_index_return_path(@resource), notice: I18n.t('admin.destroyed', resource: @resource.label)
+      redirect_to admin_index_return_path(@resource), status: :see_other, notice: I18n.t('admin.destroyed', resource: @resource.label)
     end
 
     def operation

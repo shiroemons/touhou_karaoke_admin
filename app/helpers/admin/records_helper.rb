@@ -14,6 +14,13 @@ module Admin
       youtube_music_url: ['YTM', 'YouTube Music'], spotify_url: %w[Spotify Spotify], line_music_url: ['LINE', 'LINE MUSIC']
     }.freeze
 
+    # リソースの画面へのリンクの data。新しい画面どうしは Turbo で移り、まだ切り替えていない画面
+    # （旧レイアウトは Turbo を読み込まない）へは普通に移る。切り替えはリソースの定義の list: で決まるので、
+    # 一覧を切り替えるたびにリンクを直して回らなくてよい（S7 で消す）
+    def admin_resource_link_data(key, **data)
+      Admin::ResourceRegistry.fetch(key).list.present? ? data : data.merge(turbo: false)
+    end
+
     def admin_list_column_class(column)
       [PRIORITY_CLASSES.fetch(column.priority), WIDTH_CLASSES[column.width], ('text-end' if column.align == :end)].compact.join(' ')
     end

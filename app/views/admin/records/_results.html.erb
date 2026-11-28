@@ -24,15 +24,21 @@
       <% end %>
     <% end %>
     <% if (options = list.more_options).any? %>
-      <%# md 未満は「＋条件」の位置によっては横にはみ出すので、画面の下から出るシートにする %>
-      <details class="dropdown" data-admin-more-filters>
+      <%# md 未満は「＋条件」の位置によっては横にはみ出すので、画面の下から出るシートにする（見出しと閉じるボタン付き） %>
+      <details class="dropdown" data-admin-more-filters data-controller="dropdown" data-action="keydown.esc->dropdown#escape">
         <summary class="btn btn-sm btn-ghost">＋条件</summary>
-        <ul class="menu dropdown-content z-10 mt-1 w-64 rounded-box border border-base-300 bg-base-100 p-1 shadow-sm
-                   max-md:fixed max-md:inset-x-2 max-md:top-auto max-md:bottom-2 max-md:mt-0 max-md:w-auto max-md:shadow-lg">
-          <% options.each do |option| %>
-            <li><%= admin_list_button(resource, option.params, pressed: option.active, label: option.label, class: "w-full text-start") %></li>
-          <% end %>
-        </ul>
+        <div class="dropdown-content z-10 mt-1 w-64 rounded-box border border-base-300 bg-base-100 p-1 shadow-sm
+                    max-md:fixed max-md:inset-x-2 max-md:top-auto max-md:bottom-2 max-md:mt-0 max-md:w-auto max-md:shadow-lg">
+          <div class="flex items-center justify-between gap-2 px-3 py-1 md:hidden">
+            <p class="text-sm font-semibold">条件を足す</p>
+            <button type="button" class="btn btn-ghost btn-square btn-sm" aria-label="閉じる" data-action="dropdown#close"><%= admin_icon("x") %></button>
+          </div>
+          <ul class="menu w-full p-0">
+            <% options.each do |option| %>
+              <li><%= admin_list_button(resource, option.params, pressed: option.active, label: option.label, class: "w-full text-start") %></li>
+            <% end %>
+          </ul>
+        </div>
       </details>
     <% end %>
   </div>
@@ -95,7 +101,7 @@
         <p class="flex flex-wrap justify-center gap-x-4 gap-y-1 text-sm">
           <% resource.list.empty_links.each do |key| %>
             <% other = Admin::ResourceRegistry.fetch(key) %>
-            <%= link_to "#{other.label}で探す", admin_resources_path(other, q: list.q), class: "link", data: { turbo: false, admin_empty_link: key } %>
+            <%= link_to "#{other.label}で探す", admin_resources_path(other, q: list.q), class: "link", data: admin_resource_link_data(key, admin_empty_link: key) %>
           <% end %>
         </p>
       <% end %>
