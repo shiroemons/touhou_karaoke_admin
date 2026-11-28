@@ -68,7 +68,8 @@
           <%= admin_icon(:disclosure, class: "admin-filter-summary-icon") %>
         </summary>
         <div class="admin-filter-list">
-          <% @resource.filters.each do |filter| %>
+          <%# ID やコードで絞るフィルターは選択肢を持たないので、旧画面の欄には出さない（新しい一覧のリンクから付く） %>
+          <% @resource.filters.reject { |filter| filter.type == :reference }.each do |filter| %>
             <div class="<%= admin_filter_field_class(filter).compact.join(" ") %>">
               <span><%= filter.label %></span>
               <%= admin_filter_control(filter, @active_filters[filter.name.to_s]) %>

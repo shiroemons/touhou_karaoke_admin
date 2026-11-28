@@ -35,18 +35,27 @@ module Admin
                 ])
     ].freeze
 
-    # 新しい外枠に切り替え済みの画面。ここにない画面へは Turbo を使わず普通に移動する
-    # （旧画面は Turbo を読み込まないため。段階的な切り替えが終わったら消す）
-    NEXT_SCREENS = %i[home workflow songs].freeze
+    # はじめから新しい外枠の画面。ほかの項目は、項目の先頭のコントローラーが next_screen? を返すときだけ切り替え済み
+    # （一覧はリソースの定義に list: があるとき。Admin::ResourcesController.next_screen?）。切り替え前の画面へは
+    # Turbo を使わず普通に移動する（旧画面は Turbo を読み込まないため。段階的な切り替えが終わったら消す）
+    ALWAYS_NEXT = %i[home workflow].freeze
 
     module_function
 
+    def items
+      GROUPS.flat_map(&:items)
+    end
+
     def current_item(controller_name)
-      GROUPS.flat_map(&:items).find { |item| item.controllers.include?(controller_name.to_s) }
+      items.find { |item| item.controllers.include?(controller_name.to_s) }
     end
 
     def next_screen?(item_key)
-      NEXT_SCREENS.include?(item_key)
+      return true if ALWAYS_NEXT.include?(item_key)
+
+      item = items.find { |candidate| candidate.key == item_key }
+      controller = item && "Admin::#{item.controllers.first.camelize}Controller".safe_constantize
+      controller.respond_to?(:next_screen?) && controller.next_screen?
     end
   end
 end

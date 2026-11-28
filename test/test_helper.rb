@@ -104,8 +104,32 @@ module ActiveSupport
   end
 end
 
+module ActiveSupport
+  class TestCase
+    # 旧画面のままの左メニューの項目（切り替えの途中だけ使う例。名指しすると、その画面を切り替えた瞬間にテストが落ちるため）
+    def old_screen_nav_item
+      Admin::Navigation.items.find { |item| !Admin::Navigation.next_screen?(item.key) }
+    end
+  end
+end
+
 module ActionDispatch
   class IntegrationTest
+    # 新しい一覧のクエリの予算（ページ全体・結果の枠だけ）。呼ぶ前に 3 件ほど作っておく
+    # （1 件では N+1 が同じ形のクエリの繰り返しにならず、Prosopite が拾えない）
+    LIST_PAGE_QUERY_BUDGET = 10
+    LIST_FRAME_QUERY_BUDGET = 6
+
+    def assert_admin_list_query_budget(path, frame_path: path)
+      page = capture_sql_statements { get path }
+      assert_response :success
+      frame = capture_sql_statements { get frame_path, headers: { 'Turbo-Frame' => Admin::RecordsHelper::LIST_FRAME } }
+      assert_response :success
+
+      assert_operator page.size, :<=, LIST_PAGE_QUERY_BUDGET, page.join("\n")
+      assert_operator frame.size, :<=, LIST_FRAME_QUERY_BUDGET, frame.join("\n")
+    end
+
     # 確認ダイアログは、その画面が読み込む JS が解釈する属性でなければ黙って効かない
     # （Turbo を入れていない画面の data-turbo-confirm は無視され、確認なしで実行された）。
     # 新しいレイアウトは Turbo の data-turbo-confirm、旧レイアウトは rails-ujs の data-confirm を使う。

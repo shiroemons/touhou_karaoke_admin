@@ -21,8 +21,8 @@ module Admin
       Field.new(name:, label:, **attributes)
     end
 
-    def filter(name, label:, options:, type: :auto, &block)
-      Filter.new(name:, label:, type:, options:, apply: block)
+    def filter(name, label:, options:, type: :auto, lookup: nil, &block)
+      Filter.new(name:, label:, type:, options:, apply: block, lookup:)
     end
 
     def operation(label, **attributes)

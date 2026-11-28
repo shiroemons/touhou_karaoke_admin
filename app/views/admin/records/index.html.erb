@@ -1,7 +1,19 @@
 <% title = admin_page_title(@resource.label) %>
-<%# 一覧の検索バーがあるので、ヘッダーの検索窓は出さない %>
-<% content_for :list_search, true %>
+<% searchable = @resource.list.searchable %>
+<%# 一覧の検索バーがあるので、ヘッダーの検索窓は出さない（検索窓のない短い一覧はヘッダーの検索窓を残す） %>
+<% content_for :list_search, true if searchable %>
+<%# search-input は検索窓のない一覧でも付ける（枠を作り直したあとのフォーカスを戻すため） %>
 <div class="page-stack" data-controller="search-input" data-action="turbo:before-fetch-request@document->search-input#syncQuery keydown@document->search-input#shortcut">
+  <% if @resource.list.tabs.any? %>
+    <%# 同じ仲間の一覧への切り替え。状態を持たないただのリンクなので、タブの役割（tablist）は付けない %>
+    <nav class="tabs tabs-border" aria-label="<%= @resource.label %>の切り替え" data-admin-list-tabs>
+      <% @resource.list.tabs.each do |key| %>
+        <% tab = Admin::ResourceRegistry.fetch(key) %>
+        <%= link_to tab.label, admin_resources_path(tab), class: ["tab", ("tab-active" if tab.key == @resource.key)],
+                                                          aria: { current: ("page" if tab.key == @resource.key) } %>
+      <% end %>
+    </nav>
+  <% end %>
   <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
     <h1 class="text-xl font-bold"><%= title %></h1>
     <div class="flex flex-wrap items-center gap-2">
@@ -13,16 +25,18 @@
     </div>
   </div>
 
-  <%= form_with url: admin_resources_path(@resource), method: :get, id: Admin::RecordsHelper::LIST_FORM, class: "flex gap-2", html: { role: "search" },
-                data: { turbo_frame: Admin::RecordsHelper::LIST_FRAME, turbo_action: "replace", search_input_target: "form" } do %>
-    <label class="input w-full">
-      <%= admin_icon("search") %>
-      <%= search_field_tag :q, @list.q, id: "admin-search-q", placeholder: @resource.list.search_placeholder, autocomplete: "off",
-                           aria: { label: "#{@resource.label}を検索（#{@resource.list.search_placeholder}）", keyshortcuts: "/" },
-                           data: { search_input_target: "input",
-                                   action: "input->search-input#input compositionstart->search-input#compositionStart compositionend->search-input#compositionEnd keydown->search-input#keydown keydown.esc->search-input#blur" } %>
-    </label>
-    <button type="submit" class="btn hidden md:inline-flex">検索</button>
+  <% if searchable %>
+    <%= form_with url: admin_resources_path(@resource), method: :get, id: Admin::RecordsHelper::LIST_FORM, class: "flex gap-2", html: { role: "search" },
+                  data: { turbo_frame: Admin::RecordsHelper::LIST_FRAME, turbo_action: "replace", search_input_target: "form" } do %>
+      <label class="input w-full">
+        <%= admin_icon("search") %>
+        <%= search_field_tag :q, @list.q, id: "admin-search-q", placeholder: @resource.list.search_placeholder, autocomplete: "off",
+                             aria: { label: "#{@resource.label}を検索（#{@resource.list.search_placeholder}）", keyshortcuts: "/" },
+                             data: { search_input_target: "input",
+                                     action: "input->search-input#input compositionstart->search-input#compositionStart compositionend->search-input#compositionEnd keydown->search-input#keydown keydown.esc->search-input#blur" } %>
+      </label>
+      <button type="submit" class="btn hidden md:inline-flex">検索</button>
+    <% end %>
   <% end %>
 
   <%= render "admin/records/results", list: @list %>

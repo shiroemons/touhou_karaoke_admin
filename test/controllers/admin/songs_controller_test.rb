@@ -53,13 +53,7 @@ module Admin
         3.times { |index| create_song(display_artist: artist, title: "件数 #{index}").original_songs = [original_song] }
       end
 
-      page = capture_sql_statements { get admin_songs_path }
-      assert_response :success
-      frame = capture_sql_statements { get admin_songs_path(q: '件数', filters: { karaoke_type: 'dam' }), headers: RESULTS_FRAME }
-      assert_response :success
-
-      assert_operator page.size, :<=, 12, page.join("\n")
-      assert_operator frame.size, :<=, 6, frame.join("\n")
+      assert_admin_list_query_budget(admin_songs_path, frame_path: admin_songs_path(q: '件数', filters: { karaoke_type: 'dam' }))
     end
 
     test 'a search narrows the list and shows both counts and a removable search chip' do
@@ -146,6 +140,43 @@ module Admin
       assert_select '[data-admin-active-condition]', 1
       assert_select '[data-admin-active-condition="分類: 東方アレンジ"]'
       assert_select '[data-admin-segment="全種別"][aria-pressed="true"]'
+    end
+
+    test 'a reference condition narrows by id and names the record it points at' do
+      artist = create_display_artist(name: '参照のアーティスト')
+      create_song(display_artist: artist, title: '参照の曲')
+      create_song(title: '別のアーティストの曲')
+
+      get admin_songs_path(filters: { display_artist_id: artist.id })
+
+      assert_select 'a.row-link', text: '参照の曲'
+      assert_select 'a.row-link', text: '別のアーティストの曲', count: 0
+      assert_select '[data-admin-active-condition="アーティスト: 参照のアーティスト"]'
+
+      # 形の合わない値は捨てる（全件に戻る）
+      get admin_songs_path(filters: { display_artist_id: "x'; DROP" }), headers: RESULTS_FRAME
+      assert_select 'a.row-link', text: '別のアーティストの曲'
+      assert_select '[data-admin-active-condition]', 0
+    end
+
+    # 原作・配信機種（全件・検索窓なし）や、原曲＋原作のタブは S5 で使う。ここでは配信曲の定義を差し替えて口の動きを固める
+    test 'a list without a search box keeps the header search, and tabs mark the current list' do
+      song = Admin::ResourceRegistry.fetch(:song)
+      variant = song.with(list: song.list.with(searchable: false, tabs: %i[song]))
+      fetch = Admin::ResourceRegistry.method(:fetch)
+
+      begin
+        Admin::ResourceRegistry.define_singleton_method(:fetch) { |key| key.to_s == 'song' ? variant : fetch.call(key) }
+        get admin_songs_path
+      ensure
+        Admin::ResourceRegistry.define_singleton_method(:fetch, fetch)
+      end
+
+      assert_response :success
+      assert_select 'form#admin-search', 0
+      assert_select '[data-controller="global-search"]'
+      assert_select '[data-controller="search-input"] turbo-frame#admin-results'
+      assert_select 'nav[data-admin-list-tabs] a[aria-current="page"]', text: '配信曲'
     end
 
     test 'a page beyond the last one shows the last page' do

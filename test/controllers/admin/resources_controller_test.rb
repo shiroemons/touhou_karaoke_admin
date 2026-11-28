@@ -1603,7 +1603,7 @@ module Admin
     end
 
     def new_screen?(resource)
-      "Admin::#{resource.route_name.camelize}Controller".safe_constantize&.next_screen
+      "Admin::#{resource.route_name.camelize}Controller".safe_constantize&.next_screen?
     end
 
     def resource_records

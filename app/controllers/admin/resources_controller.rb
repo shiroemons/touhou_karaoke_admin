@@ -4,10 +4,16 @@ module Admin
 
     PER_PAGE_OPTIONS = [24, 48, 72, 100].freeze
     class_attribute :resource_key
-    # 新しい外枠（admin_next）に切り替えた画面か。切り替えたリソースのコントローラーで true にする（S7 で消す）
-    class_attribute :next_screen, default: false
 
-    layout -> { next_screen ? 'admin_next' : 'admin' }
+    # 新しい外枠（admin_next）に切り替えた画面か。リソースの定義に新しい一覧（list:）があれば切り替え済み
+    # （コントローラーやメニューの 1 行を取り合わずに切り替えられるように。S7 で消す）
+    def self.next_screen?
+      resource_key.present? && ResourceRegistry.fetch(resource_key).list.present?
+    end
+
+    delegate :next_screen?, to: :class
+
+    layout -> { next_screen? ? 'admin_next' : 'admin' }
 
     helper_method :admin_cached_association_count, :admin_recent_change_logs
 
@@ -16,7 +22,7 @@ module Admin
 
     def index
       authorize model
-      return render_record_list if next_screen
+      return render_record_list if next_screen?
 
       query = resource_index_query(policy_scope(model))
       @active_filters = query.active_filters
@@ -88,7 +94,7 @@ module Admin
       authorize_operation!
 
       if request.get? || request.head?
-        prepare_next_operation_page if next_screen
+        prepare_next_operation_page if next_screen?
         render screen_template('operation')
         return
       end
@@ -114,7 +120,7 @@ module Admin
           end
           format.html do
             # 新しい画面は操作ページに戻り、その実行の進捗を出す
-            next redirect_back_or_to admin_resources_path(@resource), notice: message unless next_screen
+            next redirect_back_or_to admin_resources_path(@resource), notice: message unless next_screen?
 
             redirect_to "#{admin_operation_path(@resource, @record, @operation.key)}&operation_progress_id=#{progress_id}", status: :see_other, notice: message
           end
@@ -160,7 +166,7 @@ module Admin
     private
 
     def screen_template(name)
-      next_screen ? "admin/records/#{name}" : "admin/resources/#{name}"
+      next_screen? ? "admin/records/#{name}" : "admin/resources/#{name}"
     end
 
     # 新しい操作ページ。実行した直後はその進捗を、一覧の条件で絞る操作は対象の条件と件数を出す

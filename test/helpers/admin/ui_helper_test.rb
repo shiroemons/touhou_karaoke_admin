@@ -57,7 +57,7 @@ module Admin
     test 'screens not switched yet are opened without Turbo' do
       assert_equal({}, admin_nav_turbo_data(:home))
       assert_equal({}, admin_nav_turbo_data(:songs))
-      assert_equal({ turbo: false }, admin_nav_turbo_data(:display_artists))
+      assert_equal({ turbo: false }, admin_nav_turbo_data(old_screen_nav_item.key))
     end
   end
 end

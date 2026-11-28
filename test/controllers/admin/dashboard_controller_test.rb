@@ -41,7 +41,7 @@ module Admin
       assert_select '[data-admin-nav] [aria-current="page"]', count: 1
       assert_select '[data-admin-nav-item="home"][aria-current="page"]'
       # 切り替え前の旧画面へは Turbo を使わずに移る
-      assert_select '[data-admin-nav-item="display_artists"][data-turbo="false"]'
+      assert_select "[data-admin-nav-item='#{old_screen_nav_item.key}'][data-turbo='false']"
       assert_select '[data-admin-nav-item="songs"][data-turbo]', count: 0
       assert_select '[data-admin-nav-item="home"][data-turbo]', count: 0
     end

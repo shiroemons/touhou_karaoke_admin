@@ -3,13 +3,14 @@ import { FOCUS_MARKS, SEARCH_DELAY, enterAction, focusSelectors, inputAction, wi
 import { shouldFocusSearch } from "../lib/keyboard"
 
 // 一覧の検索窓。打ち終わって少し待つか Enter で、結果の枠だけを読み直す（IME の変換中は送らない）。
-// 条件を変えるボタンやページ送りを押したときは、打ってある語をその引数に入れ直す
+// 条件を変えるボタンやページ送りを押したときは、打ってある語をその引数に入れ直す。
+// 検索窓のない一覧（searchable: false）にも付け、枠を作り直したあとのフォーカスだけを戻す
 export default class extends Controller {
   static targets = ["form", "input", "frame", "query"]
 
   connect() {
     this.composing = false
-    this.submitted = this.inputTarget.value.trim()
+    this.submitted = this.hasInputTarget ? this.inputTarget.value.trim() : ""
   }
 
   disconnect() {
@@ -43,9 +44,9 @@ export default class extends Controller {
     this.inputTarget.blur()
   }
 
-  // 「/」で検索窓へ（一覧ページにはヘッダーの検索窓がないので、ここで拾う）
+  // 「/」で検索窓へ（一覧ページにはヘッダーの検索窓がないので、ここで拾う。検索窓のない一覧はヘッダーの検索窓に任せる）
   shortcut(event) {
-    if (!shouldFocusSearch(event)) return
+    if (!this.hasInputTarget || !shouldFocusSearch(event)) return
 
     event.preventDefault()
     this.inputTarget.focus()
@@ -71,10 +72,10 @@ export default class extends Controller {
   syncQuery(event) {
     if (!this.hasFrameTarget) return
     const source = event.target
-    if (source === this.formTarget || !this.frameTarget.contains(source)) return
+    if ((this.hasFormTarget && source === this.formTarget) || !this.frameTarget.contains(source)) return
 
     this.rememberFocus()
-    if (source.closest?.("[data-search-input-skip]")) return
+    if (!this.hasInputTarget || source.closest?.("[data-search-input-skip]")) return
 
     clearTimeout(this.timer)
     withQuery(event.detail.url, this.inputTarget.value)
@@ -104,7 +105,7 @@ export default class extends Controller {
   // 枠が新しくなったら、検索窓を枠の検索語にそろえる（検索語のチップで外したときなど）。打っている最中は触らない
   loaded() {
     this.restoreFocus()
-    if (document.activeElement === this.inputTarget) return
+    if (!this.hasInputTarget || document.activeElement === this.inputTarget) return
 
     const query = this.hasQueryTarget ? this.queryTarget.dataset.query : ""
     this.inputTarget.value = query

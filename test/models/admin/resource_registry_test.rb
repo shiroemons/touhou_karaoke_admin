@@ -198,6 +198,60 @@ module Admin
       end
     end
 
+    # 新しい一覧の定義の打ち間違いは、画面で押したときではなくここで止める（S5 で一覧を並行して増やすときのガードレール）
+    test 'every new list points at real filters, choices, columns, partials and resources' do
+      lookup = ActionView::LookupContext.new(ActionController::Base.view_paths)
+      lists = ResourceRegistry.all.values.select(&:list)
+      assert_not_empty lists
+
+      lists.each do |resource|
+        list = resource.list
+        where = "#{resource.key}.list"
+        assert lookup.exists?("admin/records/details/#{resource.key}", [], true), "#{where}: the detail partial is missing"
+
+        list.columns.each do |column|
+          assert lookup.exists?("admin/records/cells/#{column.cell}", [], true), "#{where}.#{column.key}: cell #{column.cell} is missing" if column.cell
+          assert_includes resource.model.column_names, column.sort.to_s, "#{where}.#{column.key}: sort is not a column" if column.sort
+        end
+
+        if (segment = list.segment)
+          filter = resource.filter_by_name(segment.filter)
+          assert filter&.options.present?, "#{where}: segment #{segment.filter} has no choices"
+          assert_empty segment.labels.keys - filter.options.keys.map(&:to_s), "#{where}: segment labels name unknown choices"
+        end
+
+        # チップと「＋条件」の値は、一覧のクエリが受け付ける形でなければならない（受け付けないと押しても何も変わらない）
+        conditions = list.chips.map { |chip| [chip.filter, chip.value] } + list.more.flat_map { |name, values| values.map { |value| [name, value] } }
+        conditions.each do |name, value|
+          query = ResourceIndexQuery.new(resource:, params: ActionController::Parameters.new(filters: { name => value }), scope: resource.model.all,
+                                         list:)
+          assert_equal({ name.to_s => value.to_s }, query.active_filters, "#{where}: #{name}=#{value} is not a valid condition")
+        end
+        list.chips.select(&:metric).each do |chip|
+          assert_equal resource.key, Metrics.fetch(chip.metric).resource_key, "#{where}: chip #{chip.label} counts another resource"
+        end
+
+        assert_predicate resource.search, :present?, "#{where}: a searchable list needs search:" if list.searchable
+        list.empty_links.each { |key| assert_predicate ResourceRegistry.fetch(key).search, :present?, "#{where}: empty link #{key} cannot search" }
+        list.header_links.each { |link| assert Rails.application.routes.url_helpers.respond_to?(link[:path]), "#{where}: #{link[:path]}" }
+        next if list.tabs.empty?
+
+        assert_includes list.tabs, resource.key, "#{where}: tabs must include the list itself"
+        list.tabs.each do |key|
+          assert_equal list.tabs, ResourceRegistry.fetch(key).list&.tabs, "#{where}: tab #{key} must be a new list with the same tabs"
+        end
+      end
+    end
+
+    test 'a chip with a metric takes its condition from the metric' do
+      builder = Class.new { include ListBuilder }.new
+
+      chip = builder.send(:chip, metric: :original_missing, label: '原曲未紐付け')
+
+      assert_equal [:original_link, 'missing'], [chip.filter, chip.value]
+      assert_raises(ArgumentError) { builder.send(:chip, :original_link, :missing, label: '二重', metric: :original_missing) }
+    end
+
     test 'collection and member operations expose stable keys and action keys' do
       song = ResourceRegistry.fetch(:song)
       export = song.operations.find { |operation| operation.key == 'export_songs' }

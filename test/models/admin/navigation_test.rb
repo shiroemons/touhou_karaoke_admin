@@ -30,8 +30,15 @@ module Admin
       end
     end
 
-    test 'only switched screens are listed as next screens' do
-      assert_empty Navigation::NEXT_SCREENS - ITEMS.map(&:key)
+    test 'an item opens with Turbo once its first controller is on the new layout' do
+      assert Navigation.next_screen?(:home)
+      # 一覧はリソースの定義に list: があれば切り替え済み
+      assert_predicate ResourceRegistry.fetch(:song).list, :present?
+      assert Navigation.next_screen?(:songs)
+      # 一括編集はまだ旧画面（next_screen? を持たないコントローラー）
+      assert_not Navigation.next_screen?(:original_link)
+      assert_not Navigation.next_screen?(:unknown)
+      ITEMS.each { |item| assert "Admin::#{item.controllers.first.camelize}Controller".safe_constantize, item.key }
     end
   end
 end

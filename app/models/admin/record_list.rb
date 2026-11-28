@@ -7,8 +7,6 @@ module Admin
     Option = Data.define(:label, :active, :params)
     ChipState = Data.define(:label, :count, :active, :params)
     ActiveCondition = Data.define(:label, :params)
-    # 種別のセグメントは短い名前で出す（バッジと同じ呼び方）
-    SEGMENT_LABELS = { 'JOYSOUND' => 'JOY', 'JOYSOUND(うたスキ)' => 'うたスキ' }.freeze
 
     attr_reader :resource, :query
 
@@ -61,13 +59,15 @@ module Admin
       next_state.compact
     end
 
+    # セグメントの選択肢（先頭が「すべて」）。セグメントのない一覧は空
     def segment
-      return [] unless (filter = list.segment && resource.filter_by_name(list.segment))
+      return [] unless (definition = list.segment)
 
-      current = filters[filter.name.to_s]
-      all = Option.new(label: '全種別', active: current.nil?, params: params_with(filters: { filter.name.to_s => nil }))
-      [all] + filter.options.map do |value, label|
-        Option.new(label: SEGMENT_LABELS.fetch(label, label), active: current == value.to_s, params: params_with(filters: { filter.name.to_s => value.to_s }))
+      name = definition.filter.to_s
+      current = filters[name]
+      all = Option.new(label: definition.all_label, active: current.nil?, params: params_with(filters: { name => nil }))
+      [all] + resource.filter_by_name(name).options.map do |value, label|
+        Option.new(label: definition.labels.fetch(value.to_s, label), active: current == value.to_s, params: params_with(filters: { name => value.to_s }))
       end
     end
 
@@ -96,7 +96,7 @@ module Admin
     # 外せる条件のチップ（検索語と、セグメント・チップでは見えない条件）。セグメントとチップは押下状態で見えるので二重に出さない。
     # 「＋条件」で選んだものに加え、URL で付いた条件（サービスの有無など）もここに出して、外せるようにする
     def active_conditions
-      shown = [list.segment, *list.chips.map(&:filter)].compact.map(&:to_s)
+      shown = [list.segment&.filter, *list.chips.map(&:filter)].compact.map(&:to_s)
       conditions = filters.except(*shown).map do |name, value|
         ActiveCondition.new(label: condition_label(resource.filter_by_name(name), value), params: params_with(filters: { name => nil }))
       end
@@ -139,6 +139,7 @@ module Admin
 
     # 「分類: 東方アレンジ」「動画: ニコニコあり」（値は ResourceIndexQuery#active_filters で整えたもの）
     def condition_label(filter, value)
+      return "#{filter.label}: #{filter.lookup.call(value) || value}" if filter.type == :reference
       return "#{filter.label}: #{Array(value).map { |item| option_label(filter, item) }.join('・')}" unless value.is_a?(Hash)
 
       parts = value.map { |key, presence| "#{option_label(filter, key)}#{presence == 'present' ? 'あり' : 'なし'}" }

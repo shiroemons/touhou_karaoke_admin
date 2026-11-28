@@ -121,9 +121,9 @@ module Admin
       filter(:artist_circle, label: 'アーティストのサークル', type: :radio, options: { present: 'サークルあり', blank: 'サークルなし' }) do |scope, value|
         case value
         when 'present'
-          scope.left_outer_joins(display_artist: :circles).where.not(circles: { id: nil }).distinct
+          matching_ids(scope, scope.klass.unscoped.joins(display_artist: :circles))
         when 'blank'
-          scope.left_outer_joins(display_artist: :circles).where(circles: { id: nil }).distinct
+          excluding_ids(scope, scope.klass.unscoped.joins(display_artist: :circles))
         else
           scope
         end

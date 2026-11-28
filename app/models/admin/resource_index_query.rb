@@ -2,6 +2,9 @@
 
 module Admin
   class ResourceIndexQuery
+    # 参照のフィルター（type: :reference）の値。UUID や原作・原曲のコードを受け、それ以外は捨てる
+    REFERENCE_FORMAT = /\A[\w-]{1,64}\z/
+
     # list を渡すと新しい一覧として読む（先読み・表示用の列・並べ替えの候補・1 ページの件数を list の定義に従う）
     def initialize(resource:, params:, scope:, per_page_options: nil, list: nil)
       @resource = resource
@@ -139,9 +142,11 @@ module Admin
       raw.is_a?(Hash) ? raw : {}
     end
 
-    # フィルターの種類ごとの値の形: presence_groups は { 列 => present/missing }、checkboxes は選択肢の配列、ほかは選択肢 1 つ
+    # フィルターの種類ごとの値の形: presence_groups は { 列 => present/missing }、checkboxes は選択肢の配列、
+    # reference は ID やコード 1 つ（形だけ確かめる）、ほかは選択肢 1 つ
     def normalized_filter_value(filter, value)
       return (value if valid_presence_group_filter?(filter, value)) if filter.type == :presence_groups
+      return (value if value.is_a?(String) && value.match?(REFERENCE_FORMAT)) if filter.type == :reference
       return if value.is_a?(Hash)
 
       values = Array(value)
@@ -197,7 +202,7 @@ module Admin
     # 新しい一覧の並べ替えは、列の定義にある実際の列だけ。同じ値の行が入れ替わらないよう、主キーで並びを固定する
     def apply_list_order(scoped)
       column = list_sort_column
-      return scoped.order(resource.order).order(model.primary_key) unless column
+      return scoped.order(resource.order).order(model.arel_table[model.primary_key]) unless column
 
       scoped.reorder(column.sort => sort_direction, model.primary_key => sort_direction)
     end

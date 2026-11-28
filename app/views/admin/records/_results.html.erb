@@ -10,7 +10,7 @@
   <div class="flex flex-wrap items-center gap-2" data-admin-list-filters>
     <% if (segment = list.segment).any? %>
       <%# 角丸と重なりは join が直下の子（button_to のフォーム）に変数で配り、ボタンが受け継ぐ。フォームには join-item を付けない（枠が二重になる） %>
-      <div class="join" role="group" aria-label="種別">
+      <div class="join" role="group" aria-label="<%= resource.list.segment.label %>">
         <% segment.each do |option| %>
           <%= admin_list_button(resource, option.params, pressed: option.active, label: option.label,
                                 class: ["btn btn-sm join-item", (option.active ? "btn-primary" : "border-base-300 bg-base-100")], data: { admin_segment: option.label }) %>

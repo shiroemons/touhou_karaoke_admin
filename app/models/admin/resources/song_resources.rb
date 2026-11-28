@@ -16,6 +16,8 @@ module Admin
           search: [:title, :title_reading, :song_number, { display_artist: %i[name name_reading], original_songs: [:title] }],
           filters: [
             karaoke_type_filter,
+            # アーティストの一覧の「曲数」から、そのアーティストの配信曲へ絞って移る
+            reference_filter(:display_artist_id, label: 'アーティスト', model: DisplayArtist, title: :name),
             filter(:original_link, label: '原曲紐付け', type: :radio, options: { linked: 'あり', missing: 'なし' }) do |scope, value|
               case value
               when 'linked'
