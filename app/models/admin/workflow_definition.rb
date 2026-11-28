@@ -32,6 +32,12 @@ module Admin
         definitions.reject { |definition| definition.key == 'full' }
       end
 
+      # レーン（Branch）の表示名。全体更新とレーン単体のフローは同じ Branch を使うので、そこから引く
+      def lane_label(lane_key)
+        @lane_labels ||= definitions.flat_map(&:stages).flat_map(&:branches).to_h { |branch| [branch.key, branch.label] }.freeze
+        @lane_labels.fetch(lane_key.to_s)
+      end
+
       def operation_pair?(resource_key, operation_key)
         operation_pairs.include?([resource_key.to_s, operation_key.to_s])
       end

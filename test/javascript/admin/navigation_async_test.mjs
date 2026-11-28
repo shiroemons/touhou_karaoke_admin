@@ -341,3 +341,27 @@ test("full page navigation focuses the new main content", () => {
     globalThis.DOMParser = originalDOMParser
   }
 })
+
+test("page navigation falls back to a full load when the next page uses the new layout", () => {
+  const originalWindow = globalThis.window
+  const originalDOMParser = globalThis.DOMParser
+  const assigned = []
+  globalThis.window = {
+    history: { pushState: () => assert.fail("must not push state for a new-layout page") },
+    location: { origin: "http://example.test", assign: (url) => assigned.push(String(url)) },
+  }
+  globalThis.DOMParser = class DOMParser {
+    parseFromString() {
+      return { querySelector: (selector) => (selector === 'body[data-admin-layout="next"]' ? {} : null) }
+    }
+  }
+
+  try {
+    replaceAdminPage("<html>next</html>", "/admin?partial=1")
+
+    assert.deepEqual(assigned, ["http://example.test/admin"])
+  } finally {
+    globalThis.window = originalWindow
+    globalThis.DOMParser = originalDOMParser
+  }
+})

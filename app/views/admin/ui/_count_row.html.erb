@@ -1,0 +1,19 @@
+<%# 件数の 1 行（行ぜんぶが押せる）。PC 専用の行き先は、スマホでは押せない行にして「PC で作業」と添える %>
+<% content = capture do %>
+  <span class="row-main">
+    <span class="row-label"><%= row.metric.label %></span>
+    <% if row.note.present? || row.pc_only %>
+      <span class="row-note"><%= row.note %><% if row.pc_only %><span class="md:hidden">（PC で作業）</span><% end %></span>
+    <% end %>
+  </span>
+  <span class="row-value"><%= admin_count(row.count, row.metric.unit) %></span>
+<% end %>
+<li data-admin-home-task="<%= row.metric.key %>">
+  <%= link_to row.path, class: ["row-item", ("hidden md:grid" if row.pc_only)],
+              data: { admin_metric: row.metric.key, admin_count: row.count, admin_pc_only: (true if row.pc_only), **admin_nav_turbo_data(row.screen) } do %>
+    <%= content %><%= admin_icon("chevron-right", class: "row-chevron") %>
+  <% end %>
+  <% if row.pc_only %>
+    <div class="row-item md:hidden" data-admin-pc-only-row><%= content %><span class="row-chevron"></span></div>
+  <% end %>
+</li>

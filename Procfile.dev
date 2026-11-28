@@ -1,4 +1,5 @@
 rails: rm -f tmp/pids/server.pid && bin/rails server
 jobs: bin/jobs start
 js: yarn build --watch=forever
-css: yarn build:css --watch=always
+css: yarn build:css:app --watch=always
+css_next: yarn build:css:next --watch=always

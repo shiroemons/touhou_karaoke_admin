@@ -11,6 +11,7 @@ gem 'pg', '~> 1.6'
 gem 'puma', '~> 8.0'
 gem 'rails', '~> 8.1.0'
 gem 'sprockets-rails'
+gem 'turbo-rails', '~> 2.0.23'
 
 gem 'bootsnap', '>= 1.4.2', require: false
 

@@ -1,0 +1,59 @@
+# frozen_string_literal: true
+
+module Admin
+  # 新しい外枠（admin_next）の小さな表示部品。色は tone クラスに任せ、ここでは HTML の形だけを決める
+  module UiHelper
+    # 種別バッジ「● DAM」。点は飾りなので読み上げない
+    def admin_kind_badge(karaoke_type)
+      kind = Badges.kind(karaoke_type)
+      tag.span(class: "kind-badge tone-#{kind.tone}", data: { admin_kind: kind.tone }) do
+        safe_join([tag.span(class: 'kind-dot', aria: { hidden: true }), kind.label])
+      end
+    end
+
+    # 状態ピル「✓ 完了」。note は「14日前」「3件」など、状態の横に添える注意書き
+    def admin_status_badge(state, label: nil, note: nil)
+      status = Badges.status(state)
+      tag.span(class: "status-badge tone-#{status.tone}", data: { admin_status: status.tone }) do
+        safe_join([admin_icon(status.icon), label || status.label, (tag.span(note, class: 'status-note') if note)].compact)
+      end
+    end
+
+    def admin_number(value)
+      tag.span(number_with_delimiter(value), class: 'tabular-nums')
+    end
+
+    # 「28曲」。数字と単位の間は空けない
+    def admin_count(value, unit)
+      tag.span(safe_join([admin_number(value), unit]))
+    end
+
+    def admin_days_ago(days)
+      days.zero? ? '今日' : "#{days}日前"
+    end
+
+    # 切り替え前の旧画面へは Turbo を使わずに移る（旧画面は Turbo を読み込まないため、Turbo で取りに行くと二度読みになる）
+    def admin_nav_turbo_data(item_key)
+      Navigation.next_screen?(item_key) ? {} : { turbo: false }
+    end
+
+    # メニューの「更新」に添える印と、その意味（読み上げとホバーで同じ文を出す）。実行中 > 失敗 > 更新が必要 の 1 つだけ
+    def admin_update_mark(update_status)
+      case update_status.mark
+      when :running
+        percentage = update_status.active_run.percentage
+        label = "実行中 #{percentage}%"
+        [tag.span(class: 'nav-mark tone-running', title: label, data: { admin_nav_mark: :running }) { safe_join([admin_icon('loader-circle'), "#{percentage}%"]) }, label]
+      when :failed
+        [tag.span(admin_icon('circle-x'), class: 'nav-mark tone-failed', title: '前回失敗', data: { admin_nav_mark: :failed }), '前回失敗']
+      when :stale
+        [tag.span(admin_icon('clock-alert'), class: 'nav-mark tone-partial', title: '更新が必要', data: { admin_nav_mark: :stale }), '更新が必要']
+      end
+    end
+
+    def admin_page_title(title)
+      content_for(:title, title)
+      title
+    end
+  end
+end

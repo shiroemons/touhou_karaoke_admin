@@ -11,7 +11,7 @@ module Admin
 
     layout 'admin'
 
-    helper_method :admin_navigation_groups, :admin_resources, :current_user
+    helper_method :admin_navigation_groups, :admin_resources, :current_user, :admin_update_status, :admin_metric_counter
 
     before_action :authenticate_admin
 
@@ -58,6 +58,15 @@ module Admin
 
     def current_user
       AdminUser.new(name: 'Anonymous user')
+    end
+
+    # 新しい外枠のメニューの印とホームで同じ値を使うため、1 リクエストに 1 回だけ読む
+    def admin_update_status
+      @admin_update_status ||= UpdateStatus.current
+    end
+
+    def admin_metric_counter
+      @admin_metric_counter ||= Metrics::Counter.new
     end
 
     def user_not_authorized

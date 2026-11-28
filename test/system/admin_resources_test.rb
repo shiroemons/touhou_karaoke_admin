@@ -14,7 +14,7 @@ class AdminResourcesTest < ApplicationSystemTestCase
   test 'admin dashboard links to songs index' do
     visit admin_root_path
 
-    assert_text '管理画面'
+    assert_selector 'h1', text: 'ホーム'
     click_on '配信曲', match: :first
 
     assert_current_path admin_songs_path, ignore_query: true

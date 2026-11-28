@@ -1,0 +1,48 @@
+/* 新しい外枠（admin_next）の入口。色・文字・角丸などのトークンはこのファイルにだけ書き、
+   部品は admin_next/components.css に置く。hex を書くのはこのファイルだけ。
+   旧画面の CSS（application.tailwind.css）を拾わないよう、新しい画面のファイルだけを読む */
+@import "tailwindcss" source(none);
+@import "./admin_next/components.css";
+@source "../../views/layouts/admin_next.html.erb";
+@source "../../views/admin/ui";
+@source "../../views/admin/dashboard";
+@source "../../helpers/admin/ui_helper.rb";
+@source "../../javascript/admin_next";
+
+@plugin "daisyui" {
+  themes: corporate --default;
+}
+
+/* primary は濃紺のインク（青は DAM 専用にする）。状態の色は 700 番台で文字としても読める濃さにする */
+@plugin "daisyui/theme" {
+  name: "corporate";
+  default: true;
+  --color-primary: #0f172a;
+  --color-primary-content: #ffffff;
+  --color-success: #15803d;
+  --color-success-content: #ffffff;
+  --color-warning: #b45309;
+  --color-warning-content: #ffffff;
+  --color-error: #b91c1c;
+  --color-error-content: #ffffff;
+  --radius-field: 0.375rem;
+  --radius-box: 0.75rem;
+  --radius-selector: 0.375rem;
+}
+
+@theme {
+  --color-dam: #2563eb;
+  --color-joy: #0e7490;
+  --color-utasuki: #7c3aed;
+  --color-ink: #0f172a;
+  /* 補足の文字色（text-muted）。白地で 4.5:1 以上になる濃さ */
+  --color-muted: color-mix(in oklab, var(--color-base-content) 72%, transparent);
+  --radius-pill: 999px;
+  /* 文字は 12/14/16/20/24/32 だけを使う（Tailwind の 3xl を 32px にそろえる） */
+  --text-3xl: 2rem;
+  --text-3xl--line-height: 1.25;
+  --shadow-raised: 0 1px 2px rgb(15 23 42 / 6%), 0 4px 12px rgb(15 23 42 / 6%);
+  --sidebar-width: 14rem;
+  --header-height: 3rem;
+}
+

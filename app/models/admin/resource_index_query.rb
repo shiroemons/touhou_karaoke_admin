@@ -14,7 +14,13 @@ module Admin
     end
 
     def total_count
-      @total_count ||= filtered_scope.count
+      @total_count ||= filtered_count
+    end
+
+    # 一覧の総件数。ホームやメニューの件数（Admin::Metrics）も同じ数え方を使い、押した先の一覧と数字を一致させる。
+    # 先読み（includes）は件数に関係しないので外す（フィルターが関連の表を参照すると、外さない限り JOIN して数えてしまう）
+    def filtered_count
+      filtered_scope.except(:includes).count
     end
 
     def total_pages

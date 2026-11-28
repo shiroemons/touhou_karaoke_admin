@@ -2,260 +2,192 @@ require 'test_helper'
 
 module Admin
   class DashboardControllerTest < ActionDispatch::IntegrationTest
+    # 件数ごとに「絞り込みで外れるもの」と「残るもの」の両方を用意し、フィルターが効いていないと件数がずれるようにする
     setup do
-      @dam_artist = create_display_artist(karaoke_type: 'DAM')
-      @joysound_artist = create_display_artist(karaoke_type: 'JOYSOUND')
-      @music_post_artist = create_display_artist(karaoke_type: 'JOYSOUND(うたスキ)')
+      dam_artist = create_display_artist(karaoke_type: 'DAM')
+      music_post_artist = create_display_artist(karaoke_type: 'JOYSOUND(うたスキ)')
+      circled_artist = create_display_artist(karaoke_type: 'DAM')
+      create_display_artist(name: '曲のないテストアーティスト')
 
-      @dam_song = create_song(display_artist: @dam_artist, karaoke_type: 'DAM')
-      @joysound_song = create_song(display_artist: @joysound_artist, karaoke_type: 'JOYSOUND')
-      @music_post_song = create_song(display_artist: @music_post_artist, karaoke_type: 'JOYSOUND(うたスキ)')
+      create_song(display_artist: dam_artist)
+      create_song(display_artist: music_post_artist)
+      create_song(display_artist: dam_artist).original_songs << create_original_song
+      create_song(display_artist: circled_artist)
+      DisplayArtistsCircle.create!(display_artist: circled_artist, circle: Circle.create!(name: '曲のあるテストサークル'))
+      Circle.create!(name: '空のテストサークル')
 
-      # Song with every distribution URL present, to exercise the FILTER aggregation.
-      @fully_linked_song = create_song(
-        display_artist: @dam_artist,
-        karaoke_type: 'DAM',
-        youtube_url: 'https://youtube.example/watch',
-        nicovideo_url: 'https://nicovideo.example/watch',
-        apple_music_url: 'https://music.apple.example/song',
-        youtube_music_url: 'https://music.youtube.example/watch',
-        spotify_url: 'https://spotify.example/track',
-        line_music_url: 'https://music.line.example/track'
+      registered_dam = DamSong.create!(title: '登録済み候補', url: 'https://example.com/dam/registered', display_artist: dam_artist)
+      DamSong.create!(title: '未登録候補', url: 'https://example.com/dam/unregistered', display_artist: dam_artist)
+      create_song(display_artist: dam_artist, url: registered_dam.url)
+
+      post_attributes = { artist: 'テストアーティスト', producer: 'テスト', delivery_deadline_on: 30.days.from_now.to_date }
+      registered_post = JoysoundMusicPost.create!(title: '登録済み', url: 'https://example.com/mp/1', joysound_url: 'https://example.com/joy/mp1', **post_attributes)
+      JoysoundMusicPost.create!(title: '未登録', url: 'https://example.com/mp/2', joysound_url: 'https://example.com/joy/mp2', **post_attributes)
+      create_song(display_artist: music_post_artist, url: registered_post.joysound_url)
+    end
+
+    test 'home uses the new layout and marks itself current in the menu' do
+      get admin_root_path
+
+      assert_response :success
+      assert_select 'title', 'ホーム | 東方カラオケ管理'
+      assert_select 'body[data-admin-layout="next"]'
+      assert_select 'script[src*="/admin_next"]'
+      assert_select 'script[src*="/application"]', count: 0
+      assert_select 'h1', 'ホーム'
+      assert_select '[data-admin-nav] [aria-current="page"]', count: 1
+      assert_select '[data-admin-nav-item="home"][aria-current="page"]'
+      # 切り替え前の旧画面へは Turbo を使わずに移る
+      assert_select '[data-admin-nav-item="songs"][data-turbo="false"]'
+      assert_select '[data-admin-nav-item="home"][data-turbo]', count: 0
+    end
+
+    test 'collapsed menu groups are closed by the server and keep their links' do
+      get admin_root_path
+
+      assert_select '[data-controller="disclosure"]' do
+        assert_select 'button[aria-expanded="false"][aria-controls=?]', 'admin-nav-group-3'
+        assert_select '#admin-nav-group-3[hidden] [data-admin-nav-item="dam_songs"]'
+      end
+    end
+
+    test 'header search sends the query to the songs list' do
+      get admin_root_path
+
+      assert_select '[data-controller="global-search"] form[role="search"][action=?][method="get"]', admin_songs_path do
+        assert_select 'input[type="search"][name="q"][aria-keyshortcuts="/"]'
+        assert_select 'button[aria-label="検索を閉じる"]'
+      end
+    end
+
+    test 'without any update record the next action asks to run the full update' do
+      get admin_root_path
+
+      assert_select '[data-admin-next-action="stale"]' do
+        assert_select '[data-admin-next-action-message]', text: /全体更新を実行しましょう（まだ記録がありません）/
+        assert_select 'a[data-admin-next-action-link][href=?]', admin_workflow_path, text: /更新画面へ/
+      end
+      assert_select '[data-admin-nav-item="workflow"][aria-label="更新、更新が必要"]'
+      assert_select '[data-admin-home-no-record]'
+      assert_select '[data-admin-lane]', count: 0
+    end
+
+    test 'after a recent full update the next action points to manual work' do
+      record_full_update
+
+      get admin_root_path
+
+      assert_select '[data-admin-next-action="original_missing"]' do
+        # 原曲紐付けは PC 専用なので、スマホではボタンを出さずに案内だけを出す
+        assert_select 'a[data-admin-pc-only][href=?][data-turbo="false"]', admin_karaoke_song_bulk_edit_path
+        assert_select 'p', text: 'この作業は PC で開いてください。'
+      end
+      assert_select '[data-admin-home-full-update] [data-admin-status="completed"]'
+      assert_select '[data-admin-home-full-update] time[datetime]'
+      assert_select '[data-admin-lane="dam"] [data-admin-status="completed"]'
+      assert_select '[data-admin-nav-item="workflow"] [data-admin-nav-mark]', count: 0
+      # 原曲紐付けの行も、スマホでは押せない行にする
+      assert_select '[data-admin-home-task="original_missing"] a[data-admin-pc-only]', 1
+      assert_select '[data-admin-home-task="original_missing"] [data-admin-pc-only-row]', text: /PC で作業/
+    end
+
+    test 'a failed lane shows in the menu and in the next action' do
+      record_full_update(state: 'partial', lane_states: { 'dam' => 'failed' })
+
+      get admin_root_path
+
+      assert_select '[data-admin-next-action="failed"] [data-admin-next-action-message]', text: /DAMの前回の更新が失敗しました/
+      assert_select '[data-admin-nav-item="workflow"][aria-label="更新、前回失敗"]'
+      assert_select '[data-admin-lane="dam"] [data-admin-status="failed"]'
+      assert_select '[data-admin-lane="joysound"] [data-admin-status="completed"]'
+    end
+
+    test 'a running update comes first and links to its progress' do
+      record_full_update
+      run_id = OperationProgress::Record.create!(
+        operation_key: 'workflow:full', state: 'running', status: 'running', label: '全体更新', percentage: 45, result: {}
+      ).id
+
+      get admin_root_path
+
+      assert_select '[data-admin-next-action="running"]' do
+        assert_select '[data-admin-next-action-message]', text: /45%/
+        assert_select 'a[href=?]', admin_workflow_steps_path('full', run_id:)
+      end
+      assert_select '[data-admin-nav-item="workflow"][aria-label="更新、実行中 45%"]'
+      assert_select '[data-admin-home-full-update] [data-admin-status="running"]'
+    end
+
+    test 'a full update left running after its worker died shows as stopped' do
+      record_full_update(finished_at: 3.days.ago)
+      stale_time = OperationProgress::CACHE_TTL.ago - 1.minute
+      OperationProgress::Record.create!(
+        operation_key: 'workflow:full', state: 'running', status: 'running', label: '全体更新', percentage: 30, result: {},
+        created_at: stale_time, updated_at: stale_time
       )
 
-      # Song with explicit empty-string URLs (the DB default), to confirm the boundary
-      # between empty string and a present value is handled identically to the scopes.
-      @empty_url_song = create_song(
-        display_artist: @dam_artist,
-        karaoke_type: 'DAM',
-        youtube_url: '',
-        nicovideo_url: '',
-        apple_music_url: '',
-        youtube_music_url: '',
-        spotify_url: '',
-        line_music_url: ''
-      )
-
-      original_song = create_original_song
-      @linked_song = create_song(display_artist: @dam_artist, karaoke_type: 'DAM')
-      @linked_song.original_songs << original_song
-    end
-
-    test 'renders successfully' do
       get admin_root_path
 
-      assert_response :success
-      assert_select '.admin-dashboard-freshness time[datetime]'
-      assert_select 'form[action=?][method="post"] button[aria-label="ダッシュボードを再集計"]', admin_dashboard_refresh_path, text: '再集計'
+      assert_select '[data-admin-home-full-update] [data-admin-status="failed"]', text: /中断/
+      assert_select '[data-admin-next-action="running"]', count: 0
     end
 
-    test 'dashboard insight headings have unique accessible ids' do
+    test 'every home count links to its list' do
       get admin_root_path
 
-      assert_response :success
-
-      heading_ids = css_select('.admin-dashboard-insight-group[aria-labelledby]').pluck('aria-labelledby')
-      assert_equal heading_ids.length, heading_ids.uniq.length
-      heading_ids.each { |heading_id| assert_select "##{heading_id}", 1 }
+      assert_equal Metrics::DEFINITIONS.keys.map(&:to_s).sort, css_select('[data-admin-metric]').pluck('data-admin-metric').sort
     end
 
-    test 'delivery type metrics match individually computed scope counts' do
-      get admin_root_path
+    # 1 テストで複数の一覧を開くと、別々のリクエストの同じ問い合わせが N+1 と判定されるので、件数ごとに分ける
+    Metrics::DEFINITIONS.each_value do |metric|
+      test "home #{metric.key} count matches the list it links to" do
+        get admin_root_path
+        link = css_select("[data-admin-metric=\"#{metric.key}\"]").first
+        count = link['data-admin-count']
 
-      assert_response :success
+        assert_operator count.to_i, :<, metric.resource.model.count, 'データが絞り込みで減らないと、一致を確かめたことにならない'
+
+        get link['href']
+
+        assert_response :success
+        if metric.key == :original_missing
+          assert_select '.admin-page-count strong', count
+        else
+          assert_select '[data-admin-result-summary][data-total-count=?]', count
+        end
+      end
+    end
+
+    test 'song totals and link rate match the songs table' do
+      get admin_root_path
 
       total = Song.count
-      metrics = delivery_type_metrics_from_response
-
-      assert_equal Song.dam.count, metrics.fetch('dam').fetch(:value)
-      assert_equal Song.joysound.count, metrics.fetch('joysound').fetch(:value)
-      assert_equal Song.music_post.count, metrics.fetch('music-post').fetch(:value)
-
-      metrics.each_value { |metric| assert_equal total, metric.fetch(:total) }
+      linked = Song.with_original_songs.count
+      assert_select '[data-admin-home-songs-total]', total.to_fs(:delimited)
+      assert_select '[data-admin-home-songs] [role="img"][aria-label^="配信曲の種別内訳: "]'
+      assert_select '[data-admin-home-link-rate=?]', (linked * 100.0 / total).floor(1).to_s
     end
 
-    test 'priority metrics link to actionable filtered admin pages' do
-      get admin_root_path
+    test 'home stays within its query budget' do
+      record_full_update
+
+      statements = capture_sql_statements { get admin_root_path }
 
       assert_response :success
-
-      metrics = controller.send(:priority_metrics).index_by { |metric| metric.fetch(:label) }
-      assert_equal Song.missing_original_songs.count, metrics.fetch('原曲未紐付け').fetch(:value)
-      assert_equal admin_songs_path(filters: { original_link: 'missing' }), metrics.fetch('原曲未紐付け').fetch(:path)
-      assert_equal JoysoundMusicPost.where(delivery_deadline_on: ...Admin::DeliveryDeadlineWindows.current_date).count, metrics.fetch('期限切れ').fetch(:value)
-      assert_equal admin_joysound_music_posts_path(filters: { delivery_deadline_on: 'expired' }), metrics.fetch('期限切れ').fetch(:path)
-      assert_equal Song.music_post.missing_original_songs.count, metrics.fetch('MP原曲未紐付け').fetch(:value)
-      assert_equal admin_songs_path(filters: { karaoke_type: 'joysound_music_post', original_link: 'missing' }), metrics.fetch('MP原曲未紐付け').fetch(:path)
-    end
-
-    test 'karaoke type distribution is zero for a type with no songs' do
-      Song.where(karaoke_type: 'JOYSOUND(うたスキ)').destroy_all
-
-      get admin_root_path
-
-      assert_response :success
-
-      metrics = delivery_type_metrics_from_response
-      assert_equal 0, metrics.fetch('music-post').fetch(:value)
-      assert_equal Song.music_post.count, metrics.fetch('music-post').fetch(:value)
-    end
-
-    test 'dashboard summary matches individually computed counts' do
-      get admin_root_path
-
-      assert_response :success
-
-      summary = controller.send(:dashboard_summary)
-      assert_equal Song.count, summary.fetch(:total_songs)
-      assert_equal Song.with_original_songs.count, summary.fetch(:linked_songs)
-      assert_equal Song.missing_original_songs.count, summary.fetch(:missing_songs)
-      assert_equal OriginalSong.count, summary.fetch(:original_songs)
-      assert_equal DisplayArtist.count, summary.fetch(:display_artists)
-      assert_equal Circle.count, summary.fetch(:circles)
-    end
-
-    test 'dashboard linked metric includes original and other categories' do
-      original_category_song = create_song(display_artist: @dam_artist, karaoke_type: 'DAM')
-      original_category_song.original_songs << create_original_song(title: 'オリジナル')
-
-      get admin_root_path
-
-      assert_response :success
-
-      summary = controller.send(:dashboard_summary)
-      assert_not_includes Song.touhou_arrange.pluck(:id), original_category_song.id
-      assert_equal Song.with_original_songs.count, summary.fetch(:linked_songs)
-      assert_equal summary.fetch(:linked_songs), summary.fetch(:total_songs) - summary.fetch(:missing_songs)
-    end
-
-    test 'insight groups match individually computed counts' do
-      get admin_root_path
-
-      assert_response :success
-
-      groups = controller.send(:insight_groups)
-      data_status_metrics = groups.find { |group| group[:label] == 'データ状態' }.fetch(:metrics)
-      assert_equal Song.count, data_status_metrics.find { |metric| metric[:label] == '総楽曲数' }.fetch(:value)
-      assert_equal Song.with_original_songs.count, data_status_metrics.find { |metric| metric[:label] == '原曲紐付け済み' }.fetch(:value)
-      assert_equal Song.missing_original_songs.count, data_status_metrics.find { |metric| metric[:label] == '原曲未紐付け' }.fetch(:value)
-
-      master_data_metrics = groups.find { |group| group[:label] == 'マスタデータ' }.fetch(:metrics)
-      assert_equal OriginalSong.count, master_data_metrics.find { |metric| metric[:label] == '原曲' }.fetch(:value)
-      assert_equal Circle.count, master_data_metrics.find { |metric| metric[:label] == 'サークル' }.fetch(:value)
-      assert_equal DisplayArtist.count, master_data_metrics.find { |metric| metric[:label] == 'アーティスト' }.fetch(:value)
-
-      music_post_metrics = groups.find { |group| group[:label] == 'ミュージックポスト' }.fetch(:metrics)
-      assert_equal Song.music_post.count, music_post_metrics.find { |metric| metric[:label] == '配信曲' }.fetch(:value)
-      assert_equal Song.music_post.with_original_songs.count, music_post_metrics.find { |metric| metric[:label] == '原曲紐付け済み' }.fetch(:value)
-      assert_equal Song.music_post.missing_original_songs.count, music_post_metrics.find { |metric| metric[:label] == '原曲未紐付け' }.fetch(:value)
-    end
-
-    test 'delivery type and shared summary counts are memoized per request' do
-      sql = capture_sql { get admin_root_path }
-
-      assert_response :success
-
-      # delivery_type_metrics: karaoke_type breakdown consolidated into a single GROUP BY.
-      group_by_karaoke_type = sql.select { |statement| statement.include?('GROUP BY "songs"."karaoke_type"') }
-      assert_equal 1, group_by_karaoke_type.size, "expected a single karaoke_type GROUP BY query, got: #{group_by_karaoke_type}"
-
-      # dashboard_summary / insight_groups share the same memoized counts, so each of these
-      # should be issued only once despite being referenced from two different methods.
-      missing_original_songs_queries = sql.select { |statement| statement.include?('"songs_original_songs"."id" IS NULL') }
-      assert_equal 2, missing_original_songs_queries.size, "expected missing original song counts to be memoized, got: #{missing_original_songs_queries}"
-    end
-
-    test 'dashboard counts are served from cache on subsequent requests' do
-      with_cache_store(ActiveSupport::Cache::MemoryStore.new) do
-        first_sql = capture_sql { get admin_root_path }
-        assert_response :success
-
-        # 初回リクエストで集計クエリが発行され、キャッシュへ書き込まれる。
-        assert_equal 1, count_matching(first_sql, 'GROUP BY "songs"."karaoke_type"')
-        assert_operator count_matching(first_sql, 'COUNT(*)'), :positive?
-
-        second_sql = capture_sql { get admin_root_path }
-        assert_response :success
-
-        # 2回目はキャッシュヒットのため COUNT 系集計クエリが再発行されない。
-        assert_equal 0, count_matching(second_sql, 'GROUP BY "songs"."karaoke_type"')
-        assert_equal 0, count_matching(second_sql, 'COUNT(*)')
-      end
-    end
-
-    test 'dashboard refresh clears the cached counts before the next request' do
-      with_cache_store(ActiveSupport::Cache::MemoryStore.new) do
-        get admin_root_path
-        assert_response :success
-        assert Rails.cache.exist?(DashboardController::DASHBOARD_CACHE_KEY)
-
-        post admin_dashboard_refresh_path
-
-        assert_redirected_to admin_root_path
-        assert_equal I18n.t('admin.dashboard_refreshed'), flash[:notice]
-        assert_not Rails.cache.exist?(DashboardController::DASHBOARD_CACHE_KEY)
-
-        get admin_root_path
-        assert_response :success
-        assert Rails.cache.exist?(DashboardController::DASHBOARD_CACHE_KEY)
-        assert_equal Song.count, controller.send(:dashboard_summary).fetch(:total_songs)
-      end
-    end
-
-    test 'cached counts match individually computed values' do
-      with_cache_store(ActiveSupport::Cache::MemoryStore.new) do
-        get admin_root_path
-        assert_response :success
-
-        cached = Rails.cache.fetch(DashboardController::DASHBOARD_CACHE_KEY)
-        assert_equal Song.count, cached.fetch(:total_songs)
-        assert_equal Song.with_original_songs.count, cached.fetch(:linked_songs)
-        assert_equal Song.missing_original_songs.count, cached.fetch(:missing_original_songs)
-        assert_equal Song.with_original_songs.count, cached.fetch(:with_original_songs)
-        assert_equal Song.music_post.with_original_songs.count, cached.fetch(:music_post_with_original_songs)
-        assert_equal OriginalSong.count, cached.fetch(:original_songs)
-        assert_equal DisplayArtist.count, cached.fetch(:display_artists)
-        assert_equal Circle.count, cached.fetch(:circles)
-        assert_equal Original.count, cached.fetch(:originals)
-        assert_equal KaraokeDeliveryModel.count, cached.fetch(:karaoke_delivery_models)
-        assert_equal JoysoundMusicPost.count, cached.fetch(:joysound_music_posts)
-        assert_equal Song.music_post.missing_original_songs.count, cached.fetch(:music_post_missing_original_songs)
-        assert_equal Song.group(:karaoke_type).count, cached.fetch(:karaoke_type_counts)
-        assert_match(/\A\d{4}-\d{2}-\d{2}T/, cached.fetch(:generated_at))
-      end
+      assert_operator statements.size, :<=, 25, statements.join("\n")
     end
 
     private
 
-    def count_matching(statements, fragment)
-      statements.count { |statement| statement.include?(fragment) }
-    end
-
-    def with_cache_store(store)
-      original = Rails.cache
-      Rails.cache = store
-      yield
-    ensure
-      store.clear
-      Rails.cache = original
-    end
-
-    def delivery_type_metrics_from_response
-      controller.send(:delivery_type_metrics).index_by { |metric| metric.fetch(:key) }
-    end
-
-    def capture_sql
-      statements = []
-      subscriber = ActiveSupport::Notifications.subscribe('sql.active_record') do |*args|
-        payload = args.last
-        next if payload[:name].in?(%w[SCHEMA TRANSACTION])
-
-        statements << payload[:sql].squish
+    def record_full_update(state: 'completed', lane_states: {}, finished_at: 1.day.ago)
+      lanes = OperationHistory::LANE_KEYS.index_with do |lane_key|
+        lane_state = lane_states.fetch(lane_key, 'completed')
+        { 'state' => lane_state, 'finished_at' => finished_at.iso8601, 'created_count' => 0, 'failed_count' => lane_state == 'completed' ? 0 : 1 }
       end
-      yield
-      statements
-    ensure
-      ActiveSupport::Notifications.unsubscribe(subscriber) if subscriber
+      OperationProgress::Record.create!(
+        operation_key: 'workflow:full', state:, status: state, label: '全体更新', percentage: 100,
+        result: { 'lanes' => lanes }, created_at: finished_at, updated_at: finished_at, finished_at:
+      )
     end
   end
 end

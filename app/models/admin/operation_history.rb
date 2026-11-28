@@ -3,7 +3,7 @@
 module Admin
   # 実行記録（admin_operation_progresses）から「前回どうなったか」を読む
   class OperationHistory
-    Run = Data.define(:id, :operation_key, :state, :status, :label, :result, :created_at, :finished_at) do
+    Run = Data.define(:id, :operation_key, :state, :status, :label, :percentage, :result, :created_at, :finished_at) do
       def active? = state.in?(OperationProgress::ACTIVE_STATES)
       def finished? = state.in?(OperationProgress::FINISHED_STATES)
       def succeeded? = state.in?(OperationProgress::SUCCEEDED_STATES)
@@ -66,6 +66,7 @@ module Admin
           state: record.state,
           status: record.status,
           label: record.label,
+          percentage: record.percentage.to_i,
           result: record.result.to_h,
           created_at: record.created_at,
           finished_at: record.finished_at

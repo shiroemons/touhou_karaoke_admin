@@ -29,51 +29,6 @@ module Admin
       @joysound_utasuki = SongWithJoysoundUtasuki.create!(song: @song, delivery_deadline_date: Admin::DeliveryDeadlineWindows.current_date, url: 'https://example.com/utasuki')
     end
 
-    test 'dashboard renders navigation to admin resources' do
-      get admin_root_path
-
-      assert_response :success
-      assert_select '.admin-dashboard-hero h1', text: '管理画面'
-      assert_select '.admin-dashboard-feature-card', text: /配信曲/
-      assert_select '.admin-dashboard-status-list', text: /原曲紐付け済み/
-      assert_select '.admin-dashboard-status-card[aria-label="原曲紐付け状況"]'
-      assert_select '.admin-dashboard-type-card[aria-labelledby="admin-dashboard-type-heading"] h2#admin-dashboard-type-heading', text: '配信種別'
-      assert_select '.admin-dashboard-type-ring', text: /配信/
-      assert_select '.admin-dashboard-type-legend dt', text: 'DAM'
-      assert_select '.admin-dashboard-type-legend dt', text: 'JOYSOUND'
-      assert_select '.admin-dashboard-type-legend dt', text: 'ミュージックポスト'
-      assert_select '.admin-dashboard-section-heading h2', text: '優先確認'
-      assert_select '.admin-dashboard-priority-card', text: /原曲未紐付け/
-      assert_select '.admin-dashboard-priority-card', text: /期限切れ/
-      assert_select '.admin-dashboard-delivery-summary h3', text: '配信種別の内訳'
-      assert_select '.admin-dashboard-delivery-summary', text: /DAM/
-      assert_select '.admin-dashboard-bar-group', false
-      assert_select '.admin-dashboard-workflow', false
-      assert_select 'a.admin-nav-link', text: /更新/
-      assert_select 'aside.admin-sidebar[aria-label="管理サイドバー"]'
-      assert_select 'nav#admin-navigation.admin-nav[aria-label="管理メニュー"]'
-      assert_select '.admin-nav-group-primary[aria-label="メイン"] a.admin-nav-link-primary', text: /配信曲/
-      assert_operator response.body.index('aria-label="メイン"'), :<, response.body.index('aria-label="運用"')
-      assert_select '.admin-dashboard-action-link', text: 'DAM候補を配信曲へ登録'
-      css_select('.admin-dashboard-action-group, .admin-dashboard-management-panel').each do |section|
-        heading_id = section['aria-labelledby']
-        assert heading_id.present?
-        assert_select "##{heading_id}", text: section.at_css('h3').text
-      end
-      assert_select 'a.admin-skip-link[href="#admin-main-content"]', text: '本文へスキップ'
-      assert_select 'main#admin-main-content.admin-main[aria-busy="false"][tabindex="-1"][data-admin-page-content]'
-      assert_select '.admin-dashboard-insight-group h3', text: 'データ状態'
-      assert_select '.admin-dashboard-insight-group h3', text: 'マスタデータ'
-      assert_select '.admin-dashboard-insight-group h3', text: 'ミュージックポスト'
-      assert_select '.admin-insight-card span', text: '原曲未紐付け'
-      assert_select '.admin-insight-card span', text: '期限切れ'
-      assert_select '.admin-dashboard-management-panel h3', text: 'メイン'
-      assert_select '.admin-dashboard-management-panel h3', text: '配信管理'
-      assert_select '.admin-dashboard-management-primary', text: /まず見る/
-      assert_select '.admin-dashboard-management-primary', text: /配信曲/
-      assert_select 'a.admin-dashboard-management-link', text: /原曲/
-    end
-
     test 'admin basic auth is optional by default' do
       get admin_root_path
 
@@ -94,7 +49,7 @@ module Admin
         get admin_root_path, headers: basic_auth_headers('admin', 'secret')
 
         assert_response :success
-        assert_select '.admin-dashboard-hero h1', text: '管理画面'
+        assert_select 'h1', text: 'ホーム'
       end
     end
 
@@ -1285,27 +1240,6 @@ module Admin
       assert_equal 'サークル', Admin::ChangeLog.last.resource_label
     end
 
-    test 'resource writes invalidate dashboard counts' do
-      with_cache_store(ActiveSupport::Cache::MemoryStore.new) do
-        Rails.cache.write(DashboardCache::KEY, { total_songs: 1 })
-
-        post admin_circles_path, params: { circle: { name: '集計無効化サークル' } }
-        assert_redirected_to admin_circle_path(Circle.order(:created_at).last)
-        assert_not Rails.cache.exist?(DashboardCache::KEY)
-
-        Rails.cache.write(DashboardCache::KEY, { total_songs: 1 })
-        patch admin_song_path(@song), params: { song: { youtube_url: 'https://youtube.example/cache-invalidation' } }
-        assert_redirected_to admin_song_path(@song)
-        assert_not Rails.cache.exist?(DashboardCache::KEY)
-
-        artist = DisplayArtist.create!(karaoke_type: 'DAM', name: '集計無効化削除', url: 'https://example.com/cache-invalidation')
-        Rails.cache.write(DashboardCache::KEY, { total_songs: 1 })
-        delete admin_display_artist_path(artist)
-        assert_redirected_to admin_display_artists_path
-        assert_not Rails.cache.exist?(DashboardCache::KEY)
-      end
-    end
-
     test 'does not create a circle with a duplicate name' do
       assert_no_difference -> { Circle.count } do
         post admin_circles_path, params: { circle: { name: @circle.name } }
@@ -1487,7 +1421,7 @@ module Admin
 
       assert_redirected_to admin_root_path
       follow_redirect!
-      assert_select '.admin-flash-alert', text: 'この操作を実行する権限がありません。'
+      assert_select '[data-admin-flash="alert"]', text: 'この操作を実行する権限がありません。'
     end
 
     test 'denies access when policy does not allow the action' do
@@ -1495,7 +1429,7 @@ module Admin
 
       assert_redirected_to admin_root_path
       follow_redirect!
-      assert_select '.admin-flash-alert', text: 'この操作を実行する権限がありません。'
+      assert_select '[data-admin-flash="alert"]', text: 'この操作を実行する権限がありません。'
     end
 
     test 'renders collection action page with description dialog and progress' do
@@ -1975,15 +1909,6 @@ module Admin
     end
 
     private
-
-    def with_cache_store(store)
-      original_cache = Rails.cache
-      Rails.cache = store
-      yield
-    ensure
-      store.clear
-      Rails.cache = original_cache
-    end
 
     def operation_index(resource_key, handler)
       ResourceRegistry.fetch(resource_key).operations.index { |operation| operation.handler == handler }

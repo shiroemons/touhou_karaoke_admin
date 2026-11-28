@@ -243,6 +243,12 @@ const isAsyncAdminPageLink = (link, event) => {
 
 export const replaceAdminPage = (html, url, { pushState = true } = {}) => {
   const nextDocument = new DOMParser().parseFromString(html, "text/html")
+  // 新しい外枠に切り替え済みの画面は中身を差し替えられないので、普通に移動する
+  if (nextDocument.querySelector('body[data-admin-layout="next"]')) {
+    window.location.assign(adminPageUrl(url))
+    return
+  }
+
   const nextContent = nextDocument.querySelector("[data-admin-page-content]")
   const currentContent = document.querySelector("[data-admin-page-content]")
 
