@@ -74,7 +74,6 @@ module Admin
               confirmation: 'JOYSOUNDミュージックポストの全メンテナンスを実行します。実行しますか？'
             )
           ],
-          strong_parameters: %i[joysound_url],
           list: joysound_music_post_list
         )
       end

@@ -43,6 +43,8 @@ module Admin
     end
 
     def resource(**attributes)
+      raise ArgumentError, 'strong_parameters are derived from the editable fields' if attributes.key?(:strong_parameters)
+
       fields = attributes.fetch(:fields)
 
       Resource.new(
@@ -56,7 +58,8 @@ module Admin
         filters: attributes.fetch(:filters, []),
         fields:,
         operations: attributes.fetch(:operations, []),
-        strong_parameters: attributes.fetch(:strong_parameters, nil) || fields.reject(&:readonly).map(&:name),
+        # 受け取る値は編集できる項目から作る（入力欄と受け取る値がずれると、保存したと出て値が黙って捨てられる）
+        strong_parameters: fields.reject(&:readonly).map(&:name),
         list: attributes.fetch(:list)
       )
     end

@@ -23,6 +23,7 @@ module Admin
             association_presence_filter(:songs, label: '曲', association: :songs),
             presence_filter(:name_reading, label: '読み', present_label: '読みあり', blank_label: '読みなし')
           ],
+          # サークルは項目に入れない（付け替えは履歴を残す専用の口 DisplayArtistsController#circles だけで受ける）
           fields: [
             field(:karaoke_type, label: 'カラオケ種別', readonly: true),
             field(:name, label: 'アーティスト名', readonly: true),
@@ -56,9 +57,7 @@ module Admin
                 { name: :export_tsv, label: '削除結果TSV', description: '削除したアーティストをTSVで出力する', type: :checkbox, checked: true, required: false }
               ]
             )
-          ],
-          # サークルの付け替えは履歴を残す専用の口（DisplayArtistsController#circles）だけで受ける
-          strong_parameters: %i[name_reading url]
+          ]
         )
       end
     end

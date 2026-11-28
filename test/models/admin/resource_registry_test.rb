@@ -90,12 +90,21 @@ module Admin
       end
     end
 
-    # 両方向で一致させる。入力欄があるのに受け取らないと、保存したと出て値が黙って捨てられる
-    test 'strong parameters match the editable form fields' do
+    # 受け取る値は編集できる項目から作るので、編集できる項目はモデルの列でなければならない（列でない名前を受け取ると保存で落ちる）
+    test 'editable fields are model columns and are what the update accepts' do
       ResourceRegistry.all.each_value do |resource|
-        editable_field_names = resource.form_fields.map { |field| field.name.to_sym }
+        resource.form_fields.each do |field|
+          assert_includes resource.model.column_names, field.name.to_s, "#{resource.key}.#{field.name}"
+        end
+        assert_equal resource.form_fields.map(&:name), resource.strong_parameters, resource.key
+      end
+    end
 
-        assert_equal editable_field_names.sort, flatten_parameter_keys(resource.strong_parameters).sort, resource.key
+    test 'strong parameters cannot be listed apart from the fields' do
+      builder = Class.new { include ResourceRegistryBuilder }.new
+
+      assert_raises(ArgumentError) do
+        builder.send(:resource, key: :song, model: Song, label: '配信曲', title: :title, fields: [], strong_parameters: %i[title], list: nil)
       end
     end
 
@@ -262,17 +271,6 @@ module Admin
       values = items.map { |item| item.public_send(attribute).to_s }
 
       assert_equal values.uniq, values, "#{label} must be unique"
-    end
-
-    def flatten_parameter_keys(parameters)
-      parameters.flat_map do |parameter|
-        case parameter
-        when Hash
-          parameter.keys
-        else
-          parameter
-        end
-      end.map(&:to_sym)
     end
 
     def assert_valid_includes(model, includes, resource_key)
