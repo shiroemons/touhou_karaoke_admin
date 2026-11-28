@@ -4,7 +4,7 @@
 <% if names.any? %>
   <span class="flex min-w-0 max-w-[35vw] flex-wrap items-center gap-x-2 gap-y-0.5 text-sm md:max-w-none" title="<%= names.join("、") %>" data-admin-artists="<%= names.size %>">
     <% names.first(2).each do |name| %><span class="max-w-full truncate"><%= name %></span><% end %>
-    <% if names.size > 2 %><span class="text-xs text-muted tabular-nums" aria-label="ほか<%= names.size - 2 %>件">+<%= names.size - 2 %></span><% end %>
+    <% if names.size > 2 %><span class="text-xs text-muted tabular-nums" data-admin-more-count="<%= names.size - 2 %>"><%= admin_abbr("+#{names.size - 2}", "ほか#{names.size - 2}人") %></span><% end %>
   </span>
 <% else %>
   <span class="text-sm text-muted" data-admin-artists="0">なし</span>

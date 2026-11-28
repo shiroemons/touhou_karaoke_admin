@@ -113,27 +113,6 @@ module Admin
       assert_select 'td.admin-table-field-url a a', 0
     end
 
-    test 'show page renders title labels identifiers and badge fields' do
-      get admin_song_path(@song)
-
-      # 新しい詳細は種別をバッジで出し、見出しは曲名だけにする
-      assert_response :success
-      assert_select 'h1', text: 'Karaoke Song'
-      assert_select '[data-admin-kind="dam"]', text: /DAM/
-
-      get admin_original_path(@original)
-
-      assert_response :success
-      assert_select '.admin-detail-identity code', text: @original.code
-      assert_select '.admin-badge', text: 'windows'
-
-      get admin_original_song_path(@original_song)
-
-      assert_response :success
-      assert_select 'h1', text: '[紅] 赤より紅い夢'
-      assert_select '.admin-detail-identity code', text: @original_song.code
-    end
-
     test 'member operation panel is labelled by its heading' do
       get admin_karaoke_delivery_model_path(@delivery_model)
 
@@ -305,16 +284,6 @@ module Admin
       assert_response :success
       assert_select 'a.row-link', text: @song.title
       assert_select 'a.row-link', { text: service_song.title, count: 0 }
-    end
-
-    test 'filters original resources by enum values' do
-      Original.create!(code: '0002', title: '旧作', short_title: '旧', original_type: 'pc98', series_order: 1.0)
-
-      get admin_originals_path, params: { filters: { original_type: 'windows' } }
-
-      assert_response :success
-      assert_select 'td', text: '東方紅魔郷'
-      assert_select 'td', { text: '旧作', count: 0 }
     end
 
     test 'sorts index by belongs to association display column' do

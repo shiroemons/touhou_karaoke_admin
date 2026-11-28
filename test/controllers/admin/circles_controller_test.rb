@@ -59,7 +59,7 @@ module Admin
           assert_select 'span.truncate', 2
           assert_select 'span.truncate', text: '一人目'
           assert_select 'span.truncate', text: '二人目'
-          assert_select 'span[aria-label="ほか2件"]', text: '+2'
+          assert_select '[data-admin-more-count="2"] .sr-only', text: 'ほか2人'
         end
         assert_select 'td', text: '2'
       end

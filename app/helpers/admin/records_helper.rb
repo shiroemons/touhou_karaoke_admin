@@ -21,6 +21,12 @@ module Admin
       Admin::ResourceRegistry.fetch(key).list.present? ? data : data.merge(turbo: false)
     end
 
+    # 見た目は短い記号（「+2」「—」「D」など）、読み上げは文で。役割のない span の aria-label は読み上げソフトに届かないので、
+    # 記号は読み上げから外し、文は画面の外に置く
+    def admin_abbr(visible, spoken)
+      safe_join([tag.span(visible, aria: { hidden: true }), tag.span(spoken, class: 'sr-only')])
+    end
+
     def admin_list_column_class(column)
       [PRIORITY_CLASSES.fetch(column.priority), WIDTH_CLASSES[column.width], ('text-end' if column.align == :end)].compact.join(' ')
     end
@@ -58,7 +64,7 @@ module Admin
       case column.format
       when :date then admin_date(value)
       when :number then admin_number(value)
-      else value.presence || tag.span('—', class: 'text-muted', aria: { label: 'なし' })
+      else value.presence || tag.span(admin_abbr('—', 'なし'), class: 'text-muted')
       end
     end
 

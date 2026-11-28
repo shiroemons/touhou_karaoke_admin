@@ -11,10 +11,11 @@ module Admin
           model: Original,
           label: '原作',
           title: :title,
-          includes: [{ original_songs: :original }],
+          includes: %i[original_songs],
+          order: original_default_order,
           search: %i[title short_title],
           filters: [
-            exact_filter(:original_type, label: '種別', options: Original.original_types.keys.index_with(&:itself))
+            exact_filter(:original_type, label: '種別', options: original_type_options)
           ],
           fields: [
             field(:code, label: 'コード', form: true, readonly: true, sortable: true),
@@ -23,7 +24,8 @@ module Admin
             field(:original_type, label: '種別', type: :badge, readonly: true, options: Original.original_types.keys),
             field(:series_order, label: 'シリーズ順', type: :number, readonly: true, sortable: true)
           ],
-          associations: %i[original_songs]
+          associations: %i[original_songs],
+          list: original_list
         )
       end
 
@@ -33,13 +35,10 @@ module Admin
           model: OriginalSong,
           label: '原曲',
           title: ->(record) { "[#{record.original&.short_title}] #{record.title}" },
-          includes: %i[original songs],
+          includes: %i[original],
           order: { code: :asc },
           search: [:title],
-          filters: [
-            boolean_filter(:is_duplicate, label: '重複フラグ', true_label: '重複のみ', false_label: '重複以外'),
-            association_exact_filter(:original_type, label: '原作種別', association: :original, column: :original_type, options: Original.original_types.keys.index_with(&:itself))
-          ],
+          filters: original_song_filters,
           fields: [
             field(:code, label: 'コード', form: true, readonly: true, sortable: true),
             field(:original, label: '原作', type: :belongs_to, form: false, link: true, sortable: true),
@@ -49,7 +48,8 @@ module Admin
             field(:track_number, label: 'トラック番号', type: :number, readonly: true, sortable: true),
             field(:is_duplicate, label: '重複フラグ', type: :boolean, readonly: true, sortable: true)
           ],
-          associations: %i[songs]
+          associations: %i[songs],
+          list: original_song_list
         )
       end
 

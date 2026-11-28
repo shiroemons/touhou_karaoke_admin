@@ -1,0 +1,8 @@
+<%# 使用曲数。1 曲以上あれば、その原曲を使っている配信曲へ絞って移る %>
+<% count = record.songs_used.to_i %>
+<% if count.positive? %>
+  <%= link_to number_with_delimiter(count), admin_resources_path(Admin::ResourceRegistry.fetch(:song), filters: { original_song_code: record.code }),
+              class: "row-action link tabular-nums", data: admin_resource_link_data(:song, admin_songs_link: true), aria: { label: "配信曲 #{count} 曲を見る" } %>
+<% else %>
+  <span class="tabular-nums text-muted">0</span>
+<% end %>

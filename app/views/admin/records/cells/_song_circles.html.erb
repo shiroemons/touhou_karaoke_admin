@@ -1,5 +1,5 @@
 <% if record.circle_names.present? %>
   <span class="line-clamp-2" title="<%= record.circle_names %>"><%= record.circle_names %></span>
 <% else %>
-  <span class="text-muted" aria-label="なし">—</span>
+  <span class="text-muted"><%= admin_abbr("—", "なし") %></span>
 <% end %>

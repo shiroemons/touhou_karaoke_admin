@@ -1,0 +1,42 @@
+<%# 原曲の詳細（読み取り専用）。見出し → 情報 → 使用曲 の順 %>
+<% original = record.original %>
+<% song_resource = Admin::ResourceRegistry.fetch(:song) %>
+<% songs_count = record.songs.count %>
+<% recent_songs = record.songs.order(created_at: :desc, id: :desc).limit(5).to_a %>
+<section class="panel panel-section grid gap-2" aria-labelledby="admin-detail-title">
+  <p class="flex flex-wrap items-center gap-2 text-sm"><span class="badge badge-ghost" data-admin-original-short-title><%= original.short_title %></span></p>
+  <h1 id="admin-detail-title" class="text-xl font-bold break-words"><%= record.title %></h1>
+  <% if record.composer.present? %><p class="text-sm text-muted" data-admin-composer><%= record.composer %></p><% end %>
+</section>
+
+<section class="panel panel-section grid gap-3" aria-labelledby="admin-detail-info" data-admin-detail-info>
+  <h2 id="admin-detail-info" class="font-semibold">情報</h2>
+  <dl class="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-sm">
+    <dt class="text-muted">コード</dt><dd class="tabular-nums" data-admin-detail-code><%= record.code %></dd>
+    <dt class="text-muted">トラック番号</dt><dd class="tabular-nums"><%= record.track_number %></dd>
+    <dt class="text-muted">原作</dt>
+    <dd class="min-w-0"><%= link_to original.title, admin_resource_path(Admin::ResourceRegistry.fetch(:original), original), class: "link break-words", data: admin_resource_link_data(:original) %></dd>
+    <dt class="text-muted">重複フラグ</dt><dd data-admin-detail-duplicate="<%= record.is_duplicate %>"><%= record.is_duplicate ? "あり" : "なし" %></dd>
+  </dl>
+</section>
+
+<section class="panel panel-section grid gap-3" aria-labelledby="admin-detail-songs" data-admin-detail-songs="<%= songs_count %>">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <h2 id="admin-detail-songs" class="font-semibold">使用曲</h2>
+    <% if songs_count.positive? %>
+      <%= link_to "配信曲で見る（#{number_with_delimiter(songs_count)} 曲）", admin_resources_path(song_resource, filters: { original_song_code: record.code }), class: "link text-sm", data: admin_resource_link_data(:song) %>
+    <% end %>
+  </div>
+  <% if recent_songs.any? %>
+    <ul class="grid gap-1">
+      <% recent_songs.each do |song| %>
+        <li class="flex min-w-0 items-center gap-2">
+          <%= admin_kind_badge(song.karaoke_type) %>
+          <%= link_to song.title, admin_resource_path(song_resource, song), class: "link truncate", data: admin_resource_link_data(:song) %>
+        </li>
+      <% end %>
+    </ul>
+  <% else %>
+    <p class="text-sm text-muted">この原曲を使っている配信曲はありません</p>
+  <% end %>
+</section>

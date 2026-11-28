@@ -1,0 +1,5 @@
+<%# 作品名（行ぜんぶで詳細へ）と、2 行目に短縮名 %>
+<div class="grid min-w-0 gap-0.5">
+  <%= link_to record.title, admin_resource_path(resource, record), class: "row-link line-clamp-2 font-medium", title: record.title %>
+  <span class="truncate text-xs text-muted"><%= record.short_title %></span>
+</div>
