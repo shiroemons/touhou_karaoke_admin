@@ -47,6 +47,23 @@ test("キャンセルや Esc（returnValue が空）で閉じると false。前�
   assert.equal(await dismissed, false)
 })
 
+test("「プレビューのみ」にチェックがあるときだけ、見出しをプレビューの文に替える", async () => {
+  const dialog = fakeDialog()
+  const checkbox = { checked: true, dataset: { adminConfirmPreview: "プレビューだけを実行します（削除せず対象を確認する）。実行しますか？" } }
+  const form = { dataset: {}, querySelector: (selector) => (selector === "[data-admin-confirm-preview]:checked" && checkbox.checked ? checkbox : null) }
+
+  const preview = confirmWithDialog(dialog, "孤立アーティストを削除します。実行しますか？", form, null)
+  assert.equal(dialog.parts.title.textContent, "プレビューだけを実行します（削除せず対象を確認する）。実行しますか？")
+  dialog.close("cancel")
+  await preview
+
+  checkbox.checked = false
+  const real = confirmWithDialog(dialog, "孤立アーティストを削除します。実行しますか？", form, null)
+  assert.equal(dialog.parts.title.textContent, "孤立アーティストを削除します。実行しますか？")
+  dialog.close("cancel")
+  await real
+})
+
 test("ダイアログがない画面では、ブラウザの confirm にまかせる", async () => {
   globalThis.window = { confirm: (message) => message === "続けますか？" }
   try {

@@ -235,15 +235,18 @@ module Admin
 
     # ファイルを受け取る操作はフォームの Turbo を切るので、確認は confirm-submit が出す（付いていないと確認なしで削除が走る）。
     # 1 テストで同じページを何度も開くと、別々のリクエストの同じ問い合わせが N+1 と判定されるので、操作ごとに分ける
-    { 'validate_display_artist_urls' => 'アーティストURLを検証します。実行しますか？',
-      'cleanup_invalid_display_artists' => 'URLが無効なアーティストを削除します。実行しますか？',
-      'cleanup_orphan_display_artists' => '楽曲が紐づいていないアーティストを削除します。実行しますか？' }.each do |operation, message|
+    # 値は [確認の見出し, 「プレビューのみ」のチェックの数]
+    { 'validate_display_artist_urls' => ['アーティストURLを検証します。実行しますか？', 0],
+      'cleanup_invalid_display_artists' => ['URLが無効なアーティストを削除します。実行しますか？', 1],
+      'cleanup_orphan_display_artists' => ['楽曲が紐づいていないアーティストを削除します。実行しますか？', 1] }.each do |operation, (message, previews)|
       test "the #{operation} operation returns a file and still asks before running" do
         get operation_admin_display_artists_path(operation:)
 
         assert_response :success
         assert_select 'form[data-turbo="false"][data-controller="confirm-submit"]', 1
         assert_confirmation_prompt 'button[type="submit"]', message
+        # 「プレビューのみ」が付いた操作は、チェックがあるときの見出しをチェックに持たせる
+        assert_select 'input[type="checkbox"][name="operation_fields[dry_run]"][checked][data-admin-confirm-preview^=?]', 'プレビューだけを実行します（削除せず', previews
       end
     end
 

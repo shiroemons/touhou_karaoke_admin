@@ -44,7 +44,10 @@
         <% when :checkbox %>
           <label class="flex items-start gap-3" for="<%= input_id %>">
             <%= hidden_field_tag "operation_fields[#{input[:name]}]", "0", id: nil %>
-            <%= check_box_tag "operation_fields[#{input[:name]}]", "1", input.fetch(:checked, false), id: input_id, class: "checkbox checkbox-sm mt-0.5" %>
+            <%# 「プレビューのみ」にチェックがあるときは、確認の見出しを「プレビューだけ」に替える（毎回「削除します」と出ると、本当に消すときの確認まで反射で押すようになる） %>
+            <% preview_confirm = "プレビューだけを実行します（#{input[:description]}）。実行しますか？" if input[:name] == :dry_run %>
+            <%= check_box_tag "operation_fields[#{input[:name]}]", "1", input.fetch(:checked, false), id: input_id, class: "checkbox checkbox-sm mt-0.5",
+                                                                                                data: { admin_confirm_preview: preview_confirm }.compact %>
             <span><%= input[:label] %><% if input[:description] %><span class="block text-sm text-muted"><%= input[:description] %></span><% end %></span>
           </label>
         <% when :file %>
