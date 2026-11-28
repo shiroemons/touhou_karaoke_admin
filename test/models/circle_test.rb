@@ -55,8 +55,4 @@ class CircleTest < ActiveSupport::TestCase
     assert_not duplicate.valid?
     assert duplicate.errors.added?(:name, :taken, value: name)
   end
-
-  test 'exposes only searchable attributes for ransack' do
-    assert_equal ['name'], Circle.ransackable_attributes
-  end
 end

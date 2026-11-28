@@ -13,10 +13,6 @@ class DisplayArtist < ApplicationRecord
     where(id: Song.select(:display_artist_id)).where.not(id: DisplayArtistsCircle.select(:display_artist_id))
   }
 
-  def self.ransackable_attributes(_auth_object = nil)
-    ["name"]
-  end
-
   def self.fetch_joysound_artist(progress: nil)
     Scrapers::JoysoundArtistScraper.new.fetch_artist_readings(progress:)
   end

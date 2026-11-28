@@ -28,8 +28,4 @@ class KaraokeDeliveryModelTest < ActiveSupport::TestCase
     first = create_delivery_model(name: 'Order A', order: 10)
     assert_equal [first, second], KaraokeDeliveryModel.where(id: [first.id, second.id]).order(:order).to_a
   end
-
-  test 'exposes name and karaoke type as searchable attributes' do
-    assert_equal %w[name karaoke_type], KaraokeDeliveryModel.ransackable_attributes
-  end
 end

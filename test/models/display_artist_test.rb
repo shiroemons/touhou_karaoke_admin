@@ -125,8 +125,7 @@ class DisplayArtistTest < ActiveSupport::TestCase
     assert_not_includes DisplayArtist.name_reading_empty, filled
   end
 
-  test 'exposes name as searchable attribute and calculates progress' do
-    assert_equal ['name'], DisplayArtist.ransackable_attributes
+  test 'calculates progress' do
     assert_equal 96, DisplayArtist.progress_percentage(0, 0)
     assert_equal 52, DisplayArtist.progress_percentage(5, 10)
   end

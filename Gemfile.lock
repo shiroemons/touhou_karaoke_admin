@@ -285,10 +285,6 @@ GEM
       zeitwerk (~> 2.6)
     rainbow (3.1.1)
     rake (13.4.2)
-    ransack (6.1.0)
-      activerecord (>= 8.1)
-      activesupport (>= 8.1)
-      i18n
     rb-fsevent (0.11.2)
     rb-inotify (0.11.1)
       ffi (~> 1.0)
@@ -411,7 +407,6 @@ DEPENDENCIES
   puma (~> 8.0)
   pundit
   rails (~> 8.1.0)
-  ransack
   rubocop
   rubocop-performance
   rubocop-rails

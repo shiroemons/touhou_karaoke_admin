@@ -91,8 +91,4 @@ class SongTest < ActiveSupport::TestCase
     assert_includes result, upcoming
     assert_equal result.uniq, result
   end
-
-  test 'exposes title as searchable attribute' do
-    assert_equal ['title'], Song.ransackable_attributes
-  end
 end

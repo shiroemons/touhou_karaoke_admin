@@ -17,10 +17,6 @@ class JoysoundSong < ApplicationRecord
     Song.joysound.where(Song.arel_table[:url].eq(arel_table[:url])).arel.exists
   end
 
-  def self.ransackable_attributes(_auth_object = nil)
-    ["display_title"]
-  end
-
   def self.add_delivery_model
     smartphone_service = KaraokeDeliveryModel.find_by(karaoke_type: "JOYSOUND", name: "スマホサービス")
     home_karaoke = KaraokeDeliveryModel.find_by(karaoke_type: "JOYSOUND", name: "家庭用カラオケ")

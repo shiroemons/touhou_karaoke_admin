@@ -30,10 +30,6 @@ class Song < ApplicationRecord
   scope :line_music, -> { where.not(line_music_url: "") }
   scope :created_since, ->(time) { where(created_at: time..) }
 
-  def self.ransackable_attributes(_auth_object = nil)
-    ["title"]
-  end
-
   def touhou?
     original_song_category_label == "東方アレンジ"
   end

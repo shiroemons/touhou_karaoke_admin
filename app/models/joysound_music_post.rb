@@ -18,10 +18,6 @@ class JoysoundMusicPost < ApplicationRecord
     Song.music_post.where(Song.arel_table[:url].eq(arel_table[:joysound_url])).arel.exists
   end
 
-  def self.ransackable_attributes(_auth_object = nil)
-    %w[artist title]
-  end
-
   def self.fetch_music_post(progress: nil)
     JoysoundMusicPostFetcher.fetch_music_post(progress:)
   end

@@ -65,10 +65,6 @@ class DamSongTest < ActiveSupport::TestCase
     assert blank.errors.added?(:url, :blank)
   end
 
-  test 'exposes title as searchable attribute' do
-    assert_equal ['title'], DamSong.ransackable_attributes
-  end
-
   test 'detects total search pages from pagination links and result count' do
     links = [
       FakeNode.new(nil, '/karaoke-dam/search/?pageNo=2'),

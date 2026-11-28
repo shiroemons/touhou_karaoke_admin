@@ -14,8 +14,4 @@ class Circle < ApplicationRecord
   def deletion_candidate?
     display_artists.empty? && songs.empty?
   end
-
-  def self.ransackable_attributes(_auth_object = nil)
-    ["name"]
-  end
 end

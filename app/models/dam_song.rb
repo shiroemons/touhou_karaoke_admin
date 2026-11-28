@@ -14,10 +14,6 @@ class DamSong < ApplicationRecord
     Song.dam.where(Song.arel_table[:url].eq(arel_table[:url])).arel.exists
   end
 
-  def self.ransackable_attributes(_auth_object = nil)
-    ["title"]
-  end
-
   def self.fetch_dam_song(song_url)
     Scrapers::DamSongScraper.new.fetch_song(song_url)
   end

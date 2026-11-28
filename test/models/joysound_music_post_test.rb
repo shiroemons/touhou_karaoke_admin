@@ -83,10 +83,6 @@ class JoysoundMusicPostTest < ActiveSupport::TestCase
     assert duplicate.errors.added?(:url, :taken, value: existing.url)
   end
 
-  test 'exposes title and artist as searchable attributes' do
-    assert_equal %w[artist title], JoysoundMusicPost.ransackable_attributes
-  end
-
   test 'calculates bounded fixed-range progress' do
     assert_equal 96, JoysoundMusicPost.progress_percentage(0, 0)
     assert_equal 8, JoysoundMusicPost.progress_percentage(0, 10)

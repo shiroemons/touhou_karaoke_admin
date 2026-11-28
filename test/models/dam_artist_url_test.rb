@@ -16,10 +16,6 @@ class DamArtistUrlTest < ActiveSupport::TestCase
     assert duplicate.errors.added?(:url, :taken, value: existing.url)
   end
 
-  test 'exposes only url as searchable attribute' do
-    assert_equal ['url'], DamArtistUrl.ransackable_attributes
-  end
-
   test 'calculates bounded progress percentage' do
     assert_equal 96, DamArtistUrl.progress_percentage(0, 0)
     assert_equal 8, DamArtistUrl.progress_percentage(0, 10)
