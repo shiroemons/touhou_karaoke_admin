@@ -73,21 +73,21 @@ module Admin
 
       assert_includes response.body, missing_song.title
       assert_not_includes response.body, linked_song.title
-      assert_select 'a[data-admin-status="missing"][aria-pressed="true"]'
-      assert_select 'a[data-admin-status="linked"][aria-pressed="false"]'
-      assert_select 'a[data-admin-status="all"][aria-pressed="false"]'
+      assert_select 'a[data-admin-status="missing"][aria-current="true"]'
+      assert_select 'a[data-admin-status="linked"]:not([aria-current])'
+      assert_select 'a[data-admin-status="all"]:not([aria-current])'
 
       get admin_karaoke_song_bulk_edit_path, params: { status: 'linked' }
 
       assert_includes response.body, linked_song.title
       assert_not_includes response.body, missing_song.title
-      assert_select 'a[data-admin-status="linked"][aria-pressed="true"]'
+      assert_select 'a[data-admin-status="linked"][aria-current="true"]'
 
       get admin_karaoke_song_bulk_edit_path, params: { status: 'all' }
 
       assert_includes response.body, linked_song.title
       assert_includes response.body, missing_song.title
-      assert_select 'a[data-admin-status="all"][aria-pressed="true"]'
+      assert_select 'a[data-admin-status="all"][aria-current="true"]'
 
       get admin_karaoke_song_bulk_edit_path, params: { status: 'unknown' }
 

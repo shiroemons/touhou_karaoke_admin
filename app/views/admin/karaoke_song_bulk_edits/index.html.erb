@@ -29,12 +29,13 @@
         </label>
         <button type="submit" class="btn">検索</button>
       <% end %>
+      <%# 押すとすぐ切り替わるリンク。選ばれているものは aria-current で伝える（aria-pressed はボタン用で、リンクでは読み上げに伝わらない） %>
       <div class="join" role="group" aria-label="表示対象">
         <% karaoke_song_bulk_edit_status_options.each do |value, label| %>
           <% active = value == @status %>
           <%= link_to label, admin_karaoke_song_bulk_edit_path(status: value, q: @query.presence),
                       class: ["btn btn-sm join-item", (active ? "btn-primary" : "border-base-300 bg-base-100")],
-                      aria: { pressed: active.to_s }, data: { admin_status: value } %>
+                      aria: { current: ("true" if active) }, data: { admin_status: value } %>
         <% end %>
       </div>
     </div>

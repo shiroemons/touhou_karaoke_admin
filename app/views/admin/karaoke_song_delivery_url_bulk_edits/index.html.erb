@@ -38,11 +38,20 @@
         <%= link_to safe_join([admin_icon("x"), "クリア"]), admin_karaoke_song_delivery_url_bulk_edit_path, class: "btn btn-ghost" %>
       </div>
       <div class="flex flex-wrap items-end gap-x-6 gap-y-3">
-        <label class="grid gap-1 text-sm">
-          <span class="text-muted">種別</span>
-          <%= form.select :karaoke_type, options_for_select([["すべての種別", ""]] + karaoke_song_delivery_url_karaoke_type_options.map { |type| [type, type] }, @karaoke_type),
-                          {}, class: "select select-sm", aria: { label: "配信種別" } %>
-        </label>
+        <%# 種別は一覧・原曲紐付けと同じ切り替えボタン。押すとすぐ切り替わり、ほかの条件はいまの絞り込みのまま。
+            「絞り込む」で送るときは、隠し項目で種別を引き継ぐ %>
+        <div class="grid gap-1 text-sm">
+          <span id="admin-delivery-url-kind-label" class="text-muted">種別</span>
+          <div class="join" role="group" aria-labelledby="admin-delivery-url-kind-label">
+            <% ([[nil, "全種別"]] + karaoke_song_delivery_url_karaoke_type_options.map { |type| [type, Admin::Badges.kind(type).label] }).each do |value, label| %>
+              <% active = value == @karaoke_type %>
+              <%= link_to label, admin_karaoke_song_delivery_url_bulk_edit_path(list_params.merge(karaoke_type: value).compact),
+                          class: ["btn btn-sm join-item", (active ? "btn-primary" : "border-base-300 bg-base-100")],
+                          aria: { current: ("true" if active) }, data: { admin_kind_segment: value.to_s } %>
+            <% end %>
+          </div>
+          <%= form.hidden_field :karaoke_type, value: @karaoke_type, id: nil %>
+        </div>
         <label class="grid gap-1 text-sm">
           <span class="text-muted">並び替え</span>
           <%= form.select :sort, options_for_select(karaoke_song_delivery_url_sort_options, @sort), {}, class: "select select-sm", aria: { label: "並び替え項目" } %>
