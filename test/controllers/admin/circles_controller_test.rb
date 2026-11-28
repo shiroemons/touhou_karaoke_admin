@@ -57,7 +57,8 @@ module Admin
         assert_select 'a.row-link', text: '列のサークル'
         assert_select '[data-admin-artists="4"]' do
           assert_select 'span.truncate', 2
-          assert_select 'span.truncate', text: '一人目'
+          # 名前と名前は「、」で区切る（空白だけだと 1 つの名前に見える）。最後の名前のあとには付けない
+          assert_select 'span.truncate', text: '一人目、'
           assert_select 'span.truncate', text: '二人目'
           assert_select '[data-admin-more-count="2"] .sr-only', text: 'ほか2人'
         end

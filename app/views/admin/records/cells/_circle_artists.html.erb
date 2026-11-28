@@ -1,10 +1,11 @@
-<%# アーティスト名は 2 件まで、残りは「+N」。いなければ薄く「なし」。
+<%# アーティスト名は 2 件まで、残りは「+N」。いなければ薄く「なし」。名前と名前は「、」で区切る（空白だけだと 1 つの名前に見える。読点は字幅に余白を含むので、名前の間に隙間は足さない）。
     スマホ幅の表は列の幅を中身の長さで決めるので、名前の並びに上限を付けて省略させる（付けないとカードの外へはみ出す） %>
 <% names = record.artist_names.to_s.split(31.chr) %>
 <% if names.any? %>
-  <span class="flex min-w-0 max-w-[35vw] flex-wrap items-center gap-x-2 gap-y-0.5 text-sm md:max-w-none" title="<%= names.join("、") %>" data-admin-artists="<%= names.size %>">
-    <% names.first(2).each do |name| %><span class="max-w-full truncate"><%= name %></span><% end %>
-    <% if names.size > 2 %><span class="text-xs text-muted tabular-nums" data-admin-more-count="<%= names.size - 2 %>"><%= admin_abbr("+#{names.size - 2}", "ほか#{names.size - 2}人") %></span><% end %>
+  <span class="flex min-w-0 max-w-[35vw] flex-wrap items-center gap-y-0.5 text-sm md:max-w-none" title="<%= names.join("、") %>" data-admin-artists="<%= names.size %>">
+    <% shown = names.first(2) %>
+    <% shown.each_with_index do |name, index| %><span class="max-w-full truncate"><%= name %><%= "、" if index < shown.size - 1 %></span><% end %>
+    <% if names.size > 2 %><span class="ms-1 text-xs text-muted tabular-nums" data-admin-more-count="<%= names.size - 2 %>"><%= admin_abbr("+#{names.size - 2}", "ほか#{names.size - 2}人") %></span><% end %>
   </span>
 <% else %>
   <span class="text-sm text-muted" data-admin-artists="0">なし</span>
