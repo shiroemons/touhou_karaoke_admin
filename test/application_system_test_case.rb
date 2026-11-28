@@ -1,4 +1,22 @@
 require "test_helper"
+require "capybara/selenium/driver"
+
+# Chrome 158 以降は Storage.clearDataForOrigin の origin に「*」を受け付けず、Capybara 3.40（公開済みの最新）の
+# ChromeDriver#reset! がテストの後始末で毎回エラーになる。Cookie はブラウザ全体から消し、
+# ほかの保存領域はテスト用サーバーの origin を指定して消す
+module ChromeStorageResetWithoutWildcard
+  private
+
+  def execute_cdp(cmd, params = {})
+    return super unless cmd == "Storage.clearDataForOrigin" && params[:origin] == "*"
+
+    super("Network.clearBrowserCookies")
+    storage_types = params[:storageTypes].to_s.split(",") - ["cookies"]
+    origin = Capybara.current_session.server&.base_url
+    super("Storage.clearDataForOrigin", origin:, storageTypes: storage_types.join(",")) if origin && storage_types.any?
+  end
+end
+Capybara::Selenium::Driver::ChromeDriver.prepend(ChromeStorageResetWithoutWildcard)
 
 class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   driven_by :selenium, using: :chrome, screen_size: [1400, 1400]
