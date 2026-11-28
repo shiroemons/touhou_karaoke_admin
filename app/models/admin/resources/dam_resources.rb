@@ -15,6 +15,7 @@ module Admin
           order: { created_at: :desc },
           search: { display_artist_name_cont: :q, title_cont: :q, m: 'or' },
           filters: [
+            song_registration_filter,
             artist_circle_filter
           ],
           fields: [

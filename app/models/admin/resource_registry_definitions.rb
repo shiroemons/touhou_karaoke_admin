@@ -128,6 +128,20 @@ module Admin
       end
     end
 
+    # DAM候補・JOYSOUND候補・ミュージックポストが配信曲に登録済みか。判定の条件は各モデルの registered / unregistered に置く
+    def song_registration_filter
+      filter(:song_registration, label: '配信曲', type: :radio, options: { registered: '登録済み', unregistered: '未登録' }) do |scope, value|
+        case value
+        when 'registered'
+          scope.registered
+        when 'unregistered'
+          scope.unregistered
+        else
+          scope
+        end
+      end
+    end
+
     def dam_artist_url_registration_filter
       filter(:registration, label: '登録状況', type: :radio, options: { registered: '登録済み', unregistered: '未登録' }) do |scope, value|
         registered_urls = DisplayArtist.dam.select(:url)

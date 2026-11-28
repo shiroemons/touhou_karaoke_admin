@@ -489,6 +489,57 @@ module Admin
       assert_select 'td', { text: '検索対象外', count: 0 }
     end
 
+    test 'filters DAM candidates by song registration' do
+      artist = create_display_artist(karaoke_type: 'DAM')
+      registered = DamSong.create!(title: '登録済みのDAM候補', url: 'https://example.com/dam/registered', display_artist: artist)
+      unregistered = DamSong.create!(title: '未登録のDAM候補', url: 'https://example.com/dam/unregistered', display_artist: artist)
+      create_song(display_artist: artist, url: registered.url)
+
+      get admin_dam_songs_path, params: { filters: { song_registration: 'unregistered' } }
+
+      assert_response :success
+      assert_select 'td', text: unregistered.title
+      assert_select 'td', { text: registered.title, count: 0 }
+    end
+
+    test 'filters music posts by song registration' do
+      attributes = { artist: 'テストアーティスト', producer: 'テスト', delivery_deadline_on: 30.days.from_now.to_date }
+      registered = JoysoundMusicPost.create!(title: '登録済みのポスト', url: 'https://example.com/mp/r', joysound_url: 'https://example.com/joy/r', **attributes)
+      unregistered = JoysoundMusicPost.create!(title: '未登録のポスト', url: 'https://example.com/mp/u', joysound_url: 'https://example.com/joy/u', **attributes)
+      JoysoundMusicPost.create!(title: 'URLなしのポスト', url: 'https://example.com/mp/n', **attributes)
+      create_song(display_artist: create_display_artist(karaoke_type: 'JOYSOUND(うたスキ)'), url: registered.joysound_url)
+
+      get admin_joysound_music_posts_path, params: { filters: { song_registration: 'unregistered' } }
+
+      assert_response :success
+      assert_select 'tbody tr', 1
+      assert_select 'td', text: unregistered.title
+    end
+
+    test 'filters songs added in the last 7 days' do
+      recent = create_song(title: '最近追加した配信曲')
+      old = create_song(title: '前に追加した配信曲')
+      old.update_columns(created_at: 8.days.ago) # rubocop:disable Rails/SkipsModelValidations
+
+      get admin_songs_path, params: { filters: { created_since: 'last_7_days' } }
+
+      assert_response :success
+      assert_select 'td', text: recent.title
+      assert_select 'td', { text: old.title, count: 0 }
+    end
+
+    test 'filters artists that have songs but no circle' do
+      waiting = create_display_artist(name: 'サークル待ちのアーティスト')
+      create_song(display_artist: waiting)
+      create_display_artist(name: '曲のないアーティスト')
+
+      get admin_display_artists_path, params: { filters: { circle_setup: 'missing' } }
+
+      assert_response :success
+      assert_select 'tbody tr', 1
+      assert_select 'td', text: waiting.name
+    end
+
     test 'filters circles by deletion candidates' do
       candidate = Circle.create!(name: '削除候補サークル')
       linked_circle = Circle.create!(name: '削除対象外サークル')

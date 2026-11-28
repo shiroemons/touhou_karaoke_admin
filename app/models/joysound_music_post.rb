@@ -8,6 +8,16 @@ class JoysoundMusicPost < ApplicationRecord
   # rubocop:disable-next Rails/UniqueValidationWithoutIndex
   validates :url, uniqueness: true
 
+  # 配信曲への登録済みは、JoysoundMusicPostPrioritizer と同じく、うたスキの配信曲との JOYSOUND URL 一致で判定する。
+  # JOYSOUND URL がまだ紐付いていないものは登録しようがないため、未登録とは分けて数える
+  scope :registered, -> { where(registered_song_exists) }
+  scope :unregistered, -> { where.not(joysound_url: '').where.not(registered_song_exists) }
+  scope :missing_joysound_url, -> { where(joysound_url: '') }
+
+  def self.registered_song_exists
+    Song.music_post.where(Song.arel_table[:url].eq(arel_table[:joysound_url])).arel.exists
+  end
+
   def self.ransackable_attributes(_auth_object = nil)
     %w[artist title]
   end

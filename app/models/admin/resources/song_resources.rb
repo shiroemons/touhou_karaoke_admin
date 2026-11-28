@@ -43,6 +43,9 @@ module Admin
                 scope
               end
             end,
+            filter(:created_since, label: '追加日', type: :radio, options: { last_7_days: '直近7日' }) do |scope, value|
+              value == 'last_7_days' ? scope.created_since(7.days.ago) : scope
+            end,
             video_service_filter,
             music_service_filter
           ],

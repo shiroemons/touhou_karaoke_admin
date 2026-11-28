@@ -8,6 +8,15 @@ class JoysoundSong < ApplicationRecord
   scope :enabled_smartphone_service, -> { where(smartphone_service_enabled: true) }
   scope :enabled_home_karaoke, -> { where(home_karaoke_enabled: true) }
 
+  # 配信曲への登録済みは、JOYSOUND の配信曲との URL 一致で判定する。
+  # 未登録には、登録処理の東方判定で対象外になった候補も含まれる
+  scope :registered, -> { where(registered_song_exists) }
+  scope :unregistered, -> { where.not(registered_song_exists) }
+
+  def self.registered_song_exists
+    Song.joysound.where(Song.arel_table[:url].eq(arel_table[:url])).arel.exists
+  end
+
   def self.ransackable_attributes(_auth_object = nil)
     ["display_title"]
   end

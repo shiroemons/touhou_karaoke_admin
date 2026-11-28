@@ -6,6 +6,14 @@ class DamSong < ApplicationRecord
   validates :url, presence: true, uniqueness: true
   validates :title, presence: true
 
+  # 配信曲への登録済みは、登録処理（SongExternalSync#fetch_dam_songs）と同じく DAM の配信曲との URL 一致で判定する
+  scope :registered, -> { where(registered_song_exists) }
+  scope :unregistered, -> { where.not(registered_song_exists) }
+
+  def self.registered_song_exists
+    Song.dam.where(Song.arel_table[:url].eq(arel_table[:url])).arel.exists
+  end
+
   def self.ransackable_attributes(_auth_object = nil)
     ["title"]
   end

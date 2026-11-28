@@ -87,7 +87,8 @@ module Admin
           filters: [
             association_presence_filter(:display_artists, label: 'アーティスト', association: :display_artists),
             association_presence_filter(:songs, label: '曲', association: :songs),
-            filter(:deletion_candidate, label: '削除候補', type: :radio, options: { only: '削除候補' }) do |scope, value|
+            # アーティストも曲もないサークル。ホームの「掃除候補」と同じ名前で呼ぶ
+            filter(:deletion_candidate, label: '空のサークル', type: :radio, options: { only: '空のサークル' }) do |scope, value|
               case value
               when 'only'
                 scope.deletion_candidates

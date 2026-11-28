@@ -14,6 +14,7 @@ module Admin
           order: { created_at: :desc },
           search: { display_title_cont: :q },
           filters: [
+            song_registration_filter,
             joysound_service_filter
           ],
           fields: [
@@ -38,6 +39,7 @@ module Admin
           order: { created_at: :desc },
           search: { artist_cont: :q, title_cont: :q, m: 'or' },
           filters: [
+            song_registration_filter,
             presence_filter(:joysound_url, label: 'JOYSOUND URL', present_label: 'URLあり', blank_label: 'URLなし'),
             date_status_filter(:delivery_deadline_on, label: '配信期限')
           ],

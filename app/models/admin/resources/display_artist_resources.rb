@@ -17,6 +17,9 @@ module Admin
           filters: [
             karaoke_type_filter,
             association_presence_filter(:circles, label: 'サークル', association: :circles),
+            filter(:circle_setup, label: 'サークル設定', type: :radio, options: { missing: 'サークル未設定（曲あり）' }) do |scope, value|
+              value == 'missing' ? scope.circle_missing_with_songs : scope
+            end,
             association_presence_filter(:songs, label: '曲', association: :songs),
             presence_filter(:name_reading, label: '読み', present_label: '読みあり', blank_label: '読みなし')
           ],
