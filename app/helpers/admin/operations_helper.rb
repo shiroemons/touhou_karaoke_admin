@@ -46,26 +46,5 @@ module Admin
 
       !WorkflowDefinition.operation_pair?(resource.key, operation.key)
     end
-
-    def admin_workflow_step_status_label(step_payload, running: false, numbered: true)
-      return '個別実行のみ' unless numbered
-      return '未実行' unless running
-
-      status = step_payload&.dig(:status) || 'pending'
-      child_progress = step_payload&.dig(:progress) || {}
-      label = case status
-              when 'pending' then '順番待ち'
-              when 'running' then child_progress[:label].presence || '実行中'
-              when 'completed' then child_progress[:detail].presence || '完了'
-              when 'failed' then step_payload[:error].presence || child_progress[:detail].presence || '失敗'
-              else status
-              end
-
-      if status == 'running'
-        percentage = child_progress[:percentage].to_i.clamp(0, 100)
-        label = "#{label} #{percentage}%"
-      end
-      label
-    end
   end
 end

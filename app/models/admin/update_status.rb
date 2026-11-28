@@ -38,6 +38,11 @@ module Admin
       run.active? && active_run&.id != run.id
     end
 
+    # 実行の見せ方 [状態, 表示名]。実行中のまま残った行は、止まったもの（✕ 中断）として見せる
+    def display_state(run)
+      abandoned?(run) ? %w[failed 中断] : [run.state, nil]
+    end
+
     # 直近の実行が失敗（打ち切りを含む）したレーン。一部失敗は日常的に起きるので含めない
     def failed_lane_keys
       lanes.select { |_key, lane| lane[:last]&.state == 'failed' }.keys

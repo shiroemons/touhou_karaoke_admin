@@ -40,7 +40,34 @@ module Admin
       assert_equal active_id, OperationHistory.active_workflow_run.id
     end
 
+    test 'step_results key the steps by lane so full and single-lane runs match the same step' do
+      full_id = create_run('workflow:full', state: 'partial', created_at: 1.day.ago)
+      dam_id = create_run('workflow:dam', state: 'failed', created_at: 1.hour.ago)
+      write_steps(full_id, [step('karaoke', 'dam', 'song', 'fetch_dam_songs', 'status' => 'completed', 'detail' => '追加2件', 'failed_count' => 3)])
+      write_steps(dam_id, [step('dam', 'dam', 'dam_song', 'fetch_dam_touhou_songs', 'status' => 'failed', 'error' => '接続できません'),
+                           step('dam', 'dam', 'song', 'fetch_dam_songs', 'status' => 'pending')])
+
+      results = nil
+      statements = capture_sql_statements { results = OperationHistory.step_results([full_id, dam_id, full_id, nil]) }
+
+      assert_equal 1, statements.size
+      assert_equal 'partial', results.dig(full_id, 'dam:song:fetch_dam_songs').state
+      assert_equal '追加2件', results.dig(full_id, 'dam:song:fetch_dam_songs').detail
+      assert_equal 'failed', results.dig(dam_id, 'dam:dam_song:fetch_dam_touhou_songs').state
+      assert_equal '接続できません', results.dig(dam_id, 'dam:dam_song:fetch_dam_touhou_songs').error
+      assert_equal 'pending', results.dig(dam_id, 'dam:song:fetch_dam_songs').state
+    end
+
     private
+
+    def write_steps(id, steps)
+      OperationProgress::Record.find(id).update!(detail: JSON.generate('steps' => steps))
+    end
+
+    def step(stage_key, branch_key, resource_key, operation_key, **attributes)
+      { 'key' => "#{stage_key}:#{branch_key}:#{resource_key}:#{operation_key}", 'branch_key' => branch_key,
+        'resource_key' => resource_key, 'operation_key' => operation_key }.merge(attributes)
+    end
 
     def create_run(operation_key, state:, created_at:, updated_at: created_at, lanes: nil)
       OperationProgress::Record.create!(

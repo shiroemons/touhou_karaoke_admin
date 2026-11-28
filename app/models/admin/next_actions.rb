@@ -43,7 +43,7 @@ module Admin
         key: :running,
         message: "#{WorkflowDefinition.fetch(workflow_key).label}を実行中です（#{run.percentage}%）",
         button: '進捗を見る',
-        path: helpers.admin_workflow_steps_path(workflow_key, run_id: run.id),
+        path: helpers.admin_workflow_path,
         screen: :workflow
       )
     end

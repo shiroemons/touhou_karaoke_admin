@@ -37,7 +37,7 @@ module Admin
 
     # 新しい外枠に切り替え済みの画面。ここにない画面へは Turbo を使わず普通に移動する
     # （旧画面は Turbo を読み込まないため。段階的な切り替えが終わったら消す）
-    NEXT_SCREENS = %i[home].freeze
+    NEXT_SCREENS = %i[home workflow].freeze
 
     module_function
 

@@ -1,0 +1,64 @@
+<%# レーン 1 行：前回の結果・このレーンだけ実行・手順（開閉）。locals: (lane:, running:) %>
+<% last = lane.last %>
+<li class="py-3" data-admin-workflow-lane="<%= lane.key %>">
+  <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+    <span class="w-20 shrink-0"><%= admin_kind_badge(lane.karaoke_type) %></span>
+    <p class="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+      <% if last %>
+        <%= admin_status_badge(last.state) %>
+        <% if last.finished_at %>
+          <span><%= admin_time(last.finished_at) %><span class="<%= lane.stale ? "text-warning" : "text-muted" %>">（<%= admin_days_ago(lane.days) %>）</span></span>
+        <% end %>
+        <span class="tabular-nums text-muted">追加 <%= admin_number(last.created_count) %>・更新 <%= admin_number(last.updated_count) %>・削除 <%= admin_number(last.deleted_count) %></span>
+      <% else %>
+        <%= admin_status_badge("pending", label: "記録なし") %>
+      <% end %>
+    </p>
+    <%= button_to "このレーンだけ実行", admin_run_workflow_path(lane.key), class: "btn btn-sm btn-outline", disabled: running,
+                  data: { turbo_confirm: "#{lane.label}のレーンだけ実行しますか？",
+                          admin_confirm_detail: "#{lane.steps.map(&:label).join(" → ")} の #{lane.steps.size} 手順を順に実行します。外部サイトにアクセスし、DB を更新します。" } %>
+  </div>
+
+  <% if last&.error %>
+    <p class="mt-1 text-sm text-error"><%= last.error %></p>
+  <% end %>
+  <% if lane.failure_notes.any? %>
+    <p class="mt-1 text-sm text-warning"><%= lane.failure_notes.join("、") %></p>
+  <% end %>
+  <% if lane.deadlines.any? %>
+    <p class="panel-footnote mt-1">
+      配信期限：<%= safe_join(lane.deadlines.map { |row|
+                    link_to(safe_join([row.metric.label, " ", admin_count(row.count, row.metric.unit)]), row.path,
+                            class: "link whitespace-nowrap", data: { admin_metric: row.metric.key, admin_count: row.count, **admin_nav_turbo_data(row.screen) })
+                  }, "・") %>
+    </p>
+  <% end %>
+
+  <details class="step-details" data-admin-workflow-steps>
+    <summary><%= admin_icon("chevron-right") %>手順（<%= lane.steps.size %>）</summary>
+    <ol class="mb-2 mt-1 grid gap-3">
+      <% lane.steps.each do |step| %>
+        <% result = step.result %>
+        <li class="grid grid-cols-[1.5rem_minmax(0,1fr)] gap-3" data-admin-step="<%= step.key %>" data-admin-step-state="<%= result&.state %>">
+          <span class="inline-flex size-6 items-center justify-center rounded-full border border-base-300 text-xs font-semibold tabular-nums"><%= step.number %></span>
+          <div class="min-w-0">
+            <p class="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span class="font-medium"><%= step.label %></span>
+              <%= admin_status_badge(result.state) if result %>
+            </p>
+            <p class="text-xs text-muted"><%= step.note %></p>
+            <% if result&.detail %>
+              <p class="text-xs">前回：<%= result.detail %></p>
+            <% end %>
+            <% if result&.error %>
+              <p class="text-xs text-error"><%= result.error %></p>
+            <% end %>
+            <% if step.retry? %>
+              <%= link_to "再実行", step.operation_path, class: "link text-xs", aria: { label: "#{step.label}を再実行" }, data: { turbo: false } %>
+            <% end %>
+          </div>
+        </li>
+      <% end %>
+    </ol>
+  </details>
+</li>

@@ -6,8 +6,6 @@ module Admin
   class HomeSummary
     KIND_ORDER = Badges::KINDS.keys.freeze
     Segment = Data.define(:karaoke_type, :count, :ratio)
-    # 件数の 1 行。pc_only は行き先が PC 専用の画面（スマホでは押せない行にする）
-    Row = Data.define(:metric, :count, :note, :path, :screen, :pc_only)
     # 更新カードの「全体更新」の行。stale は最後の実行から 14 日以上たったか
     FullUpdate = Data.define(:state, :label, :finished_at, :days, :stale)
     LaneResult = Data.define(:key, :karaoke_type, :lane)
@@ -23,24 +21,23 @@ module Admin
     # 手でやること。0 件の行は出さない
     def tasks
       @tasks ||= [
-        original_missing_row,
-        metric_row(:circle_missing, :display_artists),
-        metric_row(:orphan_artists, :display_artists, note: '掃除候補'),
-        metric_row(:empty_circles, :circles, note: '掃除候補')
+        rows.original_missing,
+        rows.metric(:circle_missing, :display_artists),
+        rows.metric(:orphan_artists, :display_artists, note: '掃除候補'),
+        rows.metric(:empty_circles, :circles, note: '掃除候補')
       ].compact
     end
 
     # 配信曲になっていない取得データ（次の更新で片付くことが多いもの）。0 件は出さない
     def unregistered
-      @unregistered ||= [metric_row(:unregistered_music_posts, :joysound_music_posts), metric_row(:unregistered_dam_songs, :dam_songs)].compact
+      @unregistered ||= [rows.metric(:unregistered_music_posts, :joysound_music_posts), rows.metric(:unregistered_dam_songs, :dam_songs)].compact
     end
 
     def full_update
       run = update_status.full_run
       return unless run
 
-      # 実行中のまま残った行は、止まったものとして見せる（メニューや「次はこれ」と食い違わないように）
-      state, label = update_status.abandoned?(run) ? %w[failed 中断] : [run.state, nil]
+      state, label = update_status.display_state(run)
       FullUpdate.new(state:, label:, finished_at: run.finished_at, days: update_status.days_ago(run.finished_at),
                      stale: run.finished_at.present? && update_status.stale_since?(run.finished_at))
     end
@@ -82,22 +79,8 @@ module Admin
 
     attr_reader :counter, :helpers
 
-    def original_missing_row
-      count = counter.count(:original_missing)
-      return unless count.positive?
-
-      counts = Metrics.fetch(:original_missing).count_by(:karaoke_type)
-      note = KIND_ORDER.filter_map { |type| "#{Badges.kind(type).label} #{counts[type].to_fs(:delimited)}" if counts[type].to_i.positive? }.join('・')
-      Row.new(metric: Metrics.fetch(:original_missing), count:, note:, path: helpers.admin_karaoke_song_bulk_edit_path,
-              screen: :original_link, pc_only: true)
-    end
-
-    def metric_row(key, screen, note: nil)
-      metric = Metrics.fetch(key)
-      count = counter.count(key)
-      return unless count.positive?
-
-      Row.new(metric:, count:, note:, path: helpers.admin_resources_path(metric.resource, metric.path_options), screen:, pc_only: false)
+    def rows
+      @rows ||= CountRows.new(counter:, helpers:)
     end
 
     def song_counts

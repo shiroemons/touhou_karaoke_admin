@@ -1,99 +1,77 @@
-<header class="admin-page-header">
-  <div>
-    <h1>更新</h1>
-    <p>配信種別ごとに、操作内容から推定した実行順で整理しています</p>
-  </div>
-  <%= link_to admin_workflow_steps_path("full"), class: "admin-button admin-button-primary btn btn-primary", aria: { label: "全体更新のステップ実行を開く" } do %>
-    <%= admin_icon(:workflow) %>
-    <span>全体更新を開く</span>
-  <% end %>
-</header>
+<% title = admin_page_title("更新") %>
+<div class="page-stack">
+  <%# 見出しはヘッダーのパンくずと同じなので、画面には出さずに読み上げだけ残す %>
+  <h1 class="sr-only"><%= title %></h1>
 
-<section class="admin-workflow-route admin-panel" aria-labelledby="admin-workflow-route">
-  <div class="admin-section-heading">
-    <h2 id="admin-workflow-route">推奨実行順</h2>
-    <p>全体更新時の基本順です。DAMのみ、うたスキのみの運用もできます。</p>
-  </div>
-  <ol class="admin-workflow-route-list">
-    <% @workflow_order.each_with_index do |label, index| %>
-      <li>
-        <span><%= index + 1 %></span>
-        <strong><%= label %></strong>
-      </li>
-    <% end %>
-  </ol>
-</section>
-
-<section class="admin-workflow-note admin-panel" aria-labelledby="admin-workflow-note">
-  <div class="admin-section-heading">
-    <h2 id="admin-workflow-note">運用メモ</h2>
-    <p>実装確認とヒアリング内容を反映した並びです。</p>
-  </div>
-  <ul class="admin-workflow-question-list">
-    <% @workflow_notes.each do |note| %>
-      <li><%= note %></li>
-    <% end %>
-  </ul>
-</section>
-
-<div class="admin-workflow-groups">
-  <% @workflow_groups.each do |group| %>
-    <% heading_id = "admin-workflow-group-#{group[:key]}" %>
-    <section class="admin-workflow-group" aria-labelledby="<%= heading_id %>">
-      <header>
-        <span class="admin-workflow-group-icon"><%= admin_icon(group[:icon]) %></span>
-        <div>
-          <h2 id="<%= heading_id %>"><%= group[:label] %></h2>
-          <p><%= group[:description] %></p>
-        </div>
-        <% unless group[:key] == "common" %>
-          <%= link_to admin_workflow_steps_path(group[:key]), class: "admin-workflow-run-link", aria: { label: "#{group[:label]}のステップ実行を開く" } do %>
-            <span>ステップ実行</span>
-            <%= admin_icon(:next) %>
-          <% end %>
-        <% end %>
-      </header>
-
-      <div class="admin-workflow-actions">
-        <% step_number = 0 %>
-        <% group[:actions].each do |action| %>
-          <% step_number += 1 if action[:numbered] %>
-          <% action_classes = ["admin-workflow-action", "admin-workflow-action-#{action[:kind]}"] %>
-          <% action_classes << "admin-workflow-action-manual" unless action[:numbered] %>
-          <%= button_tag type: :button, class: action_classes.join(" "), aria: { label: "#{action[:operation].label}を個別実行" }, data: { admin_operation_trigger: true, admin_operation_resource: action[:resource].key, admin_operation_key: action[:operation].key, admin_operation_label: action[:operation].label } do %>
-            <span class="admin-workflow-action-number"><%= action[:numbered] ? step_number : "任意" %></span>
-            <span class="admin-workflow-action-body">
-              <span><%= action[:resource].label %></span>
-              <strong><%= action[:operation].label %></strong>
-              <small><%= action[:note] %></small>
-              <span class="admin-workflow-action-tags">
-                <%= action[:cadence] %>
-                <%= " / " %>
-                <%= admin_operation_status_labels(action[:operation]).join(" / ") %>
-              </span>
-            </span>
-            <%= admin_icon(:next) %>
-          <% end %>
-        <% end %>
-      </div>
-
-      <div class="admin-workflow-metrics">
-        <% group[:metrics].each do |metric| %>
-          <%= link_to metric[:path], class: "admin-workflow-metric", aria: { label: "#{metric[:label]}を確認" } do %>
-            <span><%= metric[:label] %></span>
-            <strong><%= number_with_delimiter(metric[:value]) %></strong>
-            <small><%= metric[:unit] %></small>
-          <% end %>
-        <% end %>
-      </div>
-
-      <% if group[:deadline_summary] %>
-        <%= render "admin/workflow/deadline_summary", summary: group[:deadline_summary], id_prefix: heading_id, detailed: false %>
+  <%# 右の列（更新のあとにやること）があるときだけ、xl で 2 列にする %>
+  <% after_rows = @board.after_update %>
+  <div class="<%= after_rows ? "split-layout" : "grid max-w-5xl gap-4" %>">
+    <div class="grid min-w-0 gap-4">
+      <% if (progress = @board.progress) %>
+        <section class="panel panel-section" aria-labelledby="admin-workflow-progress-heading" data-admin-workflow-progress>
+          <h2 id="admin-workflow-progress-heading" class="section-title">実行中</h2>
+          <%= render "admin/ui/progress", progress:, url: admin_workflow_progress_path(progress.workflow_key, run_id: progress.id) %>
+        </section>
       <% end %>
-    </section>
-  <% end %>
-</div>
 
-<% @workflow_operation_resources.each do |resource| %>
-  <%= render "admin/resources/operation_modal", resource:, operations: resource.operations %>
-<% end %>
+      <section class="panel" aria-labelledby="admin-workflow-full-heading">
+        <div class="panel-section" data-admin-workflow-full>
+          <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            <h2 id="admin-workflow-full-heading" class="section-title">全体更新</h2>
+            <p class="flex flex-wrap items-center gap-1.5 text-sm text-muted">
+              <%= admin_kind_badge("JOYSOUND(うたスキ)") %><%= admin_icon("arrow-right") %><span class="sr-only">のあと、</span>
+              <%= admin_kind_badge("JOYSOUND") %><span>と</span><%= admin_kind_badge("DAM") %><span>を同時に</span>
+            </p>
+          </div>
+
+          <% full = @board.full_update %>
+          <% if full %>
+            <p class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm" data-admin-workflow-full-last>
+              <span class="text-muted">前回</span>
+              <%= admin_status_badge(full.state, label: full.label) %>
+              <% if full.finished_at %>
+                <span><%= admin_time(full.finished_at) %><span class="<%= full.stale ? "text-warning" : "text-muted" %>">（<%= admin_days_ago(full.days) %>）</span></span>
+                <span class="text-muted">所要 <%= full.minutes %>分</span>
+                <span class="tabular-nums">追加 <%= admin_number(full.created_count) %>・更新 <%= admin_number(full.updated_count) %>・削除 <%= admin_number(full.deleted_count) %></span>
+              <% end %>
+            </p>
+          <% else %>
+            <p class="mt-3 text-sm text-muted">まだ実行していません。</p>
+          <% end %>
+
+          <div class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+            <%= button_to admin_run_workflow_path("full"), class: "btn btn-primary", disabled: @board.running?,
+                          data: { turbo_confirm: "全体更新を実行しますか？",
+                                  admin_confirm_detail: "外部サイトに順番にアクセスし、DB を更新します。うたスキのあと、JOYSOUND と DAM を同時に進めます。#{"前回は #{full.minutes} 分かかりました。" if full&.minutes}" } do %>
+              <%= admin_icon("play") %>全体更新を実行
+            <% end %>
+            <p class="text-sm text-muted">
+              <%= @board.running? ? "実行中は、新しい更新を始められません。" : "外部サイトに順番にアクセスし、DB を更新します。" %>
+            </p>
+          </div>
+        </div>
+
+        <div class="panel-section" aria-labelledby="admin-workflow-lanes-heading">
+          <h2 id="admin-workflow-lanes-heading" class="section-title">レーン</h2>
+          <ul class="row-list">
+            <%= render partial: "admin/workflow/lane", collection: @board.lanes, locals: { running: @board.running? } %>
+          </ul>
+        </div>
+      </section>
+    </div>
+
+    <% if (rows = after_rows) %>
+      <section class="panel panel-section" aria-labelledby="admin-workflow-after-heading" data-admin-workflow-after>
+        <h2 id="admin-workflow-after-heading" class="section-title">更新のあとにやること</h2>
+        <% if rows.any? %>
+          <ul class="row-list">
+            <%= render partial: "admin/ui/count_row", collection: rows, as: :row %>
+          </ul>
+        <% else %>
+          <p class="mt-2 text-sm text-muted">手でやることはありません。</p>
+        <% end %>
+        <p class="panel-footnote">仕上げ：検索（Algolia）への反映は CLI で <code class="whitespace-nowrap">task export-for-algolia</code></p>
+      </section>
+    <% end %>
+  </div>
+</div>

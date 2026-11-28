@@ -1,0 +1,25 @@
+<%# 進捗の部分 HTML。最初の表示と、読み直しの応答の両方で使う（応答では frame の中身だけが入れ替わる）。locals: (progress:) %>
+<% label_id = "admin-progress-label-#{progress.id}" %>
+<turbo-frame id="admin-progress-<%= progress.id %>" target="_top" data-progress-poll-target="frame"
+             data-action="turbo:frame-load->progress-poll#loaded turbo:frame-missing->progress-poll#retry turbo:fetch-request-error->progress-poll#retry">
+  <div data-admin-progress="<%= progress.state %>" data-admin-progress-announcement="<%= progress.announcement %>">
+    <div class="mt-2 flex items-baseline justify-between gap-3">
+      <p id="<%= label_id %>" class="font-semibold"><%= progress.label %></p>
+      <p class="text-lg font-bold tabular-nums"><%= progress.percentage %>%</p>
+    </div>
+    <progress class="progress mt-2 w-full" value="<%= progress.percentage %>" max="100" aria-labelledby="<%= label_id %>"></progress>
+    <% if progress.lanes.any? %>
+      <ul class="mt-3 grid gap-2 text-sm">
+        <% progress.lanes.each do |lane| %>
+          <li class="flex flex-wrap items-center gap-x-3 gap-y-1" data-admin-progress-lane="<%= lane.key %>">
+            <span class="w-20 shrink-0"><%= admin_kind_badge(lane.karaoke_type) %></span>
+            <%= admin_status_badge(lane.state) %>
+            <% if lane.number %>
+              <span class="min-w-0">手順<%= lane.number %>/<%= lane.total %>：<%= lane.step_label %></span>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
+  </div>
+</turbo-frame>

@@ -1,0 +1,57 @@
+import assert from "node:assert/strict"
+import { test } from "node:test"
+import { confirmWithDialog } from "../../../app/javascript/admin_next/lib/confirm.js"
+
+// <dialog> の代わり。showModal で開き、close(value) で選んだボタンの value を returnValue に入れて閉じる
+const fakeDialog = () => {
+  const parts = { title: { textContent: "" }, detail: { textContent: "" }, ok: { textContent: "" } }
+  const listeners = []
+  return {
+    parts,
+    returnValue: "stale",
+    opened: false,
+    querySelector(selector) {
+      return { "[data-admin-confirm-title]": parts.title, "[data-admin-confirm-detail]": parts.detail, "[data-admin-confirm-ok]": parts.ok }[selector]
+    },
+    addEventListener(type, listener) { if (type === "close") listeners.push(listener) },
+    showModal() { this.opened = true },
+    close(value) { this.returnValue = value; listeners.splice(0).forEach((listener) => listener()) }
+  }
+}
+
+test("押したボタンの文面でダイアログを開き、実行を選ぶと true", async () => {
+  const dialog = fakeDialog()
+  const submitter = { dataset: { adminConfirmDetail: "外部サイトにアクセスします。" } }
+
+  const answer = confirmWithDialog(dialog, "全体更新を実行しますか？", { dataset: {} }, submitter)
+  assert.equal(dialog.opened, true)
+  assert.equal(dialog.parts.title.textContent, "全体更新を実行しますか？")
+  assert.equal(dialog.parts.detail.textContent, "外部サイトにアクセスします。")
+  assert.equal(dialog.parts.ok.textContent, "実行する")
+
+  dialog.close("confirm")
+  assert.equal(await answer, true)
+  assert.equal(dialog.returnValue, "")
+})
+
+test("キャンセルや Esc（returnValue が空）で閉じると false。前回の値は持ち越さない", async () => {
+  const dialog = fakeDialog()
+
+  const cancelled = confirmWithDialog(dialog, "削除しますか？", { dataset: { adminConfirmLabel: "削除する" } }, null)
+  assert.equal(dialog.parts.ok.textContent, "削除する")
+  dialog.close("cancel")
+  assert.equal(await cancelled, false)
+
+  const dismissed = confirmWithDialog(dialog, "削除しますか？", { dataset: {} }, null)
+  dialog.close("")
+  assert.equal(await dismissed, false)
+})
+
+test("ダイアログがない画面では、ブラウザの confirm にまかせる", async () => {
+  globalThis.window = { confirm: (message) => message === "続けますか？" }
+  try {
+    assert.equal(await confirmWithDialog(null, "続けますか？"), true)
+  } finally {
+    delete globalThis.window
+  }
+})

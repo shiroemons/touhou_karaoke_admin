@@ -39,6 +39,9 @@ module Admin
 
       assert status(lanes:).abandoned?(run)
       assert_not status(lanes:, active_run: run).abandoned?(run)
+      # 中断は ✕ で見せ、本当に実行中のものはそのまま
+      assert_equal %w[failed 中断], status(lanes:).display_state(run)
+      assert_equal ['running', nil], status(lanes:, active_run: run).display_state(run)
     end
 
     test 'values are read only when asked for' do

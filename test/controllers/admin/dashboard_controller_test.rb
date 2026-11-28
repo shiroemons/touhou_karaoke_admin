@@ -2,6 +2,9 @@ require 'test_helper'
 
 module Admin
   class DashboardControllerTest < ActionDispatch::IntegrationTest
+    # ホームに出す件数（配信期限は更新画面に出す）
+    HOME_METRICS = %i[original_missing circle_missing orphan_artists empty_circles unregistered_music_posts unregistered_dam_songs].freeze
+
     # 件数ごとに「絞り込みで外れるもの」と「残るもの」の両方を用意し、フィルターが効いていないと件数がずれるようにする
     setup do
       dam_artist = create_display_artist(karaoke_type: 'DAM')
@@ -87,8 +90,8 @@ module Admin
       assert_select '[data-admin-lane="dam"] [data-admin-status="completed"]'
       assert_select '[data-admin-nav-item="workflow"] [data-admin-nav-mark]', count: 0
       # 原曲紐付けの行も、スマホでは押せない行にする
-      assert_select '[data-admin-home-task="original_missing"] a[data-admin-pc-only]', 1
-      assert_select '[data-admin-home-task="original_missing"] [data-admin-pc-only-row]', text: /PC で作業/
+      assert_select '[data-admin-task="original_missing"] a[data-admin-pc-only]', 1
+      assert_select '[data-admin-task="original_missing"] [data-admin-pc-only-row]', text: /PC で作業/
     end
 
     test 'a failed lane shows in the menu and in the next action' do
@@ -104,15 +107,15 @@ module Admin
 
     test 'a running update comes first and links to its progress' do
       record_full_update
-      run_id = OperationProgress::Record.create!(
+      OperationProgress::Record.create!(
         operation_key: 'workflow:full', state: 'running', status: 'running', label: '全体更新', percentage: 45, result: {}
-      ).id
+      )
 
       get admin_root_path
 
       assert_select '[data-admin-next-action="running"]' do
         assert_select '[data-admin-next-action-message]', text: /45%/
-        assert_select 'a[href=?]', admin_workflow_steps_path('full', run_id:)
+        assert_select 'a[href=?]', admin_workflow_path
       end
       assert_select '[data-admin-nav-item="workflow"][aria-label="更新、実行中 45%"]'
       assert_select '[data-admin-home-full-update] [data-admin-status="running"]'
@@ -135,11 +138,11 @@ module Admin
     test 'every home count links to its list' do
       get admin_root_path
 
-      assert_equal Metrics::DEFINITIONS.keys.map(&:to_s).sort, css_select('[data-admin-metric]').pluck('data-admin-metric').sort
+      assert_equal HOME_METRICS.map(&:to_s).sort, css_select('[data-admin-metric]').pluck('data-admin-metric').sort
     end
 
     # 1 テストで複数の一覧を開くと、別々のリクエストの同じ問い合わせが N+1 と判定されるので、件数ごとに分ける
-    Metrics::DEFINITIONS.each_value do |metric|
+    HOME_METRICS.map { |key| Metrics.fetch(key) }.each do |metric|
       test "home #{metric.key} count matches the list it links to" do
         get admin_root_path
         link = css_select("[data-admin-metric=\"#{metric.key}\"]").first

@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module Admin
-  # ホーム・メニュー・一覧のチップに出す件数の定義。数え方は一覧のフィルターそのもの（ResourceIndexQuery）で、
+  # ホーム・更新画面・メニュー・一覧のチップに出す件数の定義。数え方は一覧のフィルターそのもの（ResourceIndexQuery）で、
   # 押した先の一覧の件数と必ず一致する。キャッシュはせず、表示のたびに数える
   module Metrics
     Metric = Data.define(:key, :label, :unit, :resource_key, :filters) do
@@ -40,7 +40,11 @@ module Admin
       Metric.new(key: :orphan_artists, label: '孤立アーティスト', unit: '人', resource_key: :display_artist, filters: { songs: 'blank' }),
       Metric.new(key: :empty_circles, label: '空のサークル', unit: '件', resource_key: :circle, filters: { deletion_candidate: 'only' }),
       Metric.new(key: :unregistered_dam_songs, label: '未登録のDAM候補', unit: '件', resource_key: :dam_song, filters: { song_registration: 'unregistered' }),
-      Metric.new(key: :unregistered_music_posts, label: '未登録のミュージックポスト', unit: '件', resource_key: :joysound_music_post, filters: { song_registration: 'unregistered' })
+      Metric.new(key: :unregistered_music_posts, label: '未登録のミュージックポスト', unit: '件', resource_key: :joysound_music_post, filters: { song_registration: 'unregistered' }),
+      # 更新画面のうたスキのレーンに出す配信期限
+      Metric.new(key: :expired_music_posts, label: '期限切れ', unit: '件', resource_key: :joysound_music_post, filters: { delivery_deadline_on: 'expired' }),
+      Metric.new(key: :music_posts_within_30_days, label: '残り30日以内', unit: '件', resource_key: :joysound_music_post,
+                 filters: { delivery_deadline_on: 'within_30_days' })
     ].index_by(&:key).freeze
 
     def self.fetch(key)

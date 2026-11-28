@@ -15,6 +15,16 @@ module Admin
       def succeeded? = state.in?(OperationProgress::SUCCEEDED_STATES)
     end
 
+    # 手順ごとの結果。件単位の失敗があれば一部失敗、連続失敗で打ち切ったら失敗として見せる
+    StepResult = Data.define(:status, :detail, :error, :failed_count, :stopped) do
+      def state
+        return 'failed' if status == 'failed' || stopped
+        return 'partial' if status == 'completed' && failed_count.positive?
+
+        status
+      end
+    end
+
     LANE_KEYS = WorkflowDefinition::LANE_KARAOKE_TYPES.keys.freeze
     # レーンの結果を探すのに読むフローの実行数。全体更新は月に数回なので、90 日分でもこれで足りる
     RECENT_WORKFLOW_RUNS = 50
@@ -27,6 +37,12 @@ module Admin
           .select('DISTINCT ON (operation_key) *')
           .order(:operation_key, created_at: :desc)
           .to_h { |record| [record.operation_key, run_from(record)] }
+      end
+
+      # 操作の最新の終わった実行。いま実行中の全体更新の、ひとつ前の結果を出すのに使う
+      def latest_finished_run(operation_key)
+        record = OperationProgress::Record.where(operation_key:, state: OperationProgress::FINISHED_STATES).order(created_at: :desc).first
+        run_from(record) if record
       end
 
       # 実行中のフロー（あれば 1 件）。止まったまま残った行を拾わないよう、進捗の保持時間内に更新されたものに限る
@@ -53,7 +69,29 @@ module Admin
         end
       end
 
+      # 実行ごとの手順の結果 { run_id => { "レーン:手順" => StepResult } }。全体更新とレーン単体では手順の鍵の先頭（stage）が
+      # 違うので、レーンと手順の鍵だけで引けるようにする
+      def step_results(run_ids)
+        OperationProgress::Record.where(id: run_ids.compact.uniq).pluck(:id, :detail).to_h do |id, detail|
+          steps = parse_detail(detail).fetch('steps', []).reject { |step| step['status'] == 'manual' }
+          [id, steps.to_h { |step| ["#{step['branch_key']}:#{step['resource_key']}:#{step['operation_key']}", step_result_from(step)] }]
+        end
+      end
+
       private
+
+      def parse_detail(detail)
+        detail.present? ? JSON.parse(detail) : {}
+      rescue JSON::ParserError
+        {}
+      end
+
+      def step_result_from(step)
+        StepResult.new(
+          status: step['status'], detail: step['detail'].presence, error: step['error'].presence,
+          failed_count: step['failed_count'].to_i, stopped: step['stopped'] == true
+        )
+      end
 
       def workflow_operation_keys
         (['full'] + LANE_KEYS).map { |key| WorkflowRunProgress.operation_key(key) }

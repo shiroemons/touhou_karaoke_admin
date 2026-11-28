@@ -45,7 +45,7 @@ module Admin
       action = next_action(active_run: run)
 
       assert_equal 'DAMを実行中です（45%）', action.message
-      assert_equal PathHelpers.new.admin_workflow_steps_path('dam', run_id: 'run-1'), action.path
+      assert_equal PathHelpers.new.admin_workflow_path, action.path
     end
 
     test 'when some lanes are stale it names them, keeping dated and unrecorded lanes apart' do

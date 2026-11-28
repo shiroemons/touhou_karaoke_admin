@@ -33,7 +33,7 @@
                 <span class="row-label">全体更新</span>
                 <% if full_update&.finished_at %>
                   <span class="row-note">
-                    <time datetime="<%= full_update.finished_at.iso8601 %>"><%= l(full_update.finished_at, format: "%-m/%-d %H:%M") %></time>
+                    <%= admin_time(full_update.finished_at) %>
                     <span class="<%= "text-warning" if full_update.stale %>">（<%= admin_days_ago(full_update.days) %>）</span>
                   </span>
                 <% end %>

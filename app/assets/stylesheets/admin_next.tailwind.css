@@ -6,6 +6,7 @@
 @source "../../views/layouts/admin_next.html.erb";
 @source "../../views/admin/ui";
 @source "../../views/admin/dashboard";
+@source "../../views/admin/workflow";
 @source "../../helpers/admin/ui_helper.rb";
 @source "../../javascript/admin_next";
 

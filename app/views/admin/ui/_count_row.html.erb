@@ -8,7 +8,7 @@
   </span>
   <span class="row-value"><%= admin_count(row.count, row.metric.unit) %></span>
 <% end %>
-<li data-admin-home-task="<%= row.metric.key %>">
+<li data-admin-task="<%= row.metric.key %>">
   <%= link_to row.path, class: ["row-item", ("hidden md:grid" if row.pc_only)],
               data: { admin_metric: row.metric.key, admin_count: row.count, admin_pc_only: (true if row.pc_only), **admin_nav_turbo_data(row.screen) } do %>
     <%= content %><%= admin_icon("chevron-right", class: "row-chevron") %>

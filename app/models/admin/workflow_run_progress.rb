@@ -135,7 +135,7 @@ module Admin
                 operation_key: step.operation_key,
                 label: operation&.label || step.operation_key,
                 note: step.note,
-                status: step.numbered ? 'pending' : 'manual',
+                status: 'pending',
                 progress_id: nil,
                 error: nil
               }
@@ -156,7 +156,7 @@ module Admin
       def executable_step_signatures(workflow)
         workflow.stages.flat_map do |stage|
           stage.branches.flat_map do |branch|
-            branch.steps.select(&:numbered).map { |step| "#{step.resource_key}:#{step.operation_key}" }
+            branch.steps.map { |step| "#{step.resource_key}:#{step.operation_key}" }
           end
         end
       end

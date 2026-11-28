@@ -61,87 +61,20 @@ module Admin
       end
     end
 
-    test 'workflow page groups actions by delivery type' do
-      get admin_workflow_path
-
-      assert_response :success
-      assert_select 'h1', text: '更新'
-      assert_select '.admin-nav-link-active', text: /更新/
-      assert_select 'a[aria-label="全体更新のステップ実行を開く"][href=?]', admin_workflow_steps_path('full')
-      assert_select '.admin-workflow-group h2', text: 'DAM'
-      assert_select '.admin-workflow-group h2', text: 'JOYSOUND'
-      assert_select '.admin-workflow-group h2', text: 'うたスキ'
-      assert_select '.admin-workflow-group h2', text: '共通作業'
-      workflow_group_heading_ids = css_select('.admin-workflow-group[aria-labelledby]').pluck('aria-labelledby')
-      assert_equal workflow_group_heading_ids.length, workflow_group_heading_ids.uniq.length
-      workflow_group_heading_ids.each { |heading_id| assert_select "##{heading_id}", 1 }
-      assert_select '.admin-workflow-action', text: /DAM候補一覧を取得/
-      assert_select '.admin-workflow-action', text: /DAM候補一覧とDAMアーティストURLを作る/
-      assert_select '.admin-workflow-action', text: /DAM楽曲URLから候補を追加/
-      assert_select '.admin-workflow-action', text: /JOYSOUND楽曲URLから候補を追加/
-      assert_select '.admin-workflow-action', text: /JOYSOUND候補を配信曲へ登録/
-      assert_select '.admin-workflow-action', text: /ミュージックポスト一覧を取得/
-      assert_select '.admin-workflow-action', text: /原曲未設定TSVをエクスポート/
-      assert_select '.admin-workflow-action', { text: /楽曲TSVをエクスポート/, count: 0 }
-      assert_select 'a.admin-workflow-run-link', text: /ステップ実行/
-      assert_select 'a.admin-workflow-run-link[aria-label="DAMのステップ実行を開く"][href=?]', admin_workflow_steps_path('dam')
-      assert_select 'a.admin-workflow-action', false
-      assert_select 'button.admin-workflow-action[aria-label="DAM候補一覧を取得を個別実行"][data-admin-operation-trigger][data-admin-operation-resource="dam_song"][data-admin-operation-key="fetch_dam_touhou_songs"]'
-      assert_select '.admin-workflow-action-number', text: '1'
-      assert_select '.admin-workflow-metric', { text: /期限切れ/, count: 0 }
-      assert_select '.admin-workflow-deadline-window-expired', text: /期限切れ/
-      assert_select '.admin-workflow-question-list li', text: /うたスキ → JOYSOUND → DAM/
-    end
-
-    test 'workflow step page renders auto run and individual actions' do
-      get admin_workflow_steps_path('full')
-
-      assert_response :success
-      assert_select 'h1', text: '全体更新'
-      assert_select 'a[aria-label="運用ワークフローへ戻る"][href=?]', admin_workflow_path
-      assert_select 'form[action=?]', admin_run_workflow_path('full')
-      assert_confirmation_prompt 'button.btn-warning', '全体更新の自動実行を開始します。外部取得とDB更新を実行してよろしいですか？'
-      assert_select 'button[aria-label="全体更新の自動実行を開始"]'
-      assert_select '.admin-workflow-run-warning.alert.alert-warning', text: '自動実行は外部取得とDB更新を順番に開始するため、対象フローを確認してから開始してください。'
-      assert_select '.admin-workflow-parallel-note', text: /JOYSOUNDとDAMを並列実行/
-      assert_select 'ol[data-admin-workflow-step-list][aria-label="全体更新の実行ステップ"]'
-      assert_select '[data-admin-workflow-runner][aria-labelledby="admin-workflow-runner-heading"] h2#admin-workflow-runner-heading', text: 'ステップ実行'
-      detail_group_heading_ids = css_select('.admin-workflow-detail-group[aria-labelledby]').pluck('aria-labelledby')
-      assert_equal detail_group_heading_ids.length, detail_group_heading_ids.uniq.length
-      detail_group_heading_ids.each { |heading_id| assert_select "##{heading_id}", 1 }
-      assert_select '.admin-workflow-step', text: /ミュージックポスト一覧を取得/
-      assert_select '.admin-workflow-step', text: /JOYSOUND候補一覧を取得/
-      assert_select '.admin-workflow-step', text: /JOYSOUND楽曲URLから候補を追加/
-      assert_select '.admin-workflow-step', text: /DAM候補一覧を取得/
-      assert_select '.admin-workflow-step', text: /DAM楽曲URLから候補を追加/
-      assert_select '.admin-workflow-step-progress', text: '未実行'
-      assert_select 'button[data-admin-operation-trigger][data-admin-operation-key="fetch_dam_touhou_songs"]', text: /個別実行/
-      assert_select 'button[aria-label="DAM候補一覧を取得を個別実行"][data-admin-operation-trigger]'
-    end
-
-    test 'workflow common page excludes selection required actions' do
-      get admin_workflow_steps_path('common')
-
-      assert_response :success
-      assert_select '.admin-workflow-step', text: /原曲未設定TSVをエクスポート/
-      assert_select '.admin-workflow-action-number', { text: '任意', minimum: 1 }
-      assert_select '.admin-workflow-action-number', { text: /\A\d+\z/, count: 0 }
-      assert_select '.admin-workflow-step', { text: /楽曲TSVをエクスポート/, count: 0 }
-      assert_select 'button[data-admin-operation-key="export_songs"]', 0
-    end
-
-    test 'resource action guide hides actions that are available in workflow' do
+    test 'resource action guide lists only the actions that the update does not run' do
       get admin_dam_songs_path
 
       assert_response :success
-      assert_select '.admin-operation-guide', 0
+      assert_select '.admin-operation-guide-item', text: /DAM楽曲URLから候補を追加/
+      assert_select '.admin-operation-guide-item', { text: /DAM候補一覧を取得/, count: 0 }
 
       get admin_songs_path
 
       assert_response :success
       assert_select 'a[href=?]', admin_karaoke_song_bulk_edit_path, text: /原曲紐付け/
       assert_select '.admin-operation-guide-item', text: /楽曲TSVをエクスポート/
-      assert_select '.admin-operation-guide-item', { text: /原曲未設定TSVをエクスポート/, count: 0 }
+      assert_select '.admin-operation-guide-item', text: /原曲未設定TSVをエクスポート/
+      assert_select '.admin-operation-guide-item', text: /DAM配信機種を再同期/
       assert_select '.admin-operation-guide-item', { text: /DAM候補を配信曲へ登録/, count: 0 }
     end
 
@@ -178,21 +111,6 @@ module Admin
       assert_select 'th.admin-table-field-updated-at[aria-label="更新日時"][aria-sort="none"]'
     end
 
-    test 'workflow dry run controls are individually associated with their labels' do
-      get admin_workflow_steps_path('dam')
-
-      assert_response :success
-
-      dry_run_ids = css_select('input[type="checkbox"][name="operation_fields[dry_run]"]').pluck('id')
-      label_ids = css_select('label[for^="admin-operation-input-"]').filter_map do |node|
-        node['for'] if node['for'].include?('-dry_run')
-      end
-
-      assert_operator dry_run_ids.length, :>, 1
-      assert_equal dry_run_ids.length, dry_run_ids.uniq.length
-      assert_equal dry_run_ids.sort, label_ids.sort
-    end
-
     test 'cleanup orphan display artists operation renders tsv output checkbox' do
       get operation_admin_display_artists_path(operation: 'cleanup_orphan_display_artists')
 
@@ -203,148 +121,6 @@ module Admin
       assert_select 'input[type="checkbox"][name="operation_fields[export_tsv]"][checked="checked"]'
       assert_select '.admin-checkbox-field', text: /削除したアーティストをTSVで出力する/
       assert_select '[data-admin-operation-confirm]', text: '実行する'
-    end
-
-    test 'workflow step page shows active run status' do
-      run_id = SecureRandom.uuid
-      WorkflowRunProgress.create!(run_id, workflow: WorkflowDefinition.fetch('dam'))
-
-      get admin_workflow_steps_path('dam')
-
-      assert_response :success
-      assert_select '.admin-workflow-status[role="status"][aria-live="polite"][aria-atomic="false"]', text: /実行状況/
-      assert_select '.admin-workflow-status[aria-labelledby="admin-workflow-status-heading"] h2#admin-workflow-status-heading', text: '実行状況'
-      assert_select '[data-admin-workflow-status-label]', text: 'DAMを開始待ちです'
-      assert_select '[data-admin-workflow-status-state]', text: 'ジョブ待機中'
-      assert_select '[data-admin-workflow-status-current]', text: 'DAM候補一覧を取得'
-      assert_select '[data-admin-workflow-status-count]', text: '0 / 3'
-      assert_select '[data-admin-workflow-current-step]', text: '現在: DAM候補一覧を取得'
-      assert_select '.admin-workflow-step-progress', text: '順番待ち'
-      assert_select '[data-admin-workflow-results][hidden]'
-      assert_select 'button[disabled]', text: /自動実行中/
-      assert_select '[data-admin-workflow-runner][data-admin-workflow-run-id=?]', run_id
-    end
-
-    test 'workflow run enqueues background job' do
-      assert_enqueued_with(job: WorkflowRunJob, queue: 'admin_operations') do
-        post admin_run_workflow_path('dam')
-      end
-
-      assert_redirected_to %r{/admin/workflow/dam\?run_id=}
-      run_id = response.redirect_url[/run_id=([0-9a-f-]{36})/, 1]
-      payload = WorkflowRunProgress.read(run_id)
-      assert_equal 'queued', payload[:state]
-      assert_equal 'DAM', payload.dig(:workflow, :workflow_label)
-      assert_equal 3, payload.dig(:workflow, :total_steps)
-    end
-
-    test 'workflow progress endpoint returns not found for an unknown run id' do
-      run_id = SecureRandom.uuid
-
-      get admin_workflow_progress_path('dam', run_id:)
-
-      assert_response :not_found
-      assert_equal 'unknown', response.parsed_body['state']
-      assert_equal '状態不明', response.parsed_body['status']
-    end
-
-    test 'workflow progress endpoint returns the current run payload' do
-      run_id = SecureRandom.uuid
-      WorkflowRunProgress.create!(run_id, workflow: WorkflowDefinition.fetch('dam'))
-
-      get admin_workflow_progress_path('dam', run_id:)
-
-      assert_response :success
-      assert_equal 'queued', response.parsed_body['state']
-      assert_equal 'DAM', response.parsed_body.dig('workflow', 'workflow_label')
-    end
-
-    test 'workflow progress polling does not count workflow metrics' do
-      run_id = SecureRandom.uuid
-      WorkflowRunProgress.create!(run_id, workflow: WorkflowDefinition.fetch('full'))
-
-      statements = capture_sql_statements { get admin_workflow_progress_path('full', run_id:) }
-
-      assert_response :success
-      assert_empty statements.grep(/COUNT\(/i), '進捗のポーリングでフローの指標を数えてはいけない'
-      assert_operator statements.size, :<=, 3
-    end
-
-    test 'workflow run redirects to active overlapping run instead of starting duplicate' do
-      run_id = SecureRandom.uuid
-      WorkflowRunProgress.create!(run_id, workflow: WorkflowDefinition.fetch('full'))
-      job_count = enqueued_jobs.size
-
-      post admin_run_workflow_path('dam')
-
-      assert_equal job_count, enqueued_jobs.size
-      assert_redirected_to admin_workflow_steps_path('full', run_id:)
-      assert_equal '全体更新を実行中のため、新しい自動実行は開始しませんでした。', flash[:alert]
-    end
-
-    test 'workflow page explains blocked auto run as warning' do
-      run_id = SecureRandom.uuid
-      WorkflowRunProgress.create!(run_id, workflow: WorkflowDefinition.fetch('full'))
-
-      get admin_workflow_steps_path('dam')
-
-      assert_response :success
-      assert_select '.admin-workflow-status.alert.alert-warning', text: /重複実行を避けるため/
-      assert_select '.admin-workflow-status[aria-labelledby="admin-workflow-status-heading"] h2#admin-workflow-status-heading', text: '実行状況'
-      assert_select 'a[href=?]', admin_workflow_steps_path('full', run_id:), text: /実行中の状況を見る/
-    end
-
-    test 'workflow progress keeps step detail after lifecycle updates' do
-      run_id = SecureRandom.uuid
-      workflow = WorkflowDefinition.fetch('music_post')
-      WorkflowRunProgress.create!(run_id, workflow:)
-      WorkflowRunProgress.start!(run_id, workflow:)
-      child_progress_id = SecureRandom.uuid
-      WorkflowRunProgress.mark_step!(
-        run_id,
-        'music_post:music_post:joysound_music_post:fetch_music_post',
-        status: 'running',
-        progress_id: child_progress_id
-      )
-      OperationProgress.update!(
-        child_progress_id,
-        state: 'running',
-        percentage: 42,
-        status: '取得中',
-        label: 'ミュージックポスト一覧を取得しています'
-      )
-
-      payload = WorkflowRunProgress.read(run_id)
-
-      assert_equal 'running', payload[:state]
-      assert_equal 7, payload.dig(:workflow, :steps).size
-      assert_equal 'ミュージックポスト一覧を取得', payload.dig(:workflow, :current_step, :label)
-      assert_equal 6, payload[:percentage]
-    end
-
-    test 'workflow step page shows completed result details' do
-      run_id = SecureRandom.uuid
-      workflow = WorkflowDefinition.fetch('dam')
-      WorkflowRunProgress.create!(run_id, workflow:)
-      WorkflowRunProgress.start!(run_id, workflow:)
-      child_progress_id = SecureRandom.uuid
-      OperationProgress.complete!(child_progress_id, label: 'DAM候補一覧を取得しました', detail: 'DB変更: DAM候補一覧 追加2件')
-      WorkflowRunProgress.mark_step!(
-        run_id,
-        'dam:dam:dam_song:fetch_dam_touhou_songs',
-        status: 'completed',
-        progress_id: child_progress_id,
-        attempt: 1,
-        detail: 'DB変更: DAM候補一覧 追加2件'
-      )
-
-      get admin_workflow_steps_path('dam', run_id:)
-
-      assert_response :success
-      assert_select '[data-admin-workflow-results][role="status"][aria-live="polite"][aria-atomic="true"]:not([hidden])'
-      assert_select '[data-admin-workflow-results][aria-labelledby="admin-workflow-results-heading"] h2#admin-workflow-results-heading', text: '実行結果'
-      assert_select '.admin-workflow-result-item', text: /DAM候補一覧を取得/
-      assert_select '.admin-workflow-result-item', text: /DAM候補一覧 追加2件/
     end
 
     test 'all resources render index and show pages' do
@@ -978,75 +754,6 @@ module Admin
       assert_operator response.body.index(soon_post.title), :<, response.body.index(@joysound_music_post.title)
     end
 
-    test 'music post workflow marks empty urgent windows as needing no action' do
-      get admin_workflow_steps_path('music_post')
-
-      assert_response :success
-      assert_select '.admin-workflow-deadline-window-expired.admin-workflow-deadline-window-empty .admin-workflow-deadline-window-hint-none', text: '対応なし'
-      assert_select '.admin-workflow-deadline-window-expired .admin-workflow-deadline-window-badge', false
-      assert_select '.admin-workflow-deadline-window-within-30-days:not(.admin-workflow-deadline-window-empty) .admin-workflow-deadline-window-hint-auto', text: /自動\s*手順4で毎回取り直し/
-    end
-
-    test 'music post workflow shows the delivery deadline range, windows and months' do
-      JoysoundMusicPost.create!(
-        title: 'Later Music Post',
-        artist: 'ZUN',
-        producer: 'producer',
-        delivery_deadline_on: Admin::DeliveryDeadlineWindows.current_date + 45,
-        url: 'https://example.com/music-post/later'
-      )
-      JoysoundMusicPost.create!(
-        title: 'Expired Music Post',
-        artist: 'ZUN',
-        producer: 'producer',
-        delivery_deadline_on: Admin::DeliveryDeadlineWindows.current_date - 3,
-        url: 'https://example.com/music-post/expired'
-      )
-      sorted_list_path = ->(value) { admin_joysound_music_posts_path(filters: { delivery_deadline_on: value }, sort: 'delivery_deadline_on', direction: 'asc') }
-
-      [admin_workflow_path, admin_workflow_steps_path('music_post')].each do |path|
-        get path
-
-        assert_response :success
-        assert_select '.admin-workflow-metric', { text: /期限切れ/, count: 0 }
-        assert_select '.admin-workflow-deadlines', 1
-        assert_select '.admin-workflow-deadlines h3', text: '配信期限'
-        assert_select '.admin-workflow-deadlines-range', text: /最短\s*#{Admin::DeliveryDeadlineWindows.current_date.to_fs(:db)}\s*（今日まで）\s*〜\s*最長\s*#{(Admin::DeliveryDeadlineWindows.current_date + 45).to_fs(:db)}\s*（あと45日）/
-        assert_select '.admin-workflow-deadlines-link[href=?]', sorted_list_path.call('active'), text: /期限内 2件を一覧で見る/
-        assert_select '.admin-workflow-deadline-window', 4
-        # 対応の目安はリンク名に含めない（押すと削除されると誤解させない）
-        assert_select '.admin-workflow-deadline-window-expired .admin-workflow-deadline-window-link[href=?]', sorted_list_path.call('expired'), text: /\A\s*期限切れ\s*1\s*件\s*\z/
-        assert_select '.admin-workflow-deadline-window-expired .admin-workflow-deadline-window-hint-action', text: /要対応\s*一覧から「期限切れを削除」/
-        assert_select '.admin-workflow-deadline-window-within-30-days .admin-workflow-deadline-window-link[href=?]', sorted_list_path.call('within_30_days'), text: /\A\s*残り30日以内\s*1\s*件\s*\z/
-        assert_select '.admin-workflow-deadline-window-days-31-to-90', text: /\A\s*残り31〜90日\s*1\s*件\s*\z/
-        assert_select '.admin-workflow-deadline-window-over-90-days.admin-workflow-deadline-window-empty', text: /残り91日以上\s*0\s*件/
-      end
-
-      expected_months = Enumerator.produce(Admin::DeliveryDeadlineWindows.current_date.beginning_of_month, &:next_month).take_while { |month| month <= (Admin::DeliveryDeadlineWindows.current_date + 45).beginning_of_month }
-
-      get admin_workflow_steps_path('music_post')
-
-      assert_select '.admin-workflow-deadline-months h4', text: '月別の件数（期限内）'
-      assert_select '.admin-workflow-deadline-month', expected_months.size
-      assert_select '.admin-workflow-deadline-month:first-child .admin-workflow-deadline-month-label', text: /#{expected_months.first.year}年\s*#{expected_months.first.month}月/
-      assert_select '#admin-workflow-detail-group-music_post', text: '現在の状況'
-      assert_operator response.body.index('現在の状況'), :<, response.body.index('id="admin-workflow-runner-heading"')
-
-      get admin_workflow_path
-
-      assert_select '.admin-workflow-deadline-months', false
-
-      get admin_workflow_steps_path('full')
-
-      assert_select '#admin-workflow-detail-group-full', text: '現在の状況'
-      assert_select '.admin-workflow-deadlines h3', text: 'うたスキの配信期限'
-      assert_select '.admin-workflow-deadline-window', 4
-
-      get admin_workflow_steps_path('dam')
-
-      assert_select '.admin-workflow-deadlines', false
-    end
-
     test 'pagination limits index records' do
       30.times { |index| Circle.create!(name: "Circle #{index}") }
 
@@ -1068,7 +775,7 @@ module Admin
       assert_select '.admin-operation-guide-kicker', text: '配信曲'
       assert_select '.admin-operation-guide h2', text: '運用アクション'
       assert_select '.admin-operation-guide-group h3', text: 'TSV入出力'
-      assert_select '.admin-operation-guide-group h3', { text: '外部取得', count: 0 }
+      assert_select '.admin-operation-guide-group h3', text: '外部取得'
       operation_groups = css_select('.admin-operation-guide-group')
       operation_groups.each do |group|
         heading_id = group['aria-labelledby']

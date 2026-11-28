@@ -28,6 +28,11 @@ module Admin
       tag.span(safe_join([admin_number(value), unit]))
     end
 
+    # 「11/28 22:40」。datetime 属性に正確な時刻を入れる
+    def admin_time(time)
+      tag.time(l(time, format: '%-m/%-d %H:%M'), datetime: time.iso8601)
+    end
+
     def admin_days_ago(days)
       days.zero? ? '今日' : "#{days}日前"
     end

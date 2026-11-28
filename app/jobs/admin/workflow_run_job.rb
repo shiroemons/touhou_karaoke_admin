@@ -47,7 +47,7 @@ module Admin
     # レーンの結果（成否・失敗した手順・配信曲の増減）は、途中で失敗しても実行記録に残す
     def run_branch(progress_id, stage, branch, actor)
       lane = WorkflowLaneSummary.new(branch.key)
-      branch.steps.select(&:numbered).each do |step|
+      branch.steps.each do |step|
         lane.add_step(**run_step(progress_id, stage, branch, step, actor))
       end
       WorkflowRunProgress.record_lane!(progress_id, branch.key, lane.to_h)
@@ -62,7 +62,7 @@ module Admin
       operation = resource.operations.find { |item| item.key == step.operation_key } ||
                   raise(ArgumentError, "指定されたアクションは見つかりません: #{step.operation_key}")
       step_key = "#{stage.key}:#{branch.key}:#{step.key}"
-      max_attempts = repeatable_step?(step, operation) ? operation.max_attempts : 1
+      max_attempts = operation.repeat_while_created ? operation.max_attempts : 1
       attempt = 0
       child_progress_id = nil
       child_result = {}
@@ -112,10 +112,6 @@ module Admin
     rescue StandardError => e
       WorkflowRunProgress.mark_step!(progress_id, step_key, status: 'failed', progress_id: child_progress_id, error: e.message) if defined?(step_key)
       raise
-    end
-
-    def repeatable_step?(step, operation)
-      step.numbered && operation.repeat_while_created
     end
 
     def repeat_step?(result, detail, attempt, max_attempts)
