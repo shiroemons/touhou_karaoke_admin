@@ -145,7 +145,7 @@ module Admin
       assert_select '[data-admin-detail-registration="unregistered"]', text: /未登録/
     end
 
-    # --- 操作（旧画面のテストから移したもの。外部サイトには触らない） ---
+    # --- 操作（外部サイトには触らない） ---
 
     test 'the operation page for adding a candidate by URL has a required input' do
       get operation_admin_dam_songs_path(operation: 'fetch_dam_song')

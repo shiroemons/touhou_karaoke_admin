@@ -22,15 +22,15 @@ module Admin
     def tasks
       @tasks ||= [
         rows.original_missing,
-        rows.metric(:circle_missing, :display_artists),
-        rows.metric(:orphan_artists, :display_artists, note: '掃除候補'),
-        rows.metric(:empty_circles, :circles, note: '掃除候補')
+        rows.metric(:circle_missing),
+        rows.metric(:orphan_artists, note: '掃除候補'),
+        rows.metric(:empty_circles, note: '掃除候補')
       ].compact
     end
 
     # 配信曲になっていない取得データ（次の更新で片付くことが多いもの）。0 件は出さない
     def unregistered
-      @unregistered ||= [rows.metric(:unregistered_music_posts, :joysound_music_posts), rows.metric(:unregistered_dam_songs, :dam_songs)].compact
+      @unregistered ||= [rows.metric(:unregistered_music_posts), rows.metric(:unregistered_dam_songs)].compact
     end
 
     def full_update

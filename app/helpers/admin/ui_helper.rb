@@ -1,9 +1,9 @@
 # frozen_string_literal: true
 
 module Admin
-  # 新しい外枠（admin_next）の小さな表示部品。色は tone クラスに任せ、ここでは HTML の形だけを決める
+  # 管理画面の小さな表示部品。色は tone クラスに任せ、ここでは HTML の形だけを決める
   module UiHelper
-    # 画面に出す時刻は日本時間（アプリの Time.zone は UTC のまま。旧画面と同じく表示のときに直す）
+    # 画面に出す時刻は日本時間（アプリの Time.zone は UTC のまま。表示のときに直す）
     TIME_ZONE = 'Asia/Tokyo'
 
     # 種別バッジ「● DAM」。点は飾りなので読み上げない
@@ -39,11 +39,6 @@ module Admin
 
     def admin_days_ago(days)
       days.zero? ? '今日' : "#{days}日前"
-    end
-
-    # 切り替え前の旧画面へは Turbo を使わずに移る（旧画面は Turbo を読み込まないため、Turbo で取りに行くと二度読みになる）
-    def admin_nav_turbo_data(item_key)
-      Navigation.next_screen?(item_key) ? {} : { turbo: false }
     end
 
     # メニューの「更新」に添える印と、その意味（読み上げとホバーで同じ文を出す）。実行中 > 失敗 > 更新が必要 の 1 つだけ

@@ -1,7 +1,5 @@
 module Admin
   class WorkflowController < BaseController
-    layout 'admin_next'
-
     def index
       @board = WorkflowBoard.new(update_status: admin_update_status, counter: admin_metric_counter, helpers:)
     end
@@ -36,7 +34,7 @@ module Admin
       end
     end
 
-    # 新しい画面は進捗の部分 HTML（Turbo Frame）を、ほかは JSON を受け取る
+    # 画面の読み直し（Turbo Frame）は進捗の部分 HTML を、JSON を求める呼び出しは JSON を受け取る
     def progress
       requested_workflow
       run_id = params[:run_id]

@@ -20,7 +20,7 @@ module Admin
       assert_select '.header-search-area', 0
       # 配信曲は取り込みでだけ増えるので、追加の入口を出さない（権限が決める）
       assert_select '[data-admin-new-link]', 0
-      # 配信URL編集も新しい外枠なので、Turbo で移る（表が広いので PC だけに出す）
+      # 配信URL編集へは Turbo で移る（表が広いので PC だけに出す）
       assert_select 'a[data-admin-header-link][href=?].md\:inline-flex:not([data-turbo])', admin_karaoke_song_delivery_url_bulk_edit_path
       assert_select 'turbo-frame#admin-results[target="_top"]' do
         assert_select 'table caption', text: /配信曲の一覧/
@@ -425,17 +425,19 @@ module Admin
       end
     end
 
-    test 'the progress of an operation answers the frame with HTML and others with JSON' do
+    test 'the progress of an operation answers the progress frame as HTML' do
       progress_id = SecureRandom.uuid
       Admin::OperationProgress.enqueue!(progress_id, label: '開始待ち')
 
       get operation_progress_admin_songs_path(operation: 'update_dam_delivery_models', operation_progress_id: progress_id),
           headers: { 'Turbo-Frame' => "admin-progress-#{progress_id}" }
       assert_response :success
-      assert_select "turbo-frame#admin-progress-#{progress_id} [data-admin-progress]"
+      assert_select "turbo-frame#admin-progress-#{progress_id} [data-admin-progress=queued]"
 
+      # 枠の外からの呼び出しにも同じ部分 HTML を返す（JSON の口はない）
       get operation_progress_admin_songs_path(operation: 'update_dam_delivery_models', operation_progress_id: progress_id)
-      assert_equal 'queued', response.parsed_body['state']
+      assert_equal 'text/html', response.media_type
+      assert_select "turbo-frame#admin-progress-#{progress_id} [data-admin-progress=queued]"
     end
 
     test 'an unknown progress stops the frame from polling' do

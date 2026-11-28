@@ -2,7 +2,7 @@
 
 module Admin
   module Resources
-    # DAMアーティストURLの新しい一覧の定義（DAM候補とタブの組）。リソースの定義が長くなりすぎないよう分けておく
+    # DAMアーティストURLの一覧の定義（DAM候補とタブの組）。リソースの定義が長くなりすぎないよう分けておく
     module DamArtistUrlList
       private
 

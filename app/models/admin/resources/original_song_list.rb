@@ -2,11 +2,11 @@
 
 module Admin
   module Resources
-    # 原曲の新しい一覧の定義（原作とタブの組）。リソースの定義が長くなりすぎないよう分けておく
+    # 原曲の一覧の定義（原作とタブの組）。リソースの定義が長くなりすぎないよう分けておく
     module OriginalSongList
       private
 
-      # 絞り込み。旧画面の欄と、新しい一覧の「＋条件」・チップ・参照の条件が使う
+      # 絞り込み。一覧の「＋条件」・チップ・参照の条件が使う
       def original_song_filters
         [
           boolean_filter(:is_duplicate, label: '重複フラグ', true_label: '重複のみ', false_label: '重複以外'),

@@ -211,7 +211,7 @@ module Admin
       assert_select 'script[src*="/admin_next"]'
     end
 
-    # --- 操作（旧画面のテストから移したもの。外部サイトには触らない） ---
+    # --- 操作（外部サイトには触らない） ---
 
     test 'the orphan cleanup page offers the dry run and the TSV output, both on by default' do
       get operation_admin_display_artists_path(operation: 'cleanup_orphan_display_artists')

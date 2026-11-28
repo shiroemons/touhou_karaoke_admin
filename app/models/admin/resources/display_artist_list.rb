@@ -2,7 +2,7 @@
 
 module Admin
   module Resources
-    # アーティストの新しい一覧の定義。リソースの定義が長くなりすぎないよう分けておく
+    # アーティストの一覧の定義。リソースの定義が長くなりすぎないよう分けておく
     module DisplayArtistList
       private
 

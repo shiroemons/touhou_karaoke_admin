@@ -106,7 +106,7 @@ end
 
 module ActionDispatch
   class IntegrationTest
-    # 新しい一覧のクエリの予算（ページ全体・結果の枠だけ）。呼ぶ前に 3 件ほど作っておく
+    # 一覧のクエリの予算（ページ全体・結果の枠だけ）。呼ぶ前に 3 件ほど作っておく
     # （1 件では N+1 が同じ形のクエリの繰り返しにならず、Prosopite が拾えない）
     LIST_PAGE_QUERY_BUDGET = 10
     LIST_FRAME_QUERY_BUDGET = 6
@@ -123,16 +123,11 @@ module ActionDispatch
 
     # 確認ダイアログは、その画面が読み込む JS が解釈する属性でなければ黙って効かない
     # （Turbo を入れていない画面の data-turbo-confirm は無視され、確認なしで実行された）。
-    # 新しいレイアウトは Turbo の data-turbo-confirm、旧レイアウトは rails-ujs の data-confirm を使う。
+    # 画面は Turbo（admin_next.js）を読み、確認は data-turbo-confirm で出す。rails-ujs の data-confirm は解釈されない
     def assert_confirmation_prompt(selector, message)
-      if css_select('script[src*="/admin_next"]').any?
-        assert_select "#{selector}[data-turbo-confirm=?]", message
-        assert_select "#{selector}[data-confirm]", count: 0
-      else
-        assert_select 'script[src*="/application"]'
-        assert_select "#{selector}[data-confirm=?]", message
-        assert_select "#{selector}[data-turbo-confirm]", count: 0
-      end
+      assert_select 'script[src*="/admin_next"]'
+      assert_select "#{selector}[data-turbo-confirm=?]", message
+      assert_select "#{selector}[data-confirm]", count: 0
     end
   end
 end

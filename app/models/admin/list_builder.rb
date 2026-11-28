@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module Admin
-  # 新しい一覧（admin_next）の定義を書く DSL。List・Column・Chip・Segment の意味は resource_registry.rb を参照。
+  # 一覧の定義を書く DSL。List・Column・Chip・Segment の意味は resource_registry.rb を参照。
   # 定義の打ち間違い（ないフィルター・列・パーシャル）は test/models/admin/resource_registry_test.rb の整合テストで止める
   module ListBuilder
     LIST_PER_PAGE = 50

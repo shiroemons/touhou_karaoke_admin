@@ -2,7 +2,7 @@
 
 module Admin
   module Resources
-    # サークルの新しい一覧の定義。リソースの定義が長くなりすぎないよう分けておく
+    # サークルの一覧の定義。リソースの定義が長くなりすぎないよう分けておく
     module CircleList
       private
 

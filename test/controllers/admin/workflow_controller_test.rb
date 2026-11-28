@@ -21,7 +21,6 @@ module Admin
 
       assert_response :success
       assert_select 'title', '更新 | 東方カラオケ管理'
-      assert_select 'body[data-admin-layout="next"]'
       assert_select 'h1', '更新'
       assert_select '[data-admin-nav-item="workflow"][aria-current="page"]'
       assert_select '[data-admin-nav-item="workflow"][data-turbo]', count: 0
@@ -70,7 +69,7 @@ module Admin
         assert_select '[data-admin-status="partial"]'
         assert_select 'p', text: '手順3で3件失敗'
         assert_select '[data-admin-step="song:fetch_dam_songs"][data-admin-step-state="partial"]' do
-          assert_select 'a[href=?][data-turbo="false"][aria-label=?]', operation_admin_songs_path(operation: 'fetch_dam_songs'), 'DAM候補を配信曲へ登録を再実行', text: '再実行'
+          assert_select 'a[href=?]:not([data-turbo])[aria-label=?]', operation_admin_songs_path(operation: 'fetch_dam_songs'), 'DAM候補を配信曲へ登録を再実行', text: '再実行'
         end
       end
       assert_select '[data-admin-workflow-lane="joysound"] a', text: '再実行', count: 0

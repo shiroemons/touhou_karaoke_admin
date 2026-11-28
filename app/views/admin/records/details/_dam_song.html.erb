@@ -5,7 +5,7 @@
   <p class="flex flex-wrap items-center gap-2 text-sm"><%= admin_kind_badge("DAM") %></p>
   <h1 id="admin-detail-title" class="text-xl font-bold break-words"><%= record.title %></h1>
   <p class="min-w-0 text-sm" data-admin-detail-artist>
-    <%= link_to artist.name, admin_resource_path(Admin::ResourceRegistry.fetch(:display_artist), artist), class: "link break-words", data: admin_resource_link_data(:display_artist) %>
+    <%= link_to artist.name, admin_resource_path(Admin::ResourceRegistry.fetch(:display_artist), artist), class: "link break-words" %>
   </p>
 </section>
 
@@ -19,7 +19,7 @@
     <dt class="text-muted">登録</dt>
     <dd data-admin-detail-registration="<%= song ? "registered" : "unregistered" %>">
       <% if song %>
-        <%= link_to safe_join([admin_abbr(admin_icon("check"), "登録済み"), " ", song.title]), admin_resource_path(Admin::ResourceRegistry.fetch(:song), song), class: "link break-words", data: admin_resource_link_data(:song) %>
+        <%= link_to safe_join([admin_abbr(admin_icon("check"), "登録済み"), " ", song.title]), admin_resource_path(Admin::ResourceRegistry.fetch(:song), song), class: "link break-words" %>
       <% else %>
         <span class="badge badge-ghost badge-sm">未登録</span>
       <% end %>

@@ -53,10 +53,5 @@ module Admin
       assert_equal '今日', admin_days_ago(0)
       assert_equal '3日前', admin_days_ago(3)
     end
-
-    test 'menu items on the new layout open with Turbo and unknown ones do not' do
-      Admin::Navigation.items.each { |item| assert_equal({}, admin_nav_turbo_data(item.key), item.key) }
-      assert_equal({ turbo: false }, admin_nav_turbo_data(:unknown))
-    end
   end
 end

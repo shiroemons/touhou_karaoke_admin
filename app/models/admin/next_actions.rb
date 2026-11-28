@@ -5,8 +5,8 @@ module Admin
   # 配信曲に未登録の取得データは条件に使わない。取得に失敗した候補は正常な更新でも残り、ここが詰まるため
   class NextActions
     # quiet は主ボタンにせず控えめに出すもの。pc_only は行き先が PC 専用の画面（スマホではボタンを出さない）
-    Action = Data.define(:key, :message, :button, :path, :screen, :quiet, :pc_only) do
-      def initialize(button: nil, path: nil, screen: nil, quiet: false, pc_only: false, **)
+    Action = Data.define(:key, :message, :button, :path, :quiet, :pc_only) do
+      def initialize(button: nil, path: nil, quiet: false, pc_only: false, **)
         super
       end
     end
@@ -43,8 +43,7 @@ module Admin
         key: :running,
         message: "#{WorkflowDefinition.fetch(workflow_key).label}を実行中です（#{run.percentage}%）",
         button: '進捗を見る',
-        path: helpers.admin_workflow_path,
-        screen: :workflow
+        path: helpers.admin_workflow_path
       )
     end
 
@@ -53,14 +52,14 @@ module Admin
       return if lane_keys.empty?
 
       Action.new(key: :failed, message: "#{lane_labels(lane_keys)}の前回の更新が失敗しました", button: WORKFLOW_BUTTON,
-                 path: helpers.admin_workflow_path, screen: :workflow)
+                 path: helpers.admin_workflow_path)
     end
 
     def stale
       lane_keys = update_status.stale_lane_keys
       return if lane_keys.empty?
 
-      Action.new(key: :stale, message: stale_message(lane_keys), button: WORKFLOW_BUTTON, path: helpers.admin_workflow_path, screen: :workflow)
+      Action.new(key: :stale, message: stale_message(lane_keys), button: WORKFLOW_BUTTON, path: helpers.admin_workflow_path)
     end
 
     def original_missing
@@ -72,7 +71,6 @@ module Admin
         message: "原曲の紐付け待ちが #{count.to_fs(:delimited)} 曲あります",
         button: '原曲紐付けへ',
         path: helpers.admin_karaoke_song_bulk_edit_path,
-        screen: :original_link,
         pc_only: true
       )
     end
@@ -86,7 +84,6 @@ module Admin
         key: :circle_missing,
         message: "サークル未設定のアーティストが #{count.to_fs(:delimited)} 人います",
         button: 'アーティストへ',
-        screen: :display_artists,
         path: helpers.admin_resources_path(metric.resource, metric.path_options)
       )
     end
@@ -101,7 +98,6 @@ module Admin
         key: :cleanup,
         message: "掃除候補があります（孤立アーティスト #{orphans.to_fs(:delimited)}・空のサークル #{empty_circles.to_fs(:delimited)}）",
         button: "#{metric.label}を見る",
-        screen: orphans.positive? ? :display_artists : :circles,
         path: helpers.admin_resources_path(metric.resource, metric.path_options),
         quiet: true
       )

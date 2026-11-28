@@ -11,7 +11,7 @@ class AdminNavigationScrollTest < ApplicationSystemTestCase
   end
 
   test 'mobile row navigation starts the detail page at the top' do
-    visit admin_songs_path(view_mode: 'paginated')
+    visit admin_songs_path
     resize_browser(320, 812)
     click_on @song.title
 

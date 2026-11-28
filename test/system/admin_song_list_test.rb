@@ -1,6 +1,6 @@
 require 'application_system_test_case'
 
-# 配信曲の新しい一覧のスモーク：打つと結果の枠だけが変わる → 条件を足す → 詳細 → 一覧へ戻ると同じ条件
+# 配信曲の一覧のスモーク：打つと結果の枠だけが変わる → 条件を足す → 詳細 → 一覧へ戻ると同じ条件
 class AdminSongListTest < ApplicationSystemTestCase
   setup do
     artist = create_display_artist(name: '検索のアーティスト')

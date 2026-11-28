@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module Admin
-  # 新しい一覧の画面に出すものを組み立てる。条件を変えるボタンの行き先（GET の引数）はサーバーで作り、
+  # 一覧の画面に出すものを組み立てる。条件を変えるボタンの行き先（GET の引数）はサーバーで作り、
   # 押したときの状態がずれないようにする（チップ・並べ替え・ページはどれも、いまの条件から 1 か所だけ変えた引数を持つ）
   class RecordList
     Option = Data.define(:label, :active, :params)

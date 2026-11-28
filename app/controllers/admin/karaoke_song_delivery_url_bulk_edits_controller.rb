@@ -1,12 +1,5 @@
 module Admin
   class KaraokeSongDeliveryUrlBulkEditsController < BaseController
-    layout 'admin_next'
-
-    # 左メニューの Turbo 移動を有効にする目印（Admin::Navigation.next_screen? が見る）
-    def self.next_screen?
-      true
-    end
-
     helper_method :karaoke_song_delivery_url_bulk_edit_columns,
                   :karaoke_song_delivery_url_bulk_edit_column_labels,
                   :karaoke_song_delivery_url_column_label,

@@ -22,11 +22,9 @@ module Admin
       assert_equal :karaoke_delivery_model, resource.param_key
     end
 
-    test 'partitions fields by index show and editable form visibility' do
+    test 'form fields are the editable fields only' do
       resource = ResourceRegistry.fetch(:song)
 
-      assert resource.index_fields.all?(&:index)
-      assert resource.show_fields.all?(&:show)
       assert(resource.form_fields.all? { |field| field.form && !field.readonly })
       assert_not_includes resource.form_fields.map(&:name), :title
     end
@@ -36,20 +34,6 @@ module Admin
 
       assert_equal resource.filter_by_name(:karaoke_type), resource.filter_by_name('karaoke_type')
       assert_nil resource.filter_by_name(:missing)
-    end
-
-    test 'groups navigable resources without duplicates' do
-      grouped_resources = ResourceRegistry.navigation_groups.flat_map(&:second)
-
-      assert_equal ResourceRegistry.navigable.sort_by(&:key), grouped_resources.sort_by(&:key)
-      assert_equal grouped_resources.map(&:key).uniq, grouped_resources.map(&:key)
-    end
-
-    test 'promotes karaoke songs into the main navigation group' do
-      groups = ResourceRegistry.navigation_groups.to_h
-
-      assert_equal [ResourceRegistry.fetch(:song)], groups.fetch('メイン')
-      assert_not_includes groups.fetch('配信管理'), ResourceRegistry.fetch(:song)
     end
 
     test 'configured resources expose required attributes' do
@@ -197,10 +181,10 @@ module Admin
       end
     end
 
-    # 新しい一覧の定義の打ち間違いは、画面で押したときではなくここで止める（S5 で一覧を並行して増やすときのガードレール）
-    test 'every new list points at real filters, choices, columns, partials and resources' do
+    # 一覧の定義の打ち間違いは、画面で押したときではなくここで止める
+    test 'every list points at real filters, choices, columns, partials and resources' do
       lookup = ActionView::LookupContext.new(ActionController::Base.view_paths)
-      lists = ResourceRegistry.all.values.select(&:list)
+      lists = ResourceRegistry.all.values
       assert_not_empty lists
 
       lists.each do |resource|
@@ -242,7 +226,7 @@ module Admin
 
         assert_includes list.tabs, resource.key, "#{where}: tabs must include the list itself"
         list.tabs.each do |key|
-          assert_equal list.tabs, ResourceRegistry.fetch(key).list&.tabs, "#{where}: tab #{key} must be a new list with the same tabs"
+          assert_equal list.tabs, ResourceRegistry.fetch(key).list.tabs, "#{where}: tab #{key} must have the same tabs"
         end
       end
     end

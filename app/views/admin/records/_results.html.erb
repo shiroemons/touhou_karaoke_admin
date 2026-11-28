@@ -104,7 +104,7 @@
         <p class="flex flex-wrap justify-center gap-x-4 gap-y-1 text-sm">
           <% resource.list.empty_links.each do |key| %>
             <% other = Admin::ResourceRegistry.fetch(key) %>
-            <%= link_to "#{other.label}で探す", admin_resources_path(other, q: list.q), class: "link", data: admin_resource_link_data(key, admin_empty_link: key) %>
+            <%= link_to "#{other.label}で探す", admin_resources_path(other, q: list.q), class: "link", data: { admin_empty_link: key } %>
           <% end %>
         </p>
       <% end %>

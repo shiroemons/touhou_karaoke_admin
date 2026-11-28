@@ -59,7 +59,6 @@ module Admin
         model:,
         label: attributes.fetch(:label),
         title: attributes.fetch(:title),
-        navigation: attributes.fetch(:navigation, true),
         includes: attributes.fetch(:includes, []),
         order: attributes.fetch(:order, nil),
         search: attributes.fetch(:search, []),
@@ -68,7 +67,7 @@ module Admin
         associations: attributes.fetch(:associations, []),
         operations: attributes.fetch(:operations, []),
         strong_parameters: attributes.fetch(:strong_parameters, nil) || fields.select { |field| field.form && !field.readonly }.map(&:name),
-        list: attributes.fetch(:list, nil)
+        list: attributes.fetch(:list)
       )
     end
 

@@ -2,7 +2,7 @@
 
 module Admin
   module Resources
-    # 原作の新しい一覧の定義（原曲とタブの組）と、種別の日本語表記。リソースの定義が長くなりすぎないよう分けておく
+    # 原作の一覧の定義（原曲とタブの組）と、種別の日本語表記。リソースの定義が長くなりすぎないよう分けておく
     module OriginalList
       # 画面では「01. 」のような番号を外した名前で出す
       def self.type_label(original_type)

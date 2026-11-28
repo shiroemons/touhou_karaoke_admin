@@ -20,7 +20,7 @@
   <% if circles.any? %>
     <ul class="flex flex-wrap gap-2">
       <% circles.each do |circle| %>
-        <li><%= link_to circle.name, admin_resource_path(Admin::ResourceRegistry.fetch(:circle), circle), class: "badge badge-ghost", data: admin_resource_link_data(:circle) %></li>
+        <li><%= link_to circle.name, admin_resource_path(Admin::ResourceRegistry.fetch(:circle), circle), class: "badge badge-ghost" %></li>
       <% end %>
     </ul>
   <% else %>
@@ -42,7 +42,7 @@
   <div class="flex flex-wrap items-center justify-between gap-2">
     <h2 id="admin-detail-songs" class="font-semibold">曲</h2>
     <% if songs_count.positive? %>
-      <%= link_to "配信曲で見る（#{number_with_delimiter(songs_count)} 曲）", admin_resources_path(song_resource, filters: { display_artist_id: record.id }), class: "link text-sm", data: admin_resource_link_data(:song) %>
+      <%= link_to "配信曲で見る（#{number_with_delimiter(songs_count)} 曲）", admin_resources_path(song_resource, filters: { display_artist_id: record.id }), class: "link text-sm" %>
     <% end %>
   </div>
   <% if recent_songs.any? %>
@@ -50,7 +50,7 @@
       <% recent_songs.each do |song| %>
         <li class="flex min-w-0 items-center gap-2">
           <%= admin_kind_badge(song.karaoke_type) %>
-          <%= link_to song.title, admin_resource_path(song_resource, song), class: "link truncate", data: admin_resource_link_data(:song) %>
+          <%= link_to song.title, admin_resource_path(song_resource, song), class: "link truncate" %>
         </li>
       <% end %>
     </ul>

@@ -24,7 +24,7 @@
       <% original_songs.each do |original_song| %>
         <li class="flex min-w-0 items-baseline gap-2" data-admin-original-song="<%= original_song.code %>">
           <span class="w-6 shrink-0 text-end text-sm text-muted tabular-nums"><%= original_song.track_number %></span>
-          <%= link_to original_song.title, admin_resource_path(original_song_resource, original_song), class: "link min-w-0 truncate", data: admin_resource_link_data(:original_song) %>
+          <%= link_to original_song.title, admin_resource_path(original_song_resource, original_song), class: "link min-w-0 truncate" %>
           <span class="ms-auto shrink-0 text-sm text-muted tabular-nums" data-admin-used-count="<%= used_counts.fetch(original_song.code, 0) %>"><span class="sr-only">使用曲</span><%= number_with_delimiter(used_counts.fetch(original_song.code, 0)) %><span class="sr-only">曲</span></span>
         </li>
       <% end %>

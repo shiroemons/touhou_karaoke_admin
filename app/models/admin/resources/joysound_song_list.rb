@@ -2,7 +2,7 @@
 
 module Admin
   module Resources
-    # JOYSOUND候補の新しい一覧の定義。リソースの定義が長くなりすぎないよう分けておく
+    # JOYSOUND候補の一覧の定義。リソースの定義が長くなりすぎないよう分けておく
     module JoysoundSongList
       private
 

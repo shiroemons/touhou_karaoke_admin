@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module Admin
-  # 新しい外枠（admin_next）の左メニュー。並び・アイコン・現在地の決め方はここだけで持つ。
+  # 管理画面の左メニュー。並び・アイコン・現在地の決め方はここだけで持つ。
   # 詳細・編集や、タブとして親の画面に入った一覧（原作 → 原曲、DAMアーティストURL → DAM候補など）は、親の項目を現在地にする
   module Navigation
     Item = Data.define(:key, :label, :icon, :path_helper, :controllers)
@@ -35,11 +35,6 @@ module Admin
                 ])
     ].freeze
 
-    # はじめから新しい外枠の画面。ほかの項目は、項目の先頭のコントローラーが next_screen? を返すときだけ切り替え済み
-    # （一覧はリソースの定義に list: があるとき。Admin::ResourcesController.next_screen?）。切り替え前の画面へは
-    # Turbo を使わず普通に移動する（旧画面は Turbo を読み込まないため。段階的な切り替えが終わったら消す）
-    ALWAYS_NEXT = %i[home workflow].freeze
-
     module_function
 
     def items
@@ -48,14 +43,6 @@ module Admin
 
     def current_item(controller_name)
       items.find { |item| item.controllers.include?(controller_name.to_s) }
-    end
-
-    def next_screen?(item_key)
-      return true if ALWAYS_NEXT.include?(item_key)
-
-      item = items.find { |candidate| candidate.key == item_key }
-      controller = item && "Admin::#{item.controllers.first.camelize}Controller".safe_constantize
-      controller.respond_to?(:next_screen?) && controller.next_screen?
     end
   end
 end

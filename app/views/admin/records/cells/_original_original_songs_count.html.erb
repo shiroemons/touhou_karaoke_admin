@@ -2,7 +2,7 @@
 <% count = record.original_songs_total.to_i %>
 <% if count.positive? %>
   <%= link_to number_with_delimiter(count), admin_resources_path(Admin::ResourceRegistry.fetch(:original_song), filters: { original_code: record.code }),
-              class: "row-action link tabular-nums", data: admin_resource_link_data(:original_song, admin_original_songs_link: true), aria: { label: "原曲 #{count} 曲を見る" } %>
+              class: "row-action link tabular-nums", data: { admin_original_songs_link: true }, aria: { label: "原曲 #{count} 曲を見る" } %>
 <% else %>
   <span class="tabular-nums text-muted">0</span>
 <% end %>

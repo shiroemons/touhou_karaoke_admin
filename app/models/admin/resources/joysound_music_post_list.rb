@@ -2,7 +2,7 @@
 
 module Admin
   module Resources
-    # ミュージックポストの新しい一覧の定義。リソースの定義が長くなりすぎないよう分けておく
+    # ミュージックポストの一覧の定義。リソースの定義が長くなりすぎないよう分けておく
     module JoysoundMusicPostList
       private
 

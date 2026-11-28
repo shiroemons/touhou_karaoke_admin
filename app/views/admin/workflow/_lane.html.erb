@@ -29,7 +29,7 @@
     <p class="panel-footnote mt-1">
       配信期限：<%= safe_join(lane.deadlines.map { |row|
                     link_to(safe_join([row.metric.label, " ", admin_count(row.count, row.metric.unit)]), row.path,
-                            class: "link whitespace-nowrap", data: { admin_metric: row.metric.key, admin_count: row.count, **admin_nav_turbo_data(row.screen) })
+                            class: "link whitespace-nowrap", data: { admin_metric: row.metric.key, admin_count: row.count })
                   }, "・") %>
     </p>
   <% end %>
@@ -54,7 +54,7 @@
               <p class="text-xs text-error"><%= result.error %></p>
             <% end %>
             <% if step.retry? %>
-              <%= link_to "再実行", step.operation_path, class: "link text-xs", aria: { label: "#{step.label}を再実行" }, data: { turbo: false } %>
+              <%= link_to "再実行", step.operation_path, class: "link text-xs", aria: { label: "#{step.label}を再実行" } %>
             <% end %>
           </div>
         </li>

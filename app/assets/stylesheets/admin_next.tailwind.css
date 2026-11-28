@@ -1,6 +1,6 @@
-/* 新しい外枠（admin_next）の入口。色・文字・角丸などのトークンはこのファイルにだけ書き、
+/* 管理画面の CSS の入口。色・文字・角丸などのトークンはこのファイルにだけ書き、
    部品は admin_next/components.css に置く。hex を書くのはこのファイルだけ。
-   旧画面の CSS（application.tailwind.css）を拾わないよう、新しい画面のファイルだけを読む */
+   クラスを拾うのは下に挙げた画面・ヘルパー・JS だけ（source(none)。関係のないファイルの文字列を拾わないように） */
 @import "tailwindcss" source(none);
 @import "./admin_next/components.css";
 @source "../../views/layouts/admin_next.html.erb";

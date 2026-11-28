@@ -30,10 +30,6 @@ processes:
     command: yarn build --watch=forever
     availability:
       restart: on_failure
-  css:
-    command: yarn build:css:app --watch=always
-    availability:
-      restart: on_failure
   css_next:
     command: yarn build:css:next --watch=always
     availability:

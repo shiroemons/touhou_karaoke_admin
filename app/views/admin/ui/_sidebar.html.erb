@@ -1,6 +1,6 @@
 <% current_item = Admin::Navigation.current_item(controller_name) %>
 <aside class="app-sidebar" aria-label="サイドバー">
-  <%= link_to admin_root_path, class: "app-brand", data: admin_nav_turbo_data(:home) do %>
+  <%= link_to admin_root_path, class: "app-brand" do %>
     <span>東方カラオケ管理</span>
   <% end %>
   <nav aria-label="管理メニュー" data-admin-nav>
@@ -16,7 +16,7 @@
               <%= link_to public_send(item.path_helper),
                           class: "nav-item",
                           aria: { current: ("page" if current), label: (aria_label if aria_label != item.label) },
-                          data: { admin_nav_item: item.key, **admin_nav_turbo_data(item.key) } do %>
+                          data: { admin_nav_item: item.key } do %>
                 <%= admin_icon(item.icon) %>
                 <span class="min-w-0 flex-1 truncate"><%= item.label %></span>
                 <%= mark %>

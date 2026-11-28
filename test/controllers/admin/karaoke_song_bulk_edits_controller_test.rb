@@ -55,7 +55,6 @@ module Admin
       get admin_karaoke_song_bulk_edit_path
 
       assert_response :success
-      assert_select 'body[data-admin-layout="next"]'
       assert_select 'script[src*="/admin_next"]'
       assert_select 'script[src*="/application"]', count: 0
       assert_select '[data-admin-original-linking-mobile].md\:hidden', text: /原曲紐付けは PC で開いてください。スマホでは配信曲の詳細の「原曲名で書き換える」から紐付けられます。/

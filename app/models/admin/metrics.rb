@@ -29,7 +29,7 @@ module Admin
           resource:,
           params: ActionController::Parameters.new(filters:),
           scope: resource.model.all,
-          per_page_options: [1] # 件数だけを数えるので、ページの件数は使わない
+          list: resource.list
         )
       end
     end

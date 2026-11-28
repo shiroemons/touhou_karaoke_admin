@@ -29,15 +29,8 @@ module Admin
       end
     end
 
-    test 'an item opens with Turbo once its first controller is on the new layout' do
-      assert Navigation.next_screen?(:home)
-      # 一覧はリソースの定義に list: があれば切り替え済み
-      assert_predicate ResourceRegistry.fetch(:song).list, :present?
-      assert Navigation.next_screen?(:songs)
-      # 独自のコントローラーの画面は、コントローラーが next_screen? を返せば切り替え済み
-      assert Navigation.next_screen?(:original_link)
-      assert_not Navigation.next_screen?(:unknown)
-      ITEMS.each { |item| assert "Admin::#{item.controllers.first.camelize}Controller".safe_constantize, item.key }
+    test 'every controller of an item exists' do
+      ITEMS.flat_map(&:controllers).each { |name| assert "Admin::#{name.camelize}Controller".safe_constantize, name }
     end
   end
 end

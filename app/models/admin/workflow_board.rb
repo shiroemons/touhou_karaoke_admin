@@ -54,7 +54,7 @@ module Admin
       latest = update_status.lanes.values.filter_map { |lane| lane[:last] }.max_by(&:finished_at)
       return unless latest&.succeeded?
 
-      [rows.original_missing, rows.metric(:circle_missing, :display_artists)].compact
+      [rows.original_missing, rows.metric(:circle_missing)].compact
     end
 
     private
@@ -107,7 +107,7 @@ module Admin
     def deadlines(key)
       return [] unless key == 'music_post'
 
-      [rows.metric(:expired_music_posts, :joysound_music_posts), rows.metric(:music_posts_within_30_days, :joysound_music_posts)].compact
+      [rows.metric(:expired_music_posts), rows.metric(:music_posts_within_30_days)].compact
     end
   end
 end

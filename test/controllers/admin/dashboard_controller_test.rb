@@ -34,13 +34,12 @@ module Admin
 
       assert_response :success
       assert_select 'title', 'ホーム | 東方カラオケ管理'
-      assert_select 'body[data-admin-layout="next"]'
       assert_select 'script[src*="/admin_next"]'
       assert_select 'script[src*="/application"]', count: 0
       assert_select 'h1', 'ホーム'
       assert_select '[data-admin-nav] [aria-current="page"]', count: 1
       assert_select '[data-admin-nav-item="home"][aria-current="page"]'
-      # メニューの画面はどれも新しい外枠なので、どの項目も Turbo で移る
+      # どの項目も Turbo で移る（data-turbo で切らない）
       assert_select '[data-admin-nav-item]', Admin::Navigation.items.size
       assert_select '[data-admin-nav-item][data-turbo]', count: 0
     end

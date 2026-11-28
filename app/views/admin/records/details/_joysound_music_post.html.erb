@@ -29,7 +29,7 @@
     <dt class="text-muted">登録</dt>
     <dd data-admin-detail-registration="<%= song ? "registered" : (record.joysound_url.blank? ? "missing_url" : "unregistered") %>">
       <% if song %>
-        <%= link_to safe_join([admin_abbr(admin_icon("check"), "登録済み"), " ", song.title]), admin_resource_path(Admin::ResourceRegistry.fetch(:song), song), class: "link break-words", data: admin_resource_link_data(:song) %>
+        <%= link_to safe_join([admin_abbr(admin_icon("check"), "登録済み"), " ", song.title]), admin_resource_path(Admin::ResourceRegistry.fetch(:song), song), class: "link break-words" %>
       <% elsif record.joysound_url.blank? %>
         <span class="badge badge-ghost badge-sm">URLなし</span>
       <% else %>

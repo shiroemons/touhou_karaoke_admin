@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module Admin
-  # 新しい一覧・詳細の表示部品
+  # 一覧・詳細の表示部品
   module RecordsHelper
     LIST_FRAME = 'admin-results'
     LIST_FORM = 'admin-search'
@@ -13,13 +13,6 @@ module Admin
       youtube_url: %w[YT YouTube], nicovideo_url: %w[ニコ ニコニコ動画], apple_music_url: ['Apple', 'Apple Music'],
       youtube_music_url: ['YTM', 'YouTube Music'], spotify_url: %w[Spotify Spotify], line_music_url: ['LINE', 'LINE MUSIC']
     }.freeze
-
-    # リソースの画面へのリンクの data。新しい画面どうしは Turbo で移り、まだ切り替えていない画面
-    # （旧レイアウトは Turbo を読み込まない）へは普通に移る。切り替えはリソースの定義の list: で決まるので、
-    # 一覧を切り替えるたびにリンクを直して回らなくてよい（S7 で消す）
-    def admin_resource_link_data(key, **data)
-      Admin::ResourceRegistry.fetch(key).list.present? ? data : data.merge(turbo: false)
-    end
 
     # 見た目は短い記号（「+2」「—」「D」など）、読み上げは文で。役割のない span の aria-label は読み上げソフトに届かないので、
     # 記号は読み上げから外し、文は画面の外に置く

@@ -15,7 +15,7 @@
     <dt class="text-muted">コード</dt><dd class="tabular-nums" data-admin-detail-code><%= record.code %></dd>
     <dt class="text-muted">トラック番号</dt><dd class="tabular-nums"><%= record.track_number %></dd>
     <dt class="text-muted">原作</dt>
-    <dd class="min-w-0"><%= link_to original.title, admin_resource_path(Admin::ResourceRegistry.fetch(:original), original), class: "link break-words", data: admin_resource_link_data(:original) %></dd>
+    <dd class="min-w-0"><%= link_to original.title, admin_resource_path(Admin::ResourceRegistry.fetch(:original), original), class: "link break-words" %></dd>
     <dt class="text-muted">重複フラグ</dt><dd data-admin-detail-duplicate="<%= record.is_duplicate %>"><%= record.is_duplicate ? "あり" : "なし" %></dd>
   </dl>
 </section>
@@ -24,7 +24,7 @@
   <div class="flex flex-wrap items-center justify-between gap-2">
     <h2 id="admin-detail-songs" class="font-semibold">使用曲</h2>
     <% if songs_count.positive? %>
-      <%= link_to "配信曲で見る（#{number_with_delimiter(songs_count)} 曲）", admin_resources_path(song_resource, filters: { original_song_code: record.code }), class: "link text-sm", data: admin_resource_link_data(:song) %>
+      <%= link_to "配信曲で見る（#{number_with_delimiter(songs_count)} 曲）", admin_resources_path(song_resource, filters: { original_song_code: record.code }), class: "link text-sm" %>
     <% end %>
   </div>
   <% if recent_songs.any? %>
@@ -32,7 +32,7 @@
       <% recent_songs.each do |song| %>
         <li class="flex min-w-0 items-center gap-2">
           <%= admin_kind_badge(song.karaoke_type) %>
-          <%= link_to song.title, admin_resource_path(song_resource, song), class: "link truncate", data: admin_resource_link_data(:song) %>
+          <%= link_to song.title, admin_resource_path(song_resource, song), class: "link truncate" %>
         </li>
       <% end %>
     </ul>

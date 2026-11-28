@@ -5,23 +5,22 @@ module Admin
     # 参照のフィルター（type: :reference）の値。UUID や原作・原曲のコードを受け、それ以外は捨てる
     REFERENCE_FORMAT = /\A[\w-]{1,64}\z/
 
-    # list を渡すと新しい一覧として読む（先読み・表示用の列・並べ替えの候補・1 ページの件数を list の定義に従う）
-    def initialize(resource:, params:, scope:, per_page_options: nil, list: nil)
+    # 先読み・表示用の列・並べ替えの候補・1 ページの件数は list（一覧の定義）に従う
+    def initialize(resource:, params:, scope:, list:)
       @resource = resource
       @params = params
       @scope = scope
       @list = list
-      @per_page_options = list ? [list.per_page] : per_page_options
     end
 
     def records
       paged = ordered_scope.offset((page - 1) * per_page).limit(per_page)
-      return paged if list.nil? || list.select.blank?
+      return paged if list.select.blank?
 
       paged.select(model.arel_table[Arel.star], *list.select.map { |name, sql| Arel.sql("(#{sql}) AS #{model.connection.quote_column_name(name)}") })
     end
 
-    # いまの並べ替え [列, 向き]。新しい一覧の見出しの aria-sort に使う（指定がなければ nil）
+    # いまの並べ替え [列, 向き]。一覧の見出しの aria-sort に使う（指定がなければ nil）
     def sort
       column = list_sort_column
       [column.sort, sort_direction] if column
@@ -45,21 +44,14 @@ module Admin
       [(total_count.to_f / per_page).ceil, 1].max
     end
 
-    # 新しい一覧は最後のページで止める（大きすぎる数で OFFSET があふれて 500 にならないように）
+    # 最後のページで止める（大きすぎる数で OFFSET があふれて 500 にならないように）
     def page
       requested_page = scalar_param(:page).to_i
       requested_page = 1 unless requested_page.positive?
-      list ? [requested_page, total_pages].min : requested_page
+      [requested_page, total_pages].min
     end
 
-    def per_page
-      requested_per_page = scalar_param(:per_page).to_i
-      @per_page_options.include?(requested_per_page) ? requested_per_page : @per_page_options.first
-    end
-
-    def view_mode
-      params[:view_mode] == 'paginated' ? 'paginated' : 'infinite'
-    end
+    delegate :per_page, to: :list
 
     # 効いている絞り込み。知らない名前や、フィルターの種類に合わない値（1 つの値のところに配列など）は捨てる。
     # 画面のラベルや戻り先もこれを使うので、URL を書き換えられても 500 にならない
@@ -92,10 +84,9 @@ module Admin
     end
 
     def apply_includes(scoped)
-      includes = list ? list.includes : resource.includes
-      return scoped if includes.blank?
+      return scoped if list.includes.blank?
 
-      scoped.includes(*includes)
+      scoped.includes(*list.includes)
     end
 
     # 検索。語どうしは AND、列どうしは OR（表記ゆれの扱いは SearchTerms）。関連の列は外部キー（belongs_to）か主キーの
@@ -179,28 +170,8 @@ module Admin
       end
     end
 
+    # 並べ替えは、列の定義にある実際の列だけ。同じ値の行が入れ替わらないよう、主キーで並びを固定する
     def apply_order(scoped)
-      return apply_list_order(scoped) if list
-
-      sort_field = resource.fields.find { |field| field.sortable && field.name.to_s == scalar_param(:sort).to_s }
-      direction = sort_direction
-      sort_column = (sort_field&.sort_by || sort_field&.name).to_s
-
-      if sort_field && model.column_names.include?(sort_column)
-        scoped.reorder(sort_column => direction)
-      elsif sort_field&.count_association
-        apply_count_order(scoped, sort_field, direction)
-      elsif sort_field&.type == :belongs_to
-        apply_association_order(scoped, sort_field, direction)
-      elsif resource.order.present?
-        scoped.order(resource.order)
-      else
-        scoped
-      end
-    end
-
-    # 新しい一覧の並べ替えは、列の定義にある実際の列だけ。同じ値の行が入れ替わらないよう、主キーで並びを固定する
-    def apply_list_order(scoped)
       column = list_sort_column
       return scoped.order(resource.order).order(model.arel_table[model.primary_key]) unless column
 
@@ -208,44 +179,11 @@ module Admin
     end
 
     def list_sort_column
-      return unless list
-
       list.columns.find { |column| column.sort && column.sort.to_s == scalar_param(:sort).to_s }
     end
 
     def sort_direction
       params[:direction] == 'asc' ? :asc : :desc
-    end
-
-    def apply_association_order(scoped, field, direction)
-      association = model.reflect_on_association(field.name)
-      return scoped unless association
-
-      sort_column = association_sort_column(association.klass)
-      return scoped unless sort_column
-
-      scoped.left_outer_joins(field.name).reorder(association.klass.arel_table[sort_column].public_send(direction))
-    end
-
-    def apply_count_order(scoped, field, direction)
-      association = model.reflect_on_association(field.count_association)
-      return scoped unless association
-
-      quoted_table = association.klass.quoted_table_name
-      quoted_primary_key = association.klass.connection.quote_column_name(association.klass.primary_key)
-      count_expression = "COUNT(DISTINCT #{quoted_table}.#{quoted_primary_key}) #{direction.to_s.upcase}"
-
-      scoped
-        .left_outer_joins(field.count_association)
-        .group("#{model.quoted_table_name}.#{model.connection.quote_column_name(model.primary_key)}")
-        .reorder(Arel.sql(count_expression))
-    end
-
-    def association_sort_column(klass)
-      associated_resource = ResourceRegistry.all.values.find { |item| item.model == klass }
-      resource_title = associated_resource&.title
-      candidates = [resource_title.respond_to?(:call) ? nil : resource_title, :name, :title, :display_title, :url, :code, :id].compact.map(&:to_s)
-      candidates.find { |column| klass.column_names.include?(column) }
     end
 
     def scalar_param(key)

@@ -12,7 +12,7 @@
     <% if @next_action.path %>
       <%= link_to @next_action.path,
                   class: ["btn", (@next_action.quiet ? "btn-ghost btn-sm" : "btn-primary"), ("hidden md:inline-flex" if @next_action.pc_only)],
-                  data: { admin_next_action_link: true, admin_pc_only: (true if @next_action.pc_only), **admin_nav_turbo_data(@next_action.screen) } do %>
+                  data: { admin_next_action_link: true, admin_pc_only: (true if @next_action.pc_only) } do %>
         <%= @next_action.button %><%= admin_icon("arrow-right") %>
       <% end %>
       <% if @next_action.pc_only %>
@@ -28,7 +28,7 @@
         <% full_update = @home.full_update %>
         <ul class="row-list">
           <li>
-            <%= link_to admin_workflow_path, class: "row-item", data: { admin_home_full_update: true, **admin_nav_turbo_data(:workflow) } do %>
+            <%= link_to admin_workflow_path, class: "row-item", data: { admin_home_full_update: true } do %>
               <span class="row-main">
                 <span class="row-label">全体更新</span>
                 <% if full_update&.finished_at %>
@@ -69,7 +69,7 @@
           <p class="panel-footnote" data-admin-home-unregistered>
             配信曲になっていない取得データ：<%= safe_join(unregistered.map { |row|
               link_to(safe_join([row.metric.resource.label, " ", admin_count(row.count, row.metric.unit)]), row.path,
-                      class: "link whitespace-nowrap", data: { admin_metric: row.metric.key, admin_count: row.count, **admin_nav_turbo_data(row.screen) })
+                      class: "link whitespace-nowrap", data: { admin_metric: row.metric.key, admin_count: row.count })
             }, "・") %>
           </p>
         <% end %>
@@ -90,7 +90,7 @@
     <section class="panel panel-section" aria-labelledby="admin-home-songs-heading" data-admin-home-songs>
       <div class="flex items-baseline gap-3">
         <h2 id="admin-home-songs-heading" class="section-title">配信曲</h2>
-        <%= link_to admin_songs_path, class: "stat-number link link-hover", data: { admin_home_songs_total: true, **admin_nav_turbo_data(:songs) } do %><%= admin_number(@home.songs_total) %><% end %>
+        <%= link_to admin_songs_path, class: "stat-number link link-hover", data: { admin_home_songs_total: true } do %><%= admin_number(@home.songs_total) %><% end %>
       </div>
       <% segments = @home.song_segments %>
       <% if segments.any? %>

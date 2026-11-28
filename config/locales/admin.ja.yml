@@ -9,10 +9,3 @@ ja:
     not_authorized: "この操作を実行する権限がありません。"
     not_found: "対象のデータが見つかりません。"
     operation_completed: "%{operation}を実行しました。"
-    associations:
-      original_songs: 原曲
-      songs: 配信曲
-      display_artists: アーティスト
-      karaoke_delivery_models: 配信機種
-      circles: サークル
-      dam_songs: DAM候補

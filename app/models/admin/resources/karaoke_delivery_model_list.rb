@@ -2,7 +2,7 @@
 
 module Admin
   module Resources
-    # 配信機種の新しい一覧の定義。リソースの定義が長くなりすぎないよう分けておく
+    # 配信機種の一覧の定義。リソースの定義が長くなりすぎないよう分けておく
     module KaraokeDeliveryModelList
       private
 

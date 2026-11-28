@@ -1,7 +1,7 @@
 <%# 登録済みは ✓ と配信曲の詳細へのリンク、未登録とURLなしは小さなバッジ（JOYSOUND URL が空だと登録しようがないので未登録とは分ける） %>
 <% if record.list_song_id.present? %>
   <%= link_to admin_abbr(admin_icon("check"), "登録済み（配信曲を見る）"), admin_resource_path(Admin::ResourceRegistry.fetch(:song), record.list_song_id),
-              class: "row-action link", data: admin_resource_link_data(:song, admin_registered: true) %>
+              class: "row-action link", data: { admin_registered: true } %>
 <% elsif record.joysound_url.blank? %>
   <span class="badge badge-ghost badge-sm whitespace-nowrap" data-admin-missing-url>URLなし</span>
 <% else %>

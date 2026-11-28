@@ -7,8 +7,7 @@
   <h1 id="admin-detail-title" class="text-xl font-bold break-words"><%= record.title %></h1>
   <% if record.title_reading.present? %><p class="text-sm text-muted"><%= record.title_reading %></p><% end %>
   <p>
-    <%= link_to record.display_artist.name, admin_resource_path(Admin::ResourceRegistry.fetch(:display_artist), record.display_artist),
-                class: "link", data: admin_resource_link_data(:display_artist) %>
+    <%= link_to record.display_artist.name, admin_resource_path(Admin::ResourceRegistry.fetch(:display_artist), record.display_artist), class: "link" %>
   </p>
   <% if policy(record).update? %>
     <p><%= link_to safe_join([admin_icon("pencil"), "URL を編集"]), edit_admin_resource_path(resource, record), class: "btn btn-sm" %></p>
@@ -24,7 +23,7 @@
     <ul class="grid gap-1">
       <% original_songs.each do |original_song| %>
         <li class="min-w-0">
-          <%= link_to original_song.title, admin_resource_path(Admin::ResourceRegistry.fetch(:original_song), original_song), class: "link", data: admin_resource_link_data(:original_song) %>
+          <%= link_to original_song.title, admin_resource_path(Admin::ResourceRegistry.fetch(:original_song), original_song), class: "link" %>
           <span class="text-sm text-muted"><%= original_song.original&.short_title %></span>
         </li>
       <% end %>

@@ -9,9 +9,9 @@ module Admin
     BASIC_AUTH_USERNAME_ENV = 'TOUHOU_KARAOKE_ADMIN_BASIC_AUTH_USERNAME'.freeze
     BASIC_AUTH_PASSWORD_ENV = 'TOUHOU_KARAOKE_ADMIN_BASIC_AUTH_PASSWORD'.freeze
 
-    layout 'admin'
+    layout 'admin_next'
 
-    helper_method :admin_navigation_groups, :admin_resources, :current_user, :admin_update_status, :admin_metric_counter
+    helper_method :current_user, :admin_update_status, :admin_metric_counter
 
     before_action :authenticate_admin
 
@@ -48,19 +48,11 @@ module Admin
       )
     end
 
-    def admin_resources
-      ResourceRegistry.navigable
-    end
-
-    def admin_navigation_groups
-      ResourceRegistry.navigation_groups
-    end
-
     def current_user
       AdminUser.new(name: 'Anonymous user')
     end
 
-    # 新しい外枠のメニューの印とホームで同じ値を使うため、1 リクエストに 1 回だけ読む
+    # メニューの印とホームで同じ値を使うため、1 リクエストに 1 回だけ読む
     def admin_update_status
       @admin_update_status ||= UpdateStatus.current
     end

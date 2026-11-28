@@ -4,47 +4,23 @@ require 'test_helper'
 
 module Admin
   class ResourceIndexQueryTest < ActiveSupport::TestCase
-    test 'count association sort uses distinct count and groups by primary key' do
-      query = ResourceIndexQuery.new(
-        resource: ResourceRegistry.fetch(:circle),
-        params: { sort: 'display_artists_count', direction: 'desc' },
-        scope: Circle.all,
-        per_page_options: [24]
-      )
+    test 'sorting takes only the sortable columns of the list and breaks ties by primary key' do
+      sorted = circle_query(sort: 'name', direction: 'desc').ordered_scope.to_sql
+      # 一覧の列にない並べ替え（件数の列など）は受け付けず、既定の並び（名前の昇順）のまま
+      unknown = circle_query(sort: 'display_artists_count', direction: 'desc').ordered_scope.to_sql
 
-      sql = query.ordered_scope.to_sql
-
-      assert_match(/LEFT OUTER JOIN .*display_artists_circles/i, sql)
-      assert_match(/LEFT OUTER JOIN .*display_artists/i, sql)
-      assert_match(/GROUP BY .*"circles"."id"/i, sql)
-      assert_match(/COUNT\(DISTINCT .*"display_artists"."id"\) DESC/i, sql)
-    end
-
-    test 'belongs to association sort joins the association and orders by its display column' do
-      query = ResourceIndexQuery.new(
-        resource: ResourceRegistry.fetch(:song),
-        params: { sort: 'display_artist', direction: 'asc' },
-        scope: Song.all,
-        per_page_options: [24]
-      )
-
-      sql = query.ordered_scope.to_sql
-
-      assert_match(/LEFT OUTER JOIN .*"display_artists"/i, sql)
-      assert_match(/ORDER BY .*"display_artists"."name" ASC/i, sql)
+      assert_match(/ORDER BY "circles"\."name" DESC, "circles"\."id" DESC\z/, sorted)
+      assert_match(/ORDER BY "circles"\."name" ASC, "circles"\."id"\z/, unknown)
+      assert_no_match(/JOIN|GROUP BY/i, unknown)
     end
 
     test 'includes combined with association filters does not duplicate records' do
       artist = create_display_artist(name: 'Join Duplicate Artist')
       artist.circles << Circle.create!(name: 'Join Duplicate Circle A')
       artist.circles << Circle.create!(name: 'Join Duplicate Circle B')
+      resource = ResourceRegistry.fetch(:display_artist)
 
-      query = ResourceIndexQuery.new(
-        resource: ResourceRegistry.fetch(:display_artist),
-        params: { filters: { circles: 'present' } },
-        scope: DisplayArtist.where(id: artist.id),
-        per_page_options: [24]
-      )
+      query = ResourceIndexQuery.new(resource:, params: { filters: { circles: 'present' } }, scope: DisplayArtist.where(id: artist.id), list: resource.list)
 
       assert_equal [artist.id], query.records.map(&:id)
       assert_equal 1, query.total_count
@@ -57,33 +33,25 @@ module Admin
         Circle.create!(name: 'Filtered Count Circle C')
       ]
       Circle.create!(name: 'Unmatched Count Circle')
+      resource = ResourceRegistry.fetch(:circle)
 
-      query = ResourceIndexQuery.new(
-        resource: ResourceRegistry.fetch(:circle),
-        params: { q: 'Filtered Count', page: 2, per_page: 2, view_mode: 'paginated' },
-        scope: Circle.order(:name),
-        per_page_options: [2, 24]
-      )
+      # 1 ページの件数は一覧の定義で決まる（引数の per_page は見ない）
+      query = ResourceIndexQuery.new(resource:, params: { q: 'Filtered Count', page: 2, per_page: 24 }, scope: Circle.all,
+                                     list: resource.list.with(per_page: 2))
 
       assert_equal 3, query.total_count
       assert_equal 2, query.total_pages
       assert_equal 2, query.page
       assert_equal 2, query.per_page
-      assert_equal 'paginated', query.view_mode
       assert_equal [matched.third.id], query.records.map(&:id)
     end
 
-    test 'infinite view mode is default and invalid pagination parameters fall back' do
-      query = ResourceIndexQuery.new(
-        resource: ResourceRegistry.fetch(:circle),
-        params: { page: -1, per_page: 999 },
-        scope: Circle.all,
-        per_page_options: [24, 48]
-      )
+    test 'invalid pagination parameters fall back to the first and last pages' do
+      Circle.create!(name: 'Pagination Circle')
 
-      assert_equal 1, query.page
-      assert_equal 24, query.per_page
-      assert_equal 'infinite', query.view_mode
+      assert_equal 1, circle_query(page: -1).page
+      assert_equal 1, circle_query(page: 10**12).page
+      assert_equal ResourceRegistry.fetch(:circle).list.per_page, circle_query(per_page: 999).per_page
     end
 
     test 'songs are found by title, reading, number, artist and original song' do
@@ -128,7 +96,7 @@ module Admin
 
     test 'every resource with a search definition can be searched' do
       ResourceRegistry.all.values.select { |resource| resource.search.present? }.each do |resource|
-        query = ResourceIndexQuery.new(resource:, params: { q: 'あ ア a' }, scope: resource.model.all, per_page_options: [24])
+        query = ResourceIndexQuery.new(resource:, params: { q: 'あ ア a' }, scope: resource.model.all, list: resource.list)
 
         assert_kind_of Integer, query.total_count, "#{resource.key} の検索"
       end
@@ -136,8 +104,14 @@ module Admin
 
     private
 
+    def circle_query(params)
+      resource = ResourceRegistry.fetch(:circle)
+      ResourceIndexQuery.new(resource:, params:, scope: Circle.all, list: resource.list)
+    end
+
     def song_query(query)
-      ResourceIndexQuery.new(resource: ResourceRegistry.fetch(:song), params: { q: query, view_mode: 'paginated' }, scope: Song.order(:title), per_page_options: [24])
+      resource = ResourceRegistry.fetch(:song)
+      ResourceIndexQuery.new(resource:, params: { q: query }, scope: Song.order(:title), list: resource.list)
     end
 
     def song_ids(query)

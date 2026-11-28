@@ -26,7 +26,8 @@ module Admin
     :max_attempts
   )
 
-  # 新しい一覧（admin_next）の定義。旧一覧の fields の index とは分けて持つ（切り替えが終わるまで両方を壊さないため）
+  # 一覧の定義（どのリソースも持つ）。列はここで決め、fields の index・sortable・sort_by・count_association は見ない
+  # （旧一覧が使っていた項目。定義から外すのは別の機会にする）
   #
   # - columns: 表の列。priority は :primary（常時・2 列まで）／:secondary（md 以上）／:wide（xl 以上）。
   #   cell は admin/records/cells/_<cell> のパーシャル名（なければ format で書く: :text・:date・:number）。
@@ -53,7 +54,6 @@ module Admin
     :model,
     :label,
     :title,
-    :navigation,
     :includes,
     :order,
     :search,
@@ -76,14 +76,6 @@ module Admin
       key
     end
 
-    def index_fields
-      fields.select(&:index)
-    end
-
-    def show_fields
-      fields.select(&:show)
-    end
-
     def form_fields
       fields.select { |field| field.form && !field.readonly }
     end
@@ -98,14 +90,6 @@ module Admin
     FETCH_JOYSOUND_TOUHOU_SONGS_DESCRIPTION = OperationDescriptions::FETCH_JOYSOUND_TOUHOU_SONGS
     OPERATION_DESCRIPTIONS = OperationDescriptions::ALL
 
-    NAVIGATION_GROUPS = {
-      'メイン' => %i[song],
-      '作品マスタ' => %i[original original_song],
-      '配信管理' => %i[circle display_artist karaoke_delivery_model],
-      'DAM' => %i[dam_song dam_artist_url],
-      'JOYSOUND' => %i[joysound_song joysound_music_post]
-    }.freeze
-
     class << self
       include ResourceRegistryDefinitions
 
@@ -115,20 +99,6 @@ module Admin
 
       def fetch(key)
         all.fetch(key.to_sym)
-      end
-
-      def navigable
-        all.values.select(&:navigation)
-      end
-
-      def navigation_groups
-        resources = navigable.index_by(&:key)
-        groups = NAVIGATION_GROUPS.filter_map do |label, keys|
-          grouped_resources = keys.filter_map { |key| resources.delete(key) }
-          [label, grouped_resources] if grouped_resources.present?
-        end
-        groups << ['その他', resources.values] if resources.present?
-        groups
       end
     end
   end

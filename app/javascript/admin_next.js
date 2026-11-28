@@ -1,5 +1,4 @@
-// 新しい外枠（admin_next）の入口。Turbo と Stimulus だけを読み込み、rails-ujs は読み込まない
-// （両方を読むと確認ダイアログが二重に出るか、片方が効かなくなるため）
+// 管理画面の JS の入口。Turbo と Stimulus だけを読み込む（確認ダイアログは data-turbo-confirm。rails-ujs の data-confirm は効かない）
 import { config } from "@hotwired/turbo"
 import { Application } from "@hotwired/stimulus"
 import { confirmWithDialog } from "./admin_next/lib/confirm"

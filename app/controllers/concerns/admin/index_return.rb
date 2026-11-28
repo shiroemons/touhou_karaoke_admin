@@ -9,8 +9,6 @@ module Admin
 
     MAX_BYTES = 512
     MAX_RESOURCES = 3
-    # 戻り先に残さない引数（旧画面の部分描画の指定）
-    TRANSIENT_PARAMS = %w[partial].freeze
 
     included do
       helper_method :admin_index_return_path
@@ -21,7 +19,7 @@ module Admin
     def remember_index_query(resource)
       key = resource.key.to_s
       stored = (session[:admin_index] || {}).except(key)
-      query = request.query_parameters.except(*TRANSIENT_PARAMS).to_query
+      query = request.query_parameters.to_query
       stored[key] = query if query.present? && query.bytesize <= MAX_BYTES
       session[:admin_index] = stored.to_a.last(MAX_RESOURCES).to_h
     end

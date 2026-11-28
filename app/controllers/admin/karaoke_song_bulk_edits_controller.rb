@@ -1,12 +1,5 @@
 module Admin
   class KaraokeSongBulkEditsController < BaseController
-    layout 'admin_next'
-
-    # 左メニューの Turbo 移動を有効にする目印（Admin::Navigation.next_screen? が見る）
-    def self.next_screen?
-      true
-    end
-
     STATUSES = {
       'missing' => '原曲未設定',
       'linked' => '原曲設定済み',

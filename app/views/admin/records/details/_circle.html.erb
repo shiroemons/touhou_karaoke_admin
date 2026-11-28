@@ -18,7 +18,7 @@
       <% artists.each do |artist| %>
         <li class="flex min-w-0 items-center gap-2">
           <%= admin_kind_badge(artist.karaoke_type) %>
-          <%= link_to artist.name, admin_resource_path(Admin::ResourceRegistry.fetch(:display_artist), artist), class: "link truncate", data: admin_resource_link_data(:display_artist) %>
+          <%= link_to artist.name, admin_resource_path(Admin::ResourceRegistry.fetch(:display_artist), artist), class: "link truncate" %>
         </li>
       <% end %>
     </ul>

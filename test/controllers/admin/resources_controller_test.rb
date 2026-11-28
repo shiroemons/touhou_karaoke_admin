@@ -81,7 +81,7 @@ module Admin
     test 'all resource indexes stay within bounded query counts' do
       resource_records.each_key do |resource|
         sql = with_request_scoped_prosopite_scan do
-          capture_sql { get admin_resources_path(resource), params: { per_page: 24 } }
+          capture_sql { get admin_resources_path(resource) }
         end
 
         assert_response :success, "#{resource.key} index should render"
@@ -217,7 +217,7 @@ module Admin
       assert_response :success
       assert_select 'a.row-link', text: service_song.title
       assert_select 'a.row-link', { text: @song.title, count: 0 }
-      # 新しい一覧には入力欄を置かない条件も、外せる条件のチップとして見える
+      # 一覧に入力欄を置かない条件も、外せる条件のチップとして見える
       assert_select '[data-admin-active-condition="動画: ニコニコあり"]'
       assert_select '[data-admin-active-condition="音楽配信: Spotifyあり"]'
 
@@ -271,7 +271,7 @@ module Admin
       get edit_admin_display_artist_path(@display_artist)
 
       assert_response :success
-      assert_select '[data-admin-searchable-select]', 0
+      assert_select '[name^="display_artist[circle_ids]"]', 0
       assert_select 'input[name="display_artist[name_reading]"]'
       assert_select 'input[name="display_artist[url]"]'
     end
@@ -371,7 +371,7 @@ module Admin
       assert_select '[data-admin-operation] p', text: %r{旧アーティストURLが404/410}
     end
 
-    test 'operation progress endpoint returns current progress payload' do
+    test 'operation progress endpoint answers the current progress as the progress frame' do
       progress_id = SecureRandom.uuid
       OperationProgress.update!(
         progress_id,
@@ -383,25 +383,25 @@ module Admin
         current: 120
       )
 
-      get operation_progress_admin_dam_songs_path(operation: 'fetch_dam_touhou_songs', operation_progress_id: progress_id)
+      get operation_progress_admin_dam_songs_path(operation: 'fetch_dam_touhou_songs', operation_progress_id: progress_id),
+          headers: { 'Turbo-Frame' => "admin-progress-#{progress_id}" }
 
       assert_response :success
-      payload = response.parsed_body
-      assert_equal 'running', payload['state']
-      assert_equal 42, payload['percentage']
-      assert_equal '外部サイト取得中', payload['status']
-      assert_equal '処理済み: 120件', payload['detail']
-      assert_equal 120, payload['current']
+      assert_select "turbo-frame#admin-progress-#{progress_id} [data-admin-progress=running]" do
+        assert_select 'p', text: 'DAM検索結果 2/? ページ目を保存しています'
+        assert_select 'progress[value="42"]'
+        assert_select '[data-admin-progress-detail]', text: '処理済み: 120件'
+      end
     end
 
-    test 'operation progress endpoint returns not found for an unknown progress id' do
+    test 'operation progress endpoint answers an unknown progress id as unknown so polling stops' do
       progress_id = SecureRandom.uuid
 
-      get operation_progress_admin_dam_songs_path(operation: 'fetch_dam_touhou_songs', operation_progress_id: progress_id)
+      get operation_progress_admin_dam_songs_path(operation: 'fetch_dam_touhou_songs', operation_progress_id: progress_id),
+          headers: { 'Turbo-Frame' => "admin-progress-#{progress_id}" }
 
-      assert_response :not_found
-      assert_equal 'unknown', response.parsed_body['state']
-      assert_equal '状態不明', response.parsed_body['status']
+      assert_response :success
+      assert_select "turbo-frame#admin-progress-#{progress_id} [data-admin-progress=unknown]"
     end
 
     test 'operation progress endpoint accepts polling params without unpermitted warnings' do
@@ -410,36 +410,38 @@ module Admin
       progress_id = SecureRandom.uuid
       OperationProgress.enqueue!(progress_id, label: '確認中')
 
-      get operation_progress_admin_display_artists_path(operation: 'validate_display_artist_urls', operation_progress_id: progress_id)
+      get operation_progress_admin_display_artists_path(operation: 'validate_display_artist_urls', operation_progress_id: progress_id),
+          headers: { 'Turbo-Frame' => "admin-progress-#{progress_id}" }
 
       assert_response :success
-      assert_equal 'queued', response.parsed_body['state']
+      assert_select "turbo-frame#admin-progress-#{progress_id} [data-admin-progress=queued]"
     ensure
       ActionController::Parameters.action_on_unpermitted_parameters = original_behavior
     end
 
-    test 'async operation json request enqueues operation job and returns queued progress' do
+    test 'async operation enqueues operation job and returns to its page with the queued progress' do
       progress_id = SecureRandom.uuid
 
       assert_enqueued_with(job: OperationJob, queue: 'admin_operations') do
-        post operation_admin_dam_songs_path(format: :json), params: {
+        post operation_admin_dam_songs_path, params: {
           operation: 'fetch_dam_touhou_songs',
           operation_progress_id: progress_id
         }
       end
 
-      assert_response :accepted
-      payload = response.parsed_body
-      assert_equal 'DAM候補一覧を取得のバックグラウンド処理を開始しました。', payload['message']
-      assert_equal 'queued', payload.dig('progress', 'state')
-      assert_equal '待機中', payload.dig('progress', 'status')
+      assert_response :see_other
+      assert_redirected_to operation_admin_dam_songs_path(operation: 'fetch_dam_touhou_songs', operation_progress_id: progress_id)
+      assert_equal 'DAM候補一覧を取得のバックグラウンド処理を開始しました。', flash[:notice]
+      progress = OperationProgress.read(progress_id)
+      assert_equal 'queued', progress[:state]
+      assert_equal '待機中', progress[:status]
     end
 
     test 'async destructive operation preserves dry run option in job params' do
       progress_id = SecureRandom.uuid
 
       assert_enqueued_with(job: OperationJob, queue: 'admin_operations') do
-        post operation_admin_joysound_music_posts_path(format: :json), params: {
+        post operation_admin_joysound_music_posts_path, params: {
           operation: 'cleanup_expired_joysound_music_posts',
           operation_progress_id: progress_id,
           operation_fields: { dry_run: '1' }

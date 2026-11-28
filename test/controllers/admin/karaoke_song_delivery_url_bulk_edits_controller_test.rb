@@ -60,7 +60,6 @@ module Admin
       get admin_karaoke_song_delivery_url_bulk_edit_path
 
       assert_response :success
-      assert_select 'body[data-admin-layout="next"]'
       assert_select 'script[src*="/admin_next"]'
       assert_select 'script[src*="/application"]', count: 0
       assert_select '[data-admin-delivery-url-editing-mobile].md\:hidden', text: /配信URL編集は PC で開いてください。/

@@ -440,13 +440,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@rails/ujs@npm:7.1.600":
-  version: 7.1.600
-  resolution: "@rails/ujs@npm:7.1.600"
-  checksum: 10c0/0ccaa68a08fbc7b084ab89a1fe49520a5cba6d99f4b0feaf0cb3d00334c59d8d798932d7e49b84aa388875d039ea1e17eb115ed96a80ad157e408a13eceef53e
-  languageName: node
-  linkType: hard
-
 "@tailwindcss/cli@npm:^4.3.5":
   version: 4.3.5
   resolution: "@tailwindcss/cli@npm:4.3.5"
@@ -1116,7 +1109,6 @@ __metadata:
     "@hotwired/stimulus": "npm:3.2.2"
     "@hotwired/turbo": "npm:8.0.23"
     "@playwright/cli": "npm:0.1.24"
-    "@rails/ujs": "npm:7.1.600"
     "@tailwindcss/cli": "npm:^4.3.5"
     daisyui: "npm:^5.8.1"
     esbuild: "npm:^0.28.2"
