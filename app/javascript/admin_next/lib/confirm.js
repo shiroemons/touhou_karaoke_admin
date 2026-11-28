@@ -9,6 +9,7 @@ export function confirmWithDialog(dialog, message, form, submitter) {
   dialog.querySelector("[data-admin-confirm-detail]").textContent = read("adminConfirmDetail") ?? ""
   dialog.querySelector("[data-admin-confirm-ok]").textContent = read("adminConfirmLabel") ?? "実行する"
   dialog.returnValue = ""
+  addLightDismissFallback(dialog)
 
   return new Promise((resolve) => {
     dialog.addEventListener("close", () => {
@@ -17,5 +18,19 @@ export function confirmWithDialog(dialog, message, form, submitter) {
       resolve(confirmed)
     }, { once: true })
     dialog.showModal()
+  })
+}
+
+// closedby="any"（外側のクリックで閉じる）に対応していないブラウザ（Safari）では、外側のクリックを自分で拾って閉じる。
+// 外側を押すと target は dialog 自身になる。枠の余白を押したときと分けるため、座標が枠の外かも確かめる。
+// 閉じたときの returnValue は空なので、キャンセルとして扱われる。同じダイアログに何度も付けない
+export function addLightDismissFallback(dialog, supported = typeof HTMLDialogElement !== "undefined" && "closedBy" in HTMLDialogElement.prototype) {
+  if (supported || dialog.adminLightDismiss) return
+  dialog.adminLightDismiss = true
+  dialog.addEventListener("click", (event) => {
+    if (event.target !== dialog) return
+    const rect = dialog.getBoundingClientRect()
+    const inside = rect.top <= event.clientY && event.clientY <= rect.bottom && rect.left <= event.clientX && event.clientX <= rect.right
+    if (!inside) dialog.close()
   })
 }

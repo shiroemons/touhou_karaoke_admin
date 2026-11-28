@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { confirmWithDialog } from "../../../app/javascript/admin_next/lib/confirm.js"
+import { addLightDismissFallback, confirmWithDialog } from "../../../app/javascript/admin_next/lib/confirm.js"
 
 // <dialog> の代わり。showModal で開き、close(value) で選んだボタンの value を returnValue に入れて閉じる
 const fakeDialog = () => {
@@ -54,4 +54,28 @@ test("ダイアログがない画面では、ブラウザの confirm にまか�
   } finally {
     delete globalThis.window
   }
+})
+
+test("closedby に対応していないブラウザでは、外側のクリックだけで閉じる（1 回だけ付ける）", () => {
+  const clicks = []
+  let closed = 0
+  const dialog = {
+    addEventListener(type, listener) { if (type === "click") clicks.push(listener) },
+    getBoundingClientRect: () => ({ top: 100, bottom: 300, left: 100, right: 500 }),
+    close() { closed += 1 }
+  }
+
+  addLightDismissFallback(dialog, true)
+  assert.equal(clicks.length, 0)
+
+  addLightDismissFallback(dialog, false)
+  addLightDismissFallback(dialog, false)
+  assert.equal(clicks.length, 1)
+
+  clicks[0]({ target: { inside: true }, clientX: 600, clientY: 50 })
+  clicks[0]({ target: dialog, clientX: 200, clientY: 200 })
+  assert.equal(closed, 0, "中身や枠の余白を押しても閉じない")
+
+  clicks[0]({ target: dialog, clientX: 600, clientY: 50 })
+  assert.equal(closed, 1)
 })
