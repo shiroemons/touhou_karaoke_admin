@@ -18,6 +18,8 @@ module Admin
       end
       # 一覧の検索バーがあるので、ヘッダーの検索窓は出さない
       assert_select '.header-search-area', 0
+      # 配信曲は取り込みでだけ増えるので、追加の入口を出さない（権限が決める）
+      assert_select '[data-admin-new-link]', 0
       assert_select 'turbo-frame#admin-results[target="_top"]' do
         assert_select 'table caption', text: /配信曲の一覧/
         assert_select '[role="region"][tabindex="0"][aria-labelledby="admin-list-caption"]'
