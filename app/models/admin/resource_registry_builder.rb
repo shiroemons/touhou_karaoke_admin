@@ -62,7 +62,7 @@ module Admin
         navigation: attributes.fetch(:navigation, true),
         includes: attributes.fetch(:includes, []),
         order: attributes.fetch(:order, nil),
-        search: attributes.fetch(:search, {}),
+        search: attributes.fetch(:search, []),
         filters: attributes.fetch(:filters, []),
         fields:,
         associations: attributes.fetch(:associations, []),

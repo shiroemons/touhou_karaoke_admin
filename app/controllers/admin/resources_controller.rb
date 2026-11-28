@@ -1,5 +1,7 @@
 module Admin
   class ResourcesController < BaseController
+    include IndexReturn
+
     PER_PAGE_OPTIONS = [24, 48, 72, 100].freeze
     class_attribute :resource_key
 
@@ -22,6 +24,7 @@ module Admin
       load_recent_change_logs
 
       @next_infinite_scroll_url = next_infinite_scroll_url
+      remember_index_query(@resource) unless infinite_scroll_rows_request?
       return if resource_index_responder.call
 
       render 'admin/resources/index'
@@ -71,7 +74,7 @@ module Admin
       authorize @record
       @record.destroy!
       ChangeLog.record_destroy!(resource: @resource, record: @record, actor_name: current_user.name)
-      redirect_to admin_resources_path(@resource), notice: I18n.t('admin.destroyed', resource: @resource.label)
+      redirect_to admin_index_return_path(@resource), notice: I18n.t('admin.destroyed', resource: @resource.label)
     end
 
     def operation

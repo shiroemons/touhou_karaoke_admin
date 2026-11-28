@@ -12,7 +12,7 @@ module Admin
           label: '原作',
           title: :title,
           includes: [{ original_songs: :original }],
-          search: { title_cont: :q },
+          search: %i[title short_title],
           filters: [
             exact_filter(:original_type, label: '種別', options: Original.original_types.keys.index_with(&:itself))
           ],
@@ -35,7 +35,7 @@ module Admin
           title: ->(record) { "[#{record.original&.short_title}] #{record.title}" },
           includes: %i[original songs],
           order: { code: :asc },
-          search: { title_cont: :q },
+          search: [:title],
           filters: [
             boolean_filter(:is_duplicate, label: '重複フラグ', true_label: '重複のみ', false_label: '重複以外'),
             association_exact_filter(:original_type, label: '原作種別', association: :original, column: :original_type, options: Original.original_types.keys.index_with(&:itself))
@@ -60,7 +60,7 @@ module Admin
           label: '配信機種',
           title: :name,
           order: { order: :asc },
-          search: { name_cont: :q },
+          search: [:name],
           filters: [delivery_karaoke_type_filter],
           fields: [
             field(:name, label: '機種名', sortable: true),
@@ -83,7 +83,7 @@ module Admin
           label: 'サークル',
           title: :name,
           includes: %i[display_artists songs],
-          search: { name_cont: :q },
+          search: [:name],
           filters: [
             association_presence_filter(:display_artists, label: 'アーティスト', association: :display_artists),
             association_presence_filter(:songs, label: '曲', association: :songs),

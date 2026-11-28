@@ -43,7 +43,7 @@
         <%= admin_icon(record.persisted? ? :edit : :create) %>
         <span><%= record.persisted? ? "更新" : "作成" %></span>
       <% end %>
-      <%= link_to record.persisted? ? admin_resource_path(resource, record) : admin_resources_path(resource), class: "admin-button btn" do %>
+      <%= link_to record.persisted? ? admin_resource_path(resource, record) : admin_index_return_path(resource), class: "admin-button btn" do %>
         <%= admin_icon(:clear) %>
         <span>キャンセル</span>
       <% end %>

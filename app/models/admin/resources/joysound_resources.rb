@@ -12,7 +12,7 @@ module Admin
           label: 'JOYSOUND候補',
           title: :display_title,
           order: { created_at: :desc },
-          search: { display_title_cont: :q },
+          search: [:display_title],
           filters: [
             song_registration_filter,
             joysound_service_filter
@@ -37,7 +37,7 @@ module Admin
           label: 'ミュージックポスト',
           title: ->(record) { "[#{record.artist}] #{record.title}" },
           order: { created_at: :desc },
-          search: { artist_cont: :q, title_cont: :q, m: 'or' },
+          search: %i[title artist],
           filters: [
             song_registration_filter,
             presence_filter(:joysound_url, label: 'JOYSOUND URL', present_label: 'URLあり', blank_label: 'URLなし'),

@@ -80,44 +80,38 @@ module Admin
       scoped.includes(*resource.includes)
     end
 
+    # 検索。語どうしは AND、列どうしは OR（表記ゆれの扱いは SearchTerms）。関連の列は外部キー（belongs_to）か主キーの
+    # IN サブクエリにして、JOIN で行が重複したり、件数を数えるのに DISTINCT が要ったりしないようにする
     def apply_search(scoped)
-      query = scalar_param(:q).to_s.strip
-      return scoped if query.blank?
+      return scoped if resource.search.blank?
 
-      pattern = "%#{model.sanitize_sql_like(query)}%"
-      search_parts = search_conditions(pattern)
-
-      return scoped if search_parts[:conditions].blank?
-
-      search_parts[:joins].reduce(scoped, &:left_outer_joins).where(search_parts[:conditions].reduce { |memo, condition| memo.or(condition) })
+      SearchTerms.patterns(scalar_param(:q)).reduce(scoped) { |memo, patterns| memo.where(search_condition(patterns)) }
     end
 
-    def search_conditions(pattern)
-      resource.search.keys.each_with_object({ joins: [], conditions: [] }) do |key, result|
-        column_path = key.to_s.delete_suffix('_cont')
-        next if column_path == 'm'
+    def search_condition(patterns)
+      resource.search.flat_map do |entry|
+        next [ilike_any(model, entry, patterns)] unless entry.is_a?(Hash)
 
-        if model.column_names.include?(column_path)
-          result[:conditions] << model.arel_table[column_path].matches(pattern)
-          next
-        end
+        entry.map { |association, columns| association_search_condition(association, Array(columns), patterns) }
+      end.reduce(:or)
+    end
 
-        association, column = association_search_column(column_path)
-        next unless association && column
+    def association_search_condition(name, columns, patterns)
+      reflection = model.reflect_on_association(name) || raise(ArgumentError, "#{model.name} に関連 #{name} はありません")
+      klass = reflection.klass
+      condition = columns.map { |column| ilike_any(klass, column, patterns) }.reduce(:or)
 
-        result[:joins] << association.name
-        result[:conditions] << association.klass.arel_table[column].matches(pattern)
+      if reflection.belongs_to?
+        model.arel_table[reflection.foreign_key].in(klass.unscoped.where(condition).select(reflection.association_primary_key).arel)
+      else
+        primary_key = model.arel_table[model.primary_key]
+        primary_key.in(model.unscoped.joins(name).where(condition).select(primary_key).arel)
       end
     end
 
-    def association_search_column(column_path)
-      association = model.reflect_on_all_associations.find do |candidate|
-        column_path.start_with?("#{candidate.name}_")
-      end
-      return [nil, nil] unless association
-
-      column = column_path.delete_prefix("#{association.name}_")
-      association.klass.column_names.include?(column) ? [association, column] : [nil, nil]
+    def ilike_any(klass, column, patterns)
+      column_sql = "#{klass.quoted_table_name}.#{klass.connection.quote_column_name(column)}"
+      Arel::Nodes::Grouping.new(Arel.sql(klass.sanitize_sql_array(["#{column_sql} ILIKE ANY (ARRAY[?])", patterns])))
     end
 
     def apply_filters(scoped)

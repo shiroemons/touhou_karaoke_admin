@@ -13,7 +13,7 @@ module Admin
           title: ->(record) { "[#{record.karaoke_type}] #{record.title}" },
           includes: [:display_artist, { original_songs: :original }],
           order: { created_at: :desc },
-          search: { title_cont: :q, display_artist_name_cont: :q, m: 'or' },
+          search: [:title, :title_reading, :song_number, { display_artist: %i[name name_reading], original_songs: [:title] }],
           filters: [
             karaoke_type_filter,
             filter(:original_link, label: '原曲紐付け', type: :radio, options: { linked: 'あり', missing: 'なし' }) do |scope, value|

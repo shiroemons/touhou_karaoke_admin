@@ -10,7 +10,7 @@
         <span>詳細へ戻る</span>
       <% end %>
     <% else %>
-      <%= link_to admin_resources_path(@resource), class: "admin-button btn" do %>
+      <%= link_to admin_index_return_path(@resource), class: "admin-button btn" do %>
         <%= admin_icon(:back) %>
         <span>一覧へ戻る</span>
       <% end %>

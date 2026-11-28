@@ -13,7 +13,7 @@ module Admin
           title: ->(record) { "[#{record.karaoke_type}] #{record.name}" },
           includes: %i[circles songs dam_songs],
           order: { created_at: :desc },
-          search: { name_cont: :q },
+          search: %i[name name_reading],
           filters: [
             karaoke_type_filter,
             association_presence_filter(:circles, label: 'サークル', association: :circles),

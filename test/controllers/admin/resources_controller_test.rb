@@ -1615,6 +1615,42 @@ module Admin
       assert_equal 'DAMの楽曲URLではありません。', progress[:detail]
     end
 
+    test 'back to the list returns to the search, filters and page the list was opened with' do
+      list_params = { q: 'Karaoke', filters: { created_since: 'last_7_days' }, page: 2, view_mode: 'paginated' }
+      get admin_songs_path, params: list_params
+      # 無限スクロールの続きの読み込みは、戻り先を上書きしない
+      get admin_songs_path, params: { page: 3, view_mode: 'infinite', partial: 'rows' }
+
+      get admin_song_path(@song)
+
+      assert_select 'a[href=?]', admin_songs_path(list_params), text: '一覧へ戻る'
+    end
+
+    test 'back to the list drops conditions that do not fit in the session' do
+      get admin_songs_path, params: { q: 'あ' * 200 }
+      get admin_song_path(@song)
+
+      assert_select 'a[href=?]', admin_songs_path, text: '一覧へ戻る'
+    end
+
+    test 'only the three most recent lists keep their conditions' do
+      %i[songs circles display_artists original_songs].each { |name| get public_send(:"admin_#{name}_path"), params: { q: 'x' } }
+
+      get admin_song_path(@song)
+      assert_select 'a[href=?]', admin_songs_path, text: '一覧へ戻る'
+      get admin_circle_path(@circle)
+      assert_select 'a[href=?]', admin_circles_path(q: 'x'), text: '一覧へ戻る'
+    end
+
+    test 'deleting a record returns to the list it came from' do
+      circle = Circle.create!(name: '削除して戻るサークル')
+      get admin_circles_path, params: { q: '削除', page: 1 }
+
+      delete admin_circle_path(circle)
+
+      assert_redirected_to admin_circles_path(q: '削除', page: 1)
+    end
+
     private
 
     def operation_index(resource_key, handler)

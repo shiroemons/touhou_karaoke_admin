@@ -99,11 +99,16 @@ module Admin
 
     test 'configured search columns resolve to model or association columns' do
       ResourceRegistry.all.each_value do |resource|
-        resource.search.each_key do |key|
-          column_path = key.to_s.delete_suffix('_cont')
-          next if column_path == 'm'
+        resource.search.each do |entry|
+          next assert_includes(resource.model.column_names, entry.to_s, "#{resource.key} search #{entry}") unless entry.is_a?(Hash)
 
-          assert_search_column_exists(resource, column_path)
+          entry.each do |association_name, columns|
+            association = resource.model.reflect_on_association(association_name)
+            assert association, "#{resource.key} search #{association_name} must reference an association"
+            Array(columns).each do |column|
+              assert_includes association.klass.column_names, column.to_s, "#{resource.key} search #{association_name}.#{column}"
+            end
+          end
         end
       end
     end
@@ -209,16 +214,6 @@ module Admin
       values = items.map { |item| item.public_send(attribute).to_s }
 
       assert_equal values.uniq, values, "#{label} must be unique"
-    end
-
-    def assert_search_column_exists(resource, column_path)
-      return assert_includes(resource.model.column_names, column_path) if resource.model.column_names.include?(column_path)
-
-      association = resource.model.reflect_on_all_associations.find { |candidate| column_path.start_with?("#{candidate.name}_") }
-      assert association, "#{resource.key} search #{column_path} must reference an association"
-
-      column = column_path.delete_prefix("#{association.name}_")
-      assert_includes association.klass.column_names, column, "#{resource.key} search #{column_path} must reference an association column"
     end
 
     def flatten_parameter_keys(parameters)

@@ -13,7 +13,7 @@ module Admin
           title: ->(record) { "[#{record.display_artist&.name}] #{record.title}" },
           includes: [:display_artist],
           order: { created_at: :desc },
-          search: { display_artist_name_cont: :q, title_cont: :q, m: 'or' },
+          search: [:title, { display_artist: %i[name name_reading] }],
           filters: [
             song_registration_filter,
             artist_circle_filter
@@ -37,7 +37,7 @@ module Admin
           model: DamArtistUrl,
           label: 'DAMアーティストURL',
           title: :url,
-          search: { url_cont: :q },
+          search: [:url],
           filters: [
             dam_artist_url_registration_filter
           ],
