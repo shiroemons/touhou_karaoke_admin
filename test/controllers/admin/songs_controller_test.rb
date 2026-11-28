@@ -214,9 +214,13 @@ module Admin
       assert_select 'th.hidden.md\\:table-cell', text: /曲番号/
     end
 
-    # 管理画面に JSON の一覧はない。拡張子つきの呼び出しは、テンプレートを探して 500 にならず、ルートで断る
+    # 管理画面に JSON の一覧はない。拡張子（ルート）とクエリ（コントローラー）での形式の指定は、テンプレートを探して 500 にならず断る
     test 'the list does not answer with another format' do
       get '/admin/songs.json'
+
+      assert_response :not_found
+
+      get '/admin/songs?format=json'
 
       assert_response :not_found
     end

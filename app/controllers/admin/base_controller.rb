@@ -14,6 +14,7 @@ module Admin
     helper_method :current_user, :admin_update_status, :admin_metric_counter
 
     before_action :authenticate_admin
+    before_action :reject_format_param
 
     rescue_from Pundit::NotAuthorizedError, with: :user_not_authorized
     rescue_from ActiveRecord::RecordNotFound, with: :record_not_found
@@ -27,6 +28,12 @@ module Admin
         secure_compare(username, admin_basic_auth_username) &
           secure_compare(password, admin_basic_auth_password)
       end
+    end
+
+    # 管理画面は HTML（と、Accept ヘッダーで頼む原曲の候補の JSON）だけを返す。拡張子はルートで断っているが、
+    # ?format=json のようなクエリでの指定は params[:format] に入り、明示の render が json のテンプレートを探して 500 になる
+    def reject_format_param
+      raise ActionController::RoutingError, 'Not Found' if params.key?(:format)
     end
 
     def admin_basic_auth_enabled?
