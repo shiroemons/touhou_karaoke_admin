@@ -190,31 +190,6 @@ module Admin
       assert_select 'a.row-link', { text: old.title, count: 0 }
     end
 
-    test 'filters circles by deletion candidates' do
-      candidate = Circle.create!(name: '削除候補サークル')
-      linked_circle = Circle.create!(name: '削除対象外サークル')
-      linked_circle.display_artists << create_display_artist
-
-      get admin_circles_path, params: { filters: { deletion_candidate: 'only' } }
-
-      assert_response :success
-      assert_select 'tbody tr', 1
-      assert_select 'td', text: candidate.name
-      assert_select 'td', { text: linked_circle.name, count: 0 }
-      assert_select 'input[type="radio"][name="filters[deletion_candidate]"][value="only"][checked="checked"]'
-    end
-
-    test 'shows delete confirmation for empty circles in the index' do
-      circle = Circle.create!(name: '一覧削除確認サークル')
-
-      get admin_circles_path, params: { q: circle.name }
-
-      assert_response :success
-      assert_select 'form[data-admin-delete-confirmation=?]', 'サークル「一覧削除確認サークル」を削除します。この操作は取り消せません。削除してよろしいですか？'
-      assert_select 'dialog.modal[data-admin-delete-confirmation-dialog][aria-describedby="admin-delete-confirmation-message"]'
-      assert_select 'p#admin-delete-confirmation-message[data-admin-delete-confirmation-message][aria-live="polite"]'
-    end
-
     test 'searches songs by display artist name' do
       other_artist = DisplayArtist.create!(
         karaoke_type: 'DAM',
@@ -306,33 +281,6 @@ module Admin
       assert_select 'a.row-link', text: multi_original_song.title
     end
 
-    test 'sorts index by updated at column' do
-      older_circle = Circle.create!(name: 'Updated Sort Old')
-      newer_circle = Circle.create!(name: 'Updated Sort New')
-      older_circle.update!(updated_at: 2.days.ago)
-      newer_circle.update!(updated_at: 1.hour.ago)
-
-      get admin_circles_path, params: { q: 'Updated Sort', sort: 'updated_at', direction: 'desc' }
-
-      assert_response :success
-      assert_select 'thead th', text: '更新日時'
-      assert_select 'tbody tr:first-child td', text: newer_circle.name
-      assert_select 'tbody tr:first-child.admin-row-updated'
-      assert_select 'tbody tr:first-child .admin-update-badge-update', text: '更新'
-      assert_select 'a.admin-sort-link-active .admin-sort-label', text: '更新日時'
-      assert_select 'th.admin-table-field-updated-at[aria-sort="descending"] a[aria-label="更新日時（降順）。クリックで既定の並び順に戻す"]'
-    end
-
-    test 'marks recently created resources in index' do
-      Circle.create!(name: 'Recently Created Marker')
-
-      get admin_circles_path, params: { q: 'Recently Created Marker' }
-
-      assert_response :success
-      assert_select 'tbody tr.admin-row-created'
-      assert_select '.admin-update-badge-create', text: '追加'
-    end
-
     test 'filters songs by video and music service presence' do
       service_song = Song.create!(
         display_artist: @display_artist,
@@ -369,53 +317,6 @@ module Admin
       assert_select 'td', { text: '旧作', count: 0 }
     end
 
-    test 'sorts index by sortable columns and cycles back to default' do
-      Circle.create!(name: 'Sort Circle B')
-      Circle.create!(name: 'Sort Circle A')
-
-      get admin_circles_path, params: { q: 'Sort Circle', sort: 'name', direction: 'asc' }
-
-      assert_response :success
-      assert_select 'tbody tr:first-child td', text: 'Sort Circle A'
-      assert_select 'a.admin-sort-link-active .admin-sort-label', text: 'サークル名'
-      assert_select 'th.admin-table-field-name[aria-sort="ascending"] a[aria-label="サークル名（昇順）。クリックで降順に変更"]'
-
-      get admin_circles_path, params: { q: 'Sort Circle', sort: 'name', direction: 'desc' }
-
-      assert_response :success
-      assert_select 'tbody tr:first-child td', text: 'Sort Circle B'
-      assert_select 'th.admin-table-field-name[aria-sort="descending"]'
-      assert_select 'a.admin-sort-link-active' do |links|
-        href = links.first['href']
-        assert_includes href, 'q=Sort+Circle'
-        assert_not_includes href, 'sort='
-        assert_not_includes href, 'direction='
-      end
-    end
-
-    test 'sorts index by displayed count columns' do
-      empty_circle = Circle.create!(name: 'Count Sort Empty')
-      many_circle = Circle.create!(name: 'Count Sort Many')
-      artist_one = DisplayArtist.create!(karaoke_type: 'DAM', name: 'Count Sort Artist 1', url: 'https://example.com/count-sort-1')
-      artist_two = DisplayArtist.create!(karaoke_type: 'DAM', name: 'Count Sort Artist 2', url: 'https://example.com/count-sort-2')
-      many_circle.display_artists << [artist_one, artist_two]
-      Song.create!(display_artist: artist_one, karaoke_type: 'DAM', title: 'Count Sort Song', url: 'https://example.com/count-sort-song')
-
-      get admin_circles_path, params: { q: 'Count Sort', sort: 'display_artists_count', direction: 'desc' }
-
-      assert_response :success
-      assert_select 'tbody tr:first-child td', text: many_circle.name
-      assert_select 'tbody tr:last-child td', text: empty_circle.name
-      assert_select 'a.admin-sort-link-active .admin-sort-label', text: 'アーティスト数'
-
-      get admin_circles_path, params: { q: 'Count Sort', sort: 'songs_count', direction: 'desc' }
-
-      assert_response :success
-      assert_select 'tbody tr:first-child td', text: many_circle.name
-      assert_select 'tbody tr:last-child td', text: empty_circle.name
-      assert_select 'a.admin-sort-link-active .admin-sort-label', text: '曲数'
-    end
-
     test 'sorts index by belongs to association display column' do
       artist_a = DisplayArtist.create!(karaoke_type: 'DAM', name: 'Association Sort Artist A', url: 'https://example.com/association-sort-a')
       artist_b = DisplayArtist.create!(karaoke_type: 'DAM', name: 'Association Sort Artist B', url: 'https://example.com/association-sort-b')
@@ -429,27 +330,6 @@ module Admin
       assert_select 'tbody tr:first-child td', text: song_a.title
       assert_select 'tbody tr:last-child td', text: song_b.title
       assert_select 'a.admin-sort-link-active .admin-sort-label', text: 'アーティスト'
-    end
-
-    test 'circle index loads displayed association counts in batch' do
-      Circle.create!(name: 'N+1 Count Circle Empty')
-
-      3.times do |index|
-        circle = Circle.create!(name: "N+1 Count Circle #{index}")
-        artist = DisplayArtist.create!(karaoke_type: 'DAM', name: "N+1 Count Artist #{index}", url: "https://example.com/n-plus-one-count-#{index}")
-        circle.display_artists << artist
-        Song.create!(display_artist: artist, karaoke_type: 'DAM', title: "N+1 Count Song #{index}", url: "https://example.com/n-plus-one-count-song-#{index}")
-      end
-
-      sql = capture_sql do
-        get admin_circles_path, params: { q: 'N+1 Count Circle' }
-      end
-
-      assert_response :success
-      assert_select 'tbody tr', 4
-      per_circle_count_queries = sql.count { |statement| statement.match?(/WHERE "display_artists_circles"."circle_id" = \$\d+/) }
-      assert_equal 0, per_circle_count_queries
-      assert(sql.any? { |statement| statement.include?('GROUP BY "display_artists_circles"."circle_id"') })
     end
 
     test 'filters delivery models by karaoke type' do
@@ -533,17 +413,6 @@ module Admin
       assert_operator response.body.index(soon_post.title), :<, response.body.index(@joysound_music_post.title)
     end
 
-    test 'pagination limits index records' do
-      30.times { |index| Circle.create!(name: "Circle #{index}") }
-
-      get admin_circles_path, params: { per_page: 24, view_mode: 'paginated' }
-
-      assert_response :success
-      assert_select 'tbody tr', 24
-      assert_select '.admin-pagination[aria-label="サークルのページ移動"] span[aria-current="page"]', text: '1 / 2'
-      assert_select 'a.admin-view-mode-button-active[aria-current="true"]', text: 'ページ送り'
-    end
-
     test 'all operations have explicit descriptions' do
       ResourceRegistry.all.each_value do |resource|
         resource.operations.each do |operation|
@@ -551,41 +420,6 @@ module Admin
           assert_not_equal operation.confirmation, operation.description, "#{resource.key} #{operation.key} should not reuse confirmation as description" if operation.confirmation.present?
         end
       end
-    end
-
-    test 'index uses infinite scroll by default' do
-      30.times { |index| Circle.create!(name: "Infinite Circle #{index}") }
-
-      get admin_circles_path, params: { per_page: 24 }
-
-      assert_response :success
-      assert_select 'tbody tr', 24
-      assert_select '.admin-pagination', false
-      assert_select '.admin-table-wrap .admin-infinite-scroll[role="status"][aria-live="polite"][aria-atomic="true"][aria-busy="false"][data-next-url]'
-      assert_select 'a.admin-view-mode-button-active[aria-current="true"]', text: '無限スクロール'
-    end
-
-    test 'infinite scroll rows endpoint returns next page html and next url' do
-      30.times { |index| Circle.create!(name: "Infinite Row #{index}") }
-
-      get admin_circles_path, params: { per_page: 24, page: 2, view_mode: 'infinite', partial: 'rows' }
-
-      assert_response :success
-      assert_equal 'application/json', response.media_type
-      payload = response.parsed_body
-      assert_includes payload['html'], '<tr class='
-      assert_nil payload['next_url']
-    end
-
-    test 'async index endpoint returns replaceable admin resource content' do
-      get admin_circles_path, params: { partial: 'content', sort: 'display_artists_count', direction: 'asc' }
-
-      assert_response :success
-      assert_equal 'application/json', response.media_type
-      payload = response.parsed_body
-      assert_includes payload['html'], 'data-admin-resource-content'
-      assert_includes payload['html'], 'アーティスト数'
-      assert_not_includes payload['html'], '<aside class="admin-sidebar"'
     end
 
     test 'creates writable resource' do
@@ -596,15 +430,6 @@ module Admin
       assert_redirected_to admin_circle_path(Circle.order(:created_at).last)
       assert_equal 'create', Admin::ChangeLog.last.event
       assert_equal 'サークル', Admin::ChangeLog.last.resource_label
-    end
-
-    test 'does not create a circle with a duplicate name' do
-      assert_no_difference -> { Circle.count } do
-        post admin_circles_path, params: { circle: { name: @circle.name } }
-      end
-
-      assert_response :unprocessable_content
-      assert_select '.admin-errors', text: /すでに存在します|has already been taken/
     end
 
     test 'returns to form on validation error' do
@@ -702,17 +527,6 @@ module Admin
       end
 
       assert_redirected_to admin_circles_path
-    end
-
-    test 'shows delete confirmation for empty circles on the show page' do
-      circle = Circle.create!(name: '詳細削除確認サークル')
-
-      get admin_circle_path(circle)
-
-      assert_response :success
-      assert_select 'form[data-admin-delete-confirmation=?]', 'サークル「詳細削除確認サークル」を削除します。この操作は取り消せません。削除してよろしいですか？'
-      assert_select 'dialog.modal[data-admin-delete-confirmation-dialog][aria-describedby="admin-delete-confirmation-message"]'
-      assert_select 'p#admin-delete-confirmation-message[data-admin-delete-confirmation-message][aria-live="polite"]'
     end
 
     test 'does not destroy circle with associated data' do
@@ -1159,17 +973,6 @@ module Admin
       progress = OperationProgress.read(progress_id)
       assert_equal 'failed', progress[:state]
       assert_equal 'DAMの楽曲URLではありません。', progress[:detail]
-    end
-
-    test 'back to the list returns to the search, filters and page the list was opened with' do
-      list_params = { q: '上海', filters: { deletion_candidate: 'only' }, page: 2, view_mode: 'paginated' }
-      get admin_circles_path, params: list_params
-      # 無限スクロールの続きの読み込みは、戻り先を上書きしない
-      get admin_circles_path, params: { page: 3, view_mode: 'infinite', partial: 'rows' }
-
-      get admin_circle_path(@circle)
-
-      assert_select 'a[href=?]', admin_circles_path(list_params), text: '一覧へ戻る'
     end
 
     test 'back to the list drops conditions that do not fit in the session' do

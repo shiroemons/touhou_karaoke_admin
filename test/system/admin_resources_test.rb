@@ -71,27 +71,4 @@ class AdminResourcesTest < ApplicationSystemTestCase
     assert_no_text 'Combo Filter Song 01'
     assert_current_path admin_songs_path(conditions.merge(page: 2)), ignore_query: false
   end
-
-  test 'infinite scroll next url preserves index query' do
-    25.times { |index| Circle.create!(name: format('Infinite Filter Circle %02d', index + 1)) }
-
-    visit admin_circles_path(
-      view_mode: 'infinite',
-      per_page: 24,
-      sort: 'name',
-      direction: 'asc',
-      q: 'Infinite Filter',
-      filters: { deletion_candidate: 'only' }
-    )
-
-    next_url = find('[data-admin-infinite-scroll]')['data-next-url']
-
-    assert_includes next_url, 'partial=rows'
-    assert_includes next_url, 'page=2'
-    assert_includes next_url, 'view_mode=infinite'
-    assert_includes next_url, 'sort=name'
-    assert_includes next_url, 'direction=asc'
-    assert_includes next_url, 'q=Infinite+Filter'
-    assert_includes next_url, 'filters%5Bdeletion_candidate%5D=only'
-  end
 end

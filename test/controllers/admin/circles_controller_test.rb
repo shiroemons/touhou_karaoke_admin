@@ -1,0 +1,235 @@
+require 'test_helper'
+
+module Admin
+  class CirclesControllerTest < ActionDispatch::IntegrationTest
+    RESULTS_FRAME = { 'Turbo-Frame' => 'admin-results' }.freeze
+
+    # --- 一覧 ---
+
+    test 'the list is on the new layout with its own search bar and a results frame' do
+      Circle.create!(name: '一覧のサークル')
+
+      get admin_circles_path
+
+      assert_response :success
+      assert_select 'script[src*="/admin_next"]'
+      assert_select 'input[type="search"][placeholder=?]', 'サークル名'
+      assert_select 'turbo-frame#admin-results[target="_top"]' do
+        assert_select 'table caption', text: /サークルの一覧/
+        assert_select 'a.row-link', text: '一覧のサークル'
+      end
+      assert_select 'nav[aria-label="現在地"] ol li[aria-current="page"]', text: 'サークル'
+    end
+
+    test 'a results frame request renders only the frame' do
+      Circle.create!(name: '枠だけ')
+
+      get admin_circles_path(q: '枠だけ'), headers: RESULTS_FRAME
+
+      assert_response :success
+      assert_select '.app-sidebar, .app-header, form#admin-search', 0
+      assert_select 'a.row-link', text: '枠だけ'
+    end
+
+    test 'the list stays within its query budget' do
+      Prosopite.pause do
+        3.times do |index|
+          circle = Circle.create!(name: "予算 #{index}")
+          artist = create_display_artist
+          circle.display_artists << artist
+          create_song(display_artist: artist)
+        end
+      end
+
+      assert_admin_list_query_budget(admin_circles_path, frame_path: admin_circles_path(q: '予算'))
+    end
+
+    test 'a row shows two artists with the rest as +N, and the song count' do
+      circle = Circle.create!(name: '列のサークル')
+      %w[一人目 二人目 三人目 四人目].each_with_index do |name, index|
+        DisplayArtistsCircle.create!(display_artist: create_display_artist(name:), circle:, created_at: (10 - index).days.ago)
+      end
+      Prosopite.pause { 2.times { create_song(display_artist: circle.display_artists.first) } }
+
+      get admin_circles_path, headers: RESULTS_FRAME
+
+      assert_select "tr[data-admin-record='#{circle.id}']" do
+        assert_select 'a.row-link', text: '列のサークル'
+        assert_select '[data-admin-artists="4"]' do
+          assert_select 'span.truncate', 2
+          assert_select 'span.truncate', text: '一人目'
+          assert_select 'span.truncate', text: '二人目'
+          assert_select 'span[aria-label="ほか2件"]', text: '+2'
+        end
+        assert_select 'td', text: '2'
+      end
+    end
+
+    test 'a row without artists says so and shows zero songs' do
+      circle = Circle.create!(name: '空の行')
+
+      get admin_circles_path, headers: RESULTS_FRAME
+
+      assert_select "tr[data-admin-record='#{circle.id}'] [data-admin-artists='0']", text: 'なし'
+    end
+
+    test 'the song count adds the songs of every artist of the circle once' do
+      circle = Circle.create!(name: '曲数のサークル')
+      first = create_display_artist
+      second = create_display_artist
+      circle.display_artists << first
+      circle.display_artists << second
+      Prosopite.pause do
+        3.times { create_song(display_artist: first) }
+        2.times { create_song(display_artist: second) }
+      end
+
+      get admin_circles_path(q: '曲数のサークル'), headers: RESULTS_FRAME
+
+      assert_select "tr[data-admin-record='#{circle.id}'] td .tabular-nums", text: '5'
+    end
+
+    test 'the empty-circle chip counts and toggles' do
+      Circle.create!(name: '空のサークル甲')
+      Circle.create!(name: '空のサークル乙')
+      used = Circle.create!(name: '使われているサークル')
+      used.display_artists << create_display_artist
+
+      get admin_circles_path, headers: RESULTS_FRAME
+      assert_select 'button[aria-pressed="false"][data-admin-chip="空のサークル"]', text: /2/
+
+      get admin_circles_path(filters: { deletion_candidate: 'only' }), headers: RESULTS_FRAME
+      assert_select 'button[aria-pressed="true"][data-admin-chip="空のサークル"]'
+      assert_select 'a.row-link', text: '空のサークル甲'
+      assert_select 'a.row-link', text: '使われているサークル', count: 0
+    end
+
+    test 'a search matches the name' do
+      Circle.create!(name: '上海アリス')
+      Circle.create!(name: '別のサークル')
+
+      get admin_circles_path(q: 'アリス'), headers: RESULTS_FRAME
+
+      assert_select 'a.row-link', count: 1, text: '上海アリス'
+      assert_select '[data-admin-list-count="1"]'
+    end
+
+    test 'the list is ordered by name and only the name header sorts' do
+      Circle.create!(name: 'ろ')
+      Circle.create!(name: 'あ')
+      Circle.create!(name: 'い')
+
+      get admin_circles_path, headers: RESULTS_FRAME
+
+      names = css_select('a.row-link').map { |link| link.text.strip }
+      assert_equal %w[あ い ろ], names
+      assert_select 'button[data-admin-sort]', 1
+      assert_select 'button[data-admin-sort="name"]'
+    end
+
+    # --- 詳細・編集 ---
+
+    test 'the detail page shows the heading, artists with kind badges and the song count' do
+      circle = Circle.create!(name: '詳細のサークル')
+      artist = create_display_artist(name: '詳細のアーティスト')
+      circle.display_artists << artist
+      Prosopite.pause { 2.times { create_song(display_artist: artist) } }
+
+      get admin_circle_path(circle)
+
+      assert_response :success
+      assert_select 'script[src*="/admin_next"]'
+      assert_select 'h1', text: '詳細のサークル'
+      assert_select '[data-admin-detail-artists="1"]' do
+        assert_select 'a[href=?]', admin_display_artist_path(artist), text: '詳細のアーティスト'
+        assert_select '[data-admin-kind="dam"]'
+      end
+      assert_select '[data-admin-detail-songs="2"]'
+      assert_select '[data-admin-circle-empty]', 0
+      assert_select 'a[href=?]', edit_admin_circle_path(circle)
+      assert_select 'form[data-admin-delete-confirmation]', 0
+    end
+
+    test 'the detail page keeps artists in the order they were linked' do
+      circle = Circle.create!(name: '並びのサークル')
+      DisplayArtistsCircle.create!(display_artist: create_display_artist(name: 'ZZZ 先'), circle:, created_at: 2.days.ago)
+      DisplayArtistsCircle.create!(display_artist: create_display_artist(name: 'AAA 後'), circle:, created_at: 1.day.ago)
+
+      get admin_circle_path(circle)
+
+      assert_equal ['ZZZ 先', 'AAA 後'], css_select('[data-admin-detail-artists] li a').map(&:text)
+    end
+
+    test 'the detail page marks an empty circle in one line' do
+      circle = Circle.create!(name: '空のサークル')
+
+      get admin_circle_path(circle)
+
+      assert_select '[data-admin-circle-empty]', 1
+      assert_select '[data-admin-detail-artists="0"]', text: /なし/
+    end
+
+    test 'the edit page opens on the new layout and renames the circle' do
+      circle = Circle.create!(name: '改名前')
+
+      get edit_admin_circle_path(circle)
+      assert_response :success
+      assert_select 'script[src*="/admin_next"]'
+      assert_select 'input[name="circle[name]"]'
+
+      patch admin_circle_path(circle), params: { circle: { name: '改名後' } }
+      assert_redirected_to admin_circle_path(circle)
+      assert_equal '改名後', circle.reload.name
+    end
+
+    # --- 追加 ---
+
+    test 'the list offers adding a circle, and the new page creates one' do
+      get admin_circles_path
+      assert_select 'a[data-admin-new-link][href=?]', new_admin_circle_path, text: /追加/
+
+      get new_admin_circle_path
+      assert_response :success
+      assert_select 'script[src*="/admin_next"]'
+      assert_select 'h1', text: 'サークルを追加'
+
+      assert_difference -> { Circle.count }, 1 do
+        post admin_circles_path, params: { circle: { name: '新しいサークル' } }
+      end
+      assert_redirected_to admin_circle_path(Circle.find_by!(name: '新しいサークル'))
+    end
+
+    test 'a duplicate name is refused with the error summary on the new page' do
+      Circle.create!(name: '重複するサークル')
+
+      assert_no_difference -> { Circle.count } do
+        post admin_circles_path, params: { circle: { name: '重複するサークル' } }
+      end
+
+      assert_response :unprocessable_content
+      assert_select '[data-admin-form-error-summary]', text: /すでに存在します|has already been taken/
+      assert_select 'input[name="circle[name]"][aria-invalid="true"]'
+    end
+
+    # --- 削除 ---
+
+    test 'only an empty circle offers a delete that names it, and deleting returns to the list' do
+      empty = Circle.create!(name: '削除するサークル')
+      used = Circle.create!(name: '使われているサークル')
+      used.display_artists << create_display_artist
+
+      get admin_circle_path(used)
+      assert_select 'form[data-admin-delete-confirmation]', 0
+
+      get admin_circle_path(empty)
+      assert_confirmation_prompt "form[action='#{admin_circle_path(empty)}']",
+                                 'サークル「削除するサークル」を削除します。この操作は取り消せません。削除してよろしいですか？'
+
+      assert_difference -> { Circle.count }, -1 do
+        delete admin_circle_path(empty)
+      end
+      assert_response :see_other
+      assert_redirected_to admin_circles_path
+    end
+  end
+end

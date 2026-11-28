@@ -1,7 +1,8 @@
-<%# サークルは名前のチップ（2 件まで、残りは「+N」）。なければ警告色の「未設定」 %>
+<%# サークルは名前のチップ（2 件まで、残りは「+N」）。なければ警告色の「未設定」。
+    スマホ幅の表は列の幅を中身の長さで決めるので、並びに上限を付けて省略させる（付けないとカードの外へはみ出す） %>
 <% names = record.circle_names.to_s.split(31.chr) %>
 <% if names.any? %>
-  <span class="flex min-w-0 flex-wrap items-center gap-1" title="<%= names.join("、") %>" data-admin-circles="<%= names.size %>">
+  <span class="flex min-w-0 max-w-[35vw] flex-wrap items-center gap-1 md:max-w-none" title="<%= names.join("、") %>" data-admin-circles="<%= names.size %>">
     <% names.first(2).each do |name| %><span class="badge badge-ghost max-w-full"><span class="truncate"><%= name %></span></span><% end %>
     <% if names.size > 2 %><span class="text-xs text-muted tabular-nums" aria-label="ほか<%= names.size - 2 %>件">+<%= names.size - 2 %></span><% end %>
   </span>

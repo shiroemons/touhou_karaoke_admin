@@ -83,6 +83,7 @@ module Admin
           label: 'サークル',
           title: :name,
           includes: %i[display_artists songs],
+          order: { name: :asc },
           search: [:name],
           filters: [
             association_presence_filter(:display_artists, label: 'アーティスト', association: :display_artists),
@@ -102,7 +103,8 @@ module Admin
             field(:display_artists_count, label: 'アーティスト数', type: :number, form: false, sortable: true, count_association: :display_artists),
             field(:songs_count, label: '曲数', type: :number, form: false, sortable: true, count_association: :songs)
           ],
-          associations: %i[display_artists songs]
+          associations: %i[display_artists songs],
+          list: circle_list
         )
       end
     end
