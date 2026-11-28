@@ -464,6 +464,56 @@
   .row-link:focus-visible::after { outline: 2px solid var(--color-primary); outline-offset: -2px; }
   .row-action { position: relative; z-index: 1; }
 
+  /* 横に流れる表。端の向こうに列が続くときだけ、その端に影を出す（表は入力が端まで続くので、薄くする fade ではなく影）。
+     影は両端に置いた疑似要素で、sticky で表示域の端に留め、スクロールの位置に合わせて濃くする。
+     はみ出さないときはタイムラインが働かず影は出ない。スクロールで動くアニメーションに対応していないブラウザでは出さない
+     （スクロールバーは隠していないので、影がなくても横に流れることは分かる） */
+  .scroll-shadow {
+    --scroll-shadow: color-mix(in oklab, var(--color-ink) 15%, transparent);
+    display: flex;
+  }
+
+  .scroll-shadow::before,
+  .scroll-shadow::after {
+    content: "";
+    flex: none;
+    inline-size: 0.75rem;
+    opacity: 0;
+    pointer-events: none;
+    position: sticky;
+    z-index: 1;
+  }
+
+  .scroll-shadow::before {
+    background: linear-gradient(to right, var(--scroll-shadow), transparent);
+    inset-inline-start: 0;
+    margin-inline-end: -0.75rem;
+  }
+
+  .scroll-shadow::after {
+    background: linear-gradient(to left, var(--scroll-shadow), transparent);
+    inset-inline-end: 0;
+    margin-inline-start: -0.75rem;
+  }
+
+  /* 対応していないブラウザでは、アニメーションが一瞬で終わって影が出たままになるので、対応しているときだけ付ける */
+  @supports (animation-timeline: scroll()) {
+    .scroll-shadow::before,
+    .scroll-shadow::after {
+      animation: scroll-shadow linear both;
+      animation-timeline: scroll(inline);
+    }
+
+    .scroll-shadow::before {
+      animation-range: 0 2rem;
+    }
+
+    .scroll-shadow::after {
+      animation-direction: reverse;
+      animation-range: calc(100% - 2rem) 100%;
+    }
+  }
+
   @media (prefers-reduced-motion: no-preference) {
     .nav-group-chevron,
     .step-details > summary .admin-icon {
@@ -486,5 +536,11 @@
 @keyframes admin-spin {
   to {
     rotate: 360deg;
+  }
+}
+
+@keyframes scroll-shadow {
+  to {
+    opacity: 1;
   }
 }
