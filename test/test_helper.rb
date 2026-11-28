@@ -87,5 +87,37 @@ module ActiveSupport
       }
       KaraokeDeliveryModel.create!(defaults.merge(attributes))
     end
+
+    def capture_sql_statements
+      statements = []
+      subscriber = ActiveSupport::Notifications.subscribe('sql.active_record') do |*args|
+        payload = args.last
+        next if payload[:name].in?(%w[SCHEMA TRANSACTION])
+
+        statements << payload[:sql].squish
+      end
+      yield
+      statements
+    ensure
+      ActiveSupport::Notifications.unsubscribe(subscriber) if subscriber
+    end
+  end
+end
+
+module ActionDispatch
+  class IntegrationTest
+    # 確認ダイアログは、その画面が読み込む JS が解釈する属性でなければ黙って効かない
+    # （Turbo を入れていない画面の data-turbo-confirm は無視され、確認なしで実行された）。
+    # 新しいレイアウトは Turbo の data-turbo-confirm、旧レイアウトは rails-ujs の data-confirm を使う。
+    def assert_confirmation_prompt(selector, message)
+      if css_select('script[src*="/admin_next"]').any?
+        assert_select "#{selector}[data-turbo-confirm=?]", message
+        assert_select "#{selector}[data-confirm]", count: 0
+      else
+        assert_select 'script[src*="/application"]'
+        assert_select "#{selector}[data-confirm=?]", message
+        assert_select "#{selector}[data-turbo-confirm]", count: 0
+      end
+    end
   end
 end

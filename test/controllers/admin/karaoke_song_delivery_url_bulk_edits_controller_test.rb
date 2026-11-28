@@ -39,7 +39,7 @@ module Admin
       assert_select '.admin-bulk-apply-warning.alert.alert-warning', text: '反映は配信URLを更新するため、先に変更チェックで内容を確認してください。'
       assert_select '#admin-delivery-url-bulk-update-note', text: '反映は配信URLを更新するため、先に変更チェックで内容を確認してください。'
       assert_select 'button[aria-label="配信URL変更チェックを実行"][name="mode"][value="preview"]'
-      assert_select 'button.btn-warning[data-turbo-confirm=?]', '配信URLの変更をDBに反映します。変更チェック結果を確認済みですか？'
+      assert_confirmation_prompt 'button.btn-warning', '配信URLの変更をDBに反映します。変更チェック結果を確認済みですか？'
       assert_select 'button[aria-label="配信URL変更をDBに反映"][aria-describedby="admin-delivery-url-bulk-update-note"][name="mode"][value="update"][disabled]'
       assert_select '.admin-delivery-url-control-group[aria-labelledby="admin-delivery-url-filter-heading"] h2#admin-delivery-url-filter-heading', text: '絞り込み'
       assert_select '.admin-delivery-url-control-group[aria-labelledby="admin-delivery-url-sort-heading"] h2#admin-delivery-url-sort-heading', text: '並び替え'
