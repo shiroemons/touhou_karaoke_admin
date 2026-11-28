@@ -26,7 +26,7 @@
     <p class="mt-1 text-sm text-warning"><%= lane.failure_notes.join("、") %></p>
   <% end %>
   <% if lane.deadlines.any? %>
-    <p class="panel-footnote mt-1">
+    <p class="mt-1 text-xs text-muted">
       配信期限：<%= safe_join(lane.deadlines.map { |row|
                     link_to(safe_join([row.metric.label, " ", admin_count(row.count, row.metric.unit)]), row.path,
                             class: "link whitespace-nowrap", data: { admin_metric: row.metric.key, admin_count: row.count })

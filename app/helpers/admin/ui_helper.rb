@@ -18,7 +18,7 @@ module Admin
     def admin_status_badge(state, label: nil, note: nil)
       status = Badges.status(state)
       tag.span(class: "status-badge tone-#{status.tone}", data: { admin_status: status.tone }) do
-        safe_join([admin_icon(status.icon), label || status.label, (tag.span(note, class: 'status-note') if note)].compact)
+        safe_join([admin_icon(status.icon), label || status.label, (tag.span(note, class: 'text-warning') if note)].compact)
       end
     end
 

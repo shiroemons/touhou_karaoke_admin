@@ -21,7 +21,7 @@
                 <span class="min-w-0 flex-1 truncate"><%= item.label %></span>
                 <%= mark %>
                 <% if count&.positive? %>
-                  <span class="nav-count tabular-nums" aria-hidden="true"><%= number_with_delimiter(count) %></span>
+                  <span class="text-xs text-muted tabular-nums" aria-hidden="true"><%= number_with_delimiter(count) %></span>
                 <% end %>
               <% end %>
             </li>

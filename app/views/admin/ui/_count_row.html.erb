@@ -5,7 +5,7 @@
     <% if row.note.present? %><span class="row-note"><%= row.note %></span><% end %>
   </span>
   <span class="row-value"><%= admin_count(row.count, row.metric.unit) %></span>
-  <%= admin_icon("chevron-right", class: "row-chevron") %>
+  <%= admin_icon("chevron-right", class: "text-muted") %>
 <% end %>
 <li data-admin-task="<%= row.metric.key %>">
   <%= link_to content, row.path, class: ["row-item", ("hidden md:grid" if row.mobile_path)],

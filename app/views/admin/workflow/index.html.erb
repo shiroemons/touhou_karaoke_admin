@@ -5,7 +5,7 @@
 
   <%# 右の列（更新のあとにやること）があるときだけ、xl で 2 列にする %>
   <% after_rows = @board.after_update %>
-  <div class="<%= after_rows ? "split-layout" : "grid max-w-5xl gap-4" %>">
+  <div class="<%= after_rows ? "grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]" : "grid max-w-5xl gap-4" %>">
     <div class="grid min-w-0 gap-4">
       <% if (progress = @board.progress) %>
         <section class="panel panel-section" aria-labelledby="admin-workflow-progress-heading" data-admin-workflow-progress>
@@ -70,7 +70,7 @@
         <% else %>
           <p class="mt-2 text-sm text-muted">手でやることはありません。</p>
         <% end %>
-        <p class="panel-footnote">仕上げ：検索（Algolia）への反映は CLI で <code class="whitespace-nowrap">task export-for-algolia</code></p>
+        <p class="mt-3 text-xs text-muted">仕上げ：検索（Algolia）への反映は CLI で <code class="whitespace-nowrap">task export-for-algolia</code></p>
       </section>
     <% end %>
   </div>

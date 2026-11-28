@@ -3,9 +3,9 @@ require 'test_helper'
 module Admin
   class IconsHelperTest < ActionView::TestCase
     test 'an icon is a bundled Lucide SVG hidden from screen readers' do
-      render html: admin_icon('pencil', class: 'row-chevron')
+      render html: admin_icon('pencil', class: 'text-muted')
 
-      assert_select 'svg.admin-icon.row-chevron[aria-hidden="true"][focusable="false"]'
+      assert_select 'svg.admin-icon.text-muted[aria-hidden="true"][focusable="false"]'
     end
 
     test 'an unknown icon renders nothing' do

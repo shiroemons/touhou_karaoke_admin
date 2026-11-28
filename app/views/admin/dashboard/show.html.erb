@@ -26,7 +26,8 @@
     <% end %>
   </section>
 
-  <div class="split-layout">
+  <%# xl では本文を 2 列（主列＋22rem の脇列）にする %>
+  <div class="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
     <section class="panel" aria-label="状況">
       <div class="panel-section" aria-labelledby="admin-home-update-heading" data-admin-home-update>
         <h2 id="admin-home-update-heading" class="section-title">更新</h2>
@@ -50,14 +51,15 @@
                   <span class="text-muted">記録なし</span>
                 <% end %>
               </span>
-              <%= admin_icon("chevron-right", class: "row-chevron") %>
+              <%= admin_icon("chevron-right", class: "text-muted") %>
             <% end %>
           </li>
         </ul>
         <% if (lanes = @home.lanes).any? %>
-          <ul class="lane-list" aria-label="レーンの前回の結果">
+          <%# 「種別＋状態」の組は途中で折り返さず、組と組の間を広く取る %>
+          <ul class="mt-3 grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-x-6 gap-y-2" aria-label="レーンの前回の結果">
             <% lanes.each do |result| %>
-              <li class="lane-item" data-admin-lane="<%= result.key %>">
+              <li class="flex items-center gap-2" data-admin-lane="<%= result.key %>">
                 <%= admin_kind_badge(result.karaoke_type) %>
                 <% if result.lane %>
                   <%= admin_status_badge(result.lane.state, note: ("#{result.lane.failed_count}件" if result.lane.failed_count.positive?)) %>
@@ -71,7 +73,7 @@
           <p class="text-sm text-muted" data-admin-home-no-record>全体更新を 1 回実行すると、ここに前回の結果が出ます。</p>
         <% end %>
         <% if (unregistered = @home.unregistered).any? %>
-          <p class="panel-footnote" data-admin-home-unregistered>
+          <p class="mt-3 text-xs text-muted" data-admin-home-unregistered>
             配信曲になっていない取得データ：<%= safe_join(unregistered.map { |row|
               link_to(safe_join([row.metric.resource.label, " ", admin_count(row.count, row.metric.unit)]), row.path,
                       class: "link whitespace-nowrap", data: { admin_metric: row.metric.key, admin_count: row.count })
@@ -95,7 +97,7 @@
     <section class="panel panel-section" aria-labelledby="admin-home-songs-heading" data-admin-home-songs>
       <div class="flex items-baseline gap-3">
         <h2 id="admin-home-songs-heading" class="section-title">配信曲</h2>
-        <%= link_to admin_songs_path, class: "stat-number link link-hover", data: { admin_home_songs_total: true } do %><%= admin_number(@home.songs_total) %><% end %>
+        <%= link_to admin_songs_path, class: "text-3xl font-bold tabular-nums link link-hover", data: { admin_home_songs_total: true } do %><%= admin_number(@home.songs_total) %><% end %>
       </div>
       <% segments = @home.song_segments %>
       <% if segments.any? %>
