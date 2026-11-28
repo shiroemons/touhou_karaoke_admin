@@ -65,9 +65,11 @@
       </div>
     <% end %>
 
-    <%# チェックは POST に 200 で画面を描き直す。Turbo のフォーム送信はそれを描けないので、Turbo を切る（確認は confirm-submit コントローラーが出す） %>
+    <%# チェックは POST に 200 で画面を描き直す。Turbo のフォーム送信はそれを描けないので、Turbo を切る（確認は confirm-submit コントローラーが出す）。
+    反映していない入力やチェック結果があるまま画面を移るときは、bulk-edit コントローラーが確かめる %>
     <%= form_with url: admin_karaoke_song_delivery_url_bulk_edit_path(list_params.merge(page: @page)), method: :post, class: "grid min-w-0 gap-4",
-                  data: { turbo: false, controller: "bulk-edit confirm-submit", action: "submit->confirm-submit#submit" } do %>
+                  data: { turbo: false, controller: "bulk-edit confirm-submit", action: "submit->confirm-submit#submit",
+                          admin_bulk_edit_pending: (true if @preview_result.present? && @preview_result.errors.blank?) } do %>
       <% update_disabled = @preview_result.blank? || @preview_result.errors.present? %>
       <% if @preview_result.present? %>
         <section class="panel panel-section grid gap-3" aria-labelledby="admin-delivery-url-bulk-preview-heading" data-admin-delivery-url-preview>

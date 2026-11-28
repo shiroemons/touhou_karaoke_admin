@@ -1,0 +1,76 @@
+import { confirmWithDialog } from "../lib/confirm"
+
+// 一括編集で、反映していない入力があるまま画面を移るときに確かめる（ページ送り・表示対象の切り替え・画面の検索・
+// メニューで移ると、表に入れた原曲や URL が黙って消えていた）。
+// 変更あり = 開いたときと名前つきの入力の値が違う（貼り付けや原曲ピッカーは JS で値を書き換えるので、入力イベントではなく値で比べる）、
+// または チェック結果が反映待ち（フォームの data-admin-bulk-edit-pending。値はチェックで送ったものなので、比べても差が出ない）
+export const LEAVE_MESSAGE = "反映していない入力があります。移動しますか？"
+export const LEAVE_DETAIL = "移動すると、表に入れた値とチェック結果は消えます。"
+
+export const formValues = (form) => JSON.stringify(Array.from(new FormData(form), ([name, value]) => [name, String(value)]))
+
+// 同じタブで画面を移るリンクの押下か（新しいタブ・ダウンロード・ページ内の移動では入力は消えない）
+export const leavesPage = (link, event) => Boolean(link) &&
+  !event.defaultPrevented && (event.button ?? 0) === 0 &&
+  !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) &&
+  !link.hasAttribute("download") && [null, "", "_self"].includes(link.getAttribute("target")) &&
+  !(link.getAttribute("href") ?? "").startsWith("#")
+
+export class LeaveGuard {
+  constructor(form, dialog, { confirm = confirmWithDialog, snapshot = formValues, target = window } = {}) {
+    this.form = form
+    this.dialog = dialog
+    this.confirm = confirm
+    this.snapshot = snapshot
+    this.target = target
+    this.initial = snapshot(form)
+    this.leaving = false
+  }
+
+  get dirty() {
+    return !this.leaving && (this.form.hasAttribute("data-admin-bulk-edit-pending") || this.snapshot(this.form) !== this.initial)
+  }
+
+  // リンクと送信は Turbo より先（window の捕捉）で拾う。Turbo は defaultPrevented の押下・送信を扱わない
+  start() {
+    this.listeners = [
+      ["click", (event) => this.click(event), true],
+      ["submit", (event) => this.submit(event), true],
+      // 自分のフォーム（チェック・反映）が実際に送られるときは、移動の確認を出さない（反映の確認でキャンセルされたら送られない）
+      ["submit", (event) => { if (event.target === this.form && !event.defaultPrevented) this.leaving = true }, false],
+      // 再読み込み・タブを閉じる・アドレスの打ち込みは、ブラウザの確認にまかせる
+      ["beforeunload", (event) => { if (this.dirty) { event.preventDefault(); event.returnValue = "" } }, false]
+    ]
+    this.listeners.forEach(([type, listener, capture]) => this.target.addEventListener(type, listener, capture))
+  }
+
+  stop() {
+    this.listeners?.forEach(([type, listener, capture]) => this.target.removeEventListener(type, listener, capture))
+    this.listeners = undefined
+  }
+
+  async click(event) {
+    const link = event.target?.closest?.("a[href]")
+    if (!leavesPage(link, event) || !this.dirty) return
+
+    event.preventDefault()
+    if (!(await this.ask())) return
+    this.leaving = true
+    link.click()
+  }
+
+  async submit(event) {
+    const form = event.target
+    // 自分のフォームと、確認ダイアログの中のフォーム（method="dialog"）は止めない
+    if (form === this.form || form?.getAttribute?.("method") === "dialog" || !this.dirty) return
+
+    event.preventDefault()
+    if (!(await this.ask())) return
+    this.leaving = true
+    form.requestSubmit(event.submitter)
+  }
+
+  ask() {
+    return this.confirm(this.dialog, LEAVE_MESSAGE, this.form, { dataset: { adminConfirmLabel: "移動する", adminConfirmDetail: LEAVE_DETAIL } })
+  }
+}

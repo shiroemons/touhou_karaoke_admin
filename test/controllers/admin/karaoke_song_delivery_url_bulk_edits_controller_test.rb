@@ -277,6 +277,8 @@ module Admin
       assert_select '[data-admin-delivery-url-preview-row] strong', text: %r{https://youtube.example/preview}
       assert_select '#admin-delivery-url-bulk-update-note', text: '変更チェック結果を確認済みです。反映すると表示中の配信URLでDBを更新します。'
       assert_select 'button[aria-label="配信URL変更をDBに反映"][name="mode"][value="update"][disabled]', false
+      # チェック結果が反映待ちなので、移動の前に確かめる印を付ける
+      assert_select 'form[data-controller~="bulk-edit"][data-admin-bulk-edit-pending]'
       assert_equal '', song.reload.youtube_url
     end
 

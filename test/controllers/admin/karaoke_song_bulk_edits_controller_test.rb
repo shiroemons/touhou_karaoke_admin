@@ -140,6 +140,8 @@ module Admin
       assert_select 'form[method="post"][data-turbo="false"][data-action~="submit->confirm-submit#submit"]'
       assert_confirmation_prompt 'button.btn-warning[name="mode"][value="update"]', '配信曲の紐付けとURLをDBに反映します。チェック結果を確認済みですか？'
       assert_select 'button.btn-warning[name="mode"][value="update"][disabled]', false
+      # チェック結果が反映待ちなので、移動の前に確かめる印を付ける
+      assert_select 'form[data-controller~="bulk-edit"][data-admin-bulk-edit-pending]'
     end
 
     test 'shows preview errors as alerts and keeps the page rendered with 422' do
@@ -150,6 +152,8 @@ module Admin
       assert_response :unprocessable_content
       assert_select '[data-admin-original-preview-errors]', text: /Preview Unknown Original/
       assert_select 'button.btn-warning[name="mode"][value="update"][disabled]'
+      # 反映できないチェック結果は、反映待ちにしない（入力が変わったかどうかだけで確かめる）
+      assert_select 'form[data-controller~="bulk-edit"]:not([data-admin-bulk-edit-pending])'
     end
 
     test 'orders rows by artist name and then title' do
