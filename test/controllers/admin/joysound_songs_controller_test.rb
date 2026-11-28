@@ -43,7 +43,7 @@ module Admin
       assert_admin_list_query_budget(admin_joysound_songs_path, frame_path: admin_joysound_songs_path(q: '予算'))
     end
 
-    test 'a row shows the title, a check linking to the song, the services and the date' do
+    test 'a row shows the title with its services, a check linking to the song and the date' do
       joysound_song = create_joysound_song(display_title: '登録済みの候補', home_karaoke_enabled: true, smartphone_service_enabled: true)
       song = create_song(display_artist: joysound_artist, url: joysound_song.url)
 
@@ -76,13 +76,14 @@ module Admin
       end
     end
 
-    test 'a candidate with no service shows a dash that is read aloud' do
+    # 対応サービスがある候補はごく一部なので、列にはせずタイトルの下にバッジで出す。対応なしは何も出さない
+    test 'a candidate with no service shows nothing for services, and there is no services column' do
       joysound_song = create_joysound_song(display_title: '対応なしの候補')
 
       get admin_joysound_songs_path, headers: RESULTS_FRAME
 
-      assert_select "tr[data-admin-record='#{joysound_song.id}'] [data-admin-services] .sr-only", text: '対応なし'
-      assert_select "tr[data-admin-record='#{joysound_song.id}'] [data-admin-services] .badge", 0
+      assert_select "tr[data-admin-record='#{joysound_song.id}'] [data-admin-services]", 0
+      assert_select 'th', text: '対応サービス', count: 0
     end
 
     test 'the unregistered chip toggles' do

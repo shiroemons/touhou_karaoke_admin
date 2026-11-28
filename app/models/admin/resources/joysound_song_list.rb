@@ -10,9 +10,9 @@ module Admin
         list(
           search_placeholder: 'タイトル・アーティスト',
           columns: [
+            # 対応サービスは、ある候補がごく一部なので列にせず、タイトルの下にバッジで出す（列にすると、ほぼ全行が「—」で幅だけを取る）
             column(:display_title, label: '表示タイトル', priority: :primary, sort: :display_title, cell: :joysound_song_title, width: :main),
             column(:registration, label: '登録', priority: :primary, cell: :joysound_song_registration),
-            column(:services, label: '対応サービス', cell: :joysound_song_services),
             column(:created_at, label: '取得日', sort: :created_at, format: :date, width: :date)
           ],
           chips: [

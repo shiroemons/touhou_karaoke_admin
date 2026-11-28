@@ -1,2 +1,10 @@
-<%# 表示タイトル（行ぜんぶで詳細へ） %>
+<%# 表示タイトル（行ぜんぶで詳細へ）。対応しているサービスがあるときだけ、下に小さなバッジで出す（対応なしは何も出さない） %>
 <%= link_to record.display_title, admin_resource_path(resource, record), class: "row-link line-clamp-2 font-medium", title: record.display_title %>
+<% services = { "家庭用" => record.home_karaoke_enabled, "スマホ" => record.smartphone_service_enabled }.select { |_name, enabled| enabled } %>
+<% if services.any? %>
+  <span class="mt-1 flex flex-wrap gap-1" data-admin-services>
+    <% services.each_key do |name| %>
+      <span class="badge badge-outline badge-sm whitespace-nowrap"><%= name %></span>
+    <% end %>
+  </span>
+<% end %>
