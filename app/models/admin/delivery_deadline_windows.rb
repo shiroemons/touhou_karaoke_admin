@@ -17,8 +17,8 @@ module Admin
     end
 
     Summary = Data.define(:earliest, :latest, :active_count, :counts, :monthly_counts)
-    # 今月から決まった月数ぶんの [月初日, 件数] と、それより先の件数
-    Outlook = Data.define(:months, :later_count, :active_count)
+    # 今月から決まった月数ぶんの [月初日, 件数] と、それより先の件数。期限切れの件数も添える（棒は期限内だけなので、いちばん急ぐものが図から消えないように）
+    Outlook = Data.define(:months, :later_count, :active_count, :expired_count)
 
     WINDOWS = [
       Window.new(key: 'expired', label: '期限切れ', range_builder: ->(today) { ...today }),
@@ -83,7 +83,8 @@ module Admin
         [month, totals.fetch(month, 0)]
       end
 
-      Outlook.new(months: shown, later_count: summary.active_count - shown.sum(&:last), active_count: summary.active_count)
+      Outlook.new(months: shown, later_count: summary.active_count - shown.sum(&:last), active_count: summary.active_count,
+                  expired_count: summary.counts.fetch('expired'))
     end
 
     def remaining_days_label(deadline, today: current_date)

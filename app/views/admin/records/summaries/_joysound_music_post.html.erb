@@ -12,6 +12,11 @@
       <h2 id="admin-deadline-months-title" class="font-semibold">月別の配信期限</h2>
       <p class="text-sm text-muted">
         <%= month_label.call(first_month) %>〜<%= month_label.call(last_month) %>・期限内 <span class="font-semibold text-base-content tabular-nums"><%= admin_count(outlook.active_count, "件") %></span>
+        <%# 棒は期限内だけなので、いちばん急ぐ期限切れを横に出す（押すとチップと同じ絞り込み） %>
+        <% if outlook.expired_count.positive? %>
+          ・<%= link_to admin_resources_path(resource, Admin::Metrics.fetch(:expired_music_posts).path_options), class: "link font-semibold text-error tabular-nums",
+                        data: { admin_deadline_expired: outlook.expired_count } do %>期限切れ <%= admin_count(outlook.expired_count, "件") %><% end %>
+        <% end %>
       </p>
     </div>
     <div role="img" aria-label="月別の配信期限: <%= spoken.join("、") %>">
@@ -27,9 +32,11 @@
           </div>
         <% end %>
       </div>
-      <%# 月は数字だけ（年と「月」は見出しの横の範囲で分かる。12 本を 375 の幅に収めるため） %>
+      <%# 月は数字だけ（「月」は見出しの横の範囲で分かる。12 本を 375 の幅に収めるため）。年の切れ目が分かるよう、1 月の下にだけ年を小さく出す %>
       <div class="mt-1 grid grid-cols-12 gap-0.5 text-center text-xs text-muted tabular-nums" aria-hidden="true">
-        <% outlook.months.each do |month, _count| %><span><%= month.month %></span><% end %>
+        <% outlook.months.each do |month, _count| %>
+          <span><%= month.month %><% if month.month == 1 %><span class="block text-[0.625rem] leading-tight" data-admin-deadline-year><%= month.year %></span><% end %></span>
+        <% end %>
       </div>
     </div>
     <% if outlook.later_count.positive? %>

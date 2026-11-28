@@ -184,6 +184,10 @@ module Admin
 
       assert_select 'section[data-admin-deadline-months="2"]'
       assert_select '[data-admin-deadline-later="1"]'
+      # 棒に入らない期限切れは、見出しの横にチップと同じ絞り込みへのリンクで出す。年の切れ目は 1 月の下に年を出す
+      assert_select 'a[data-admin-deadline-expired="1"][href=?]', admin_joysound_music_posts_path(filters: { delivery_deadline_on: 'expired' }), text: /期限切れ 1件/
+      assert_select '[data-admin-deadline-month="2027-01"]'
+      assert_select '[data-admin-deadline-year]', text: '2027'
       assert_select '[data-admin-empty]'
     end
 

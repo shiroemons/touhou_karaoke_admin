@@ -97,6 +97,7 @@ module Admin
       assert_equal [Date.new(2027, 10, 1), 1], outlook.months.last
       assert_equal 1, outlook.later_count
       assert_equal 5, outlook.active_count
+      assert_equal 1, outlook.expired_count
     end
 
     test '期限内のデータがなければ範囲はnilになる' do
