@@ -100,3 +100,20 @@ test("キャンセルすると送らず、次の押下ではまた確認する",
   await again
   assert.deepEqual(submitted, [submitter])
 })
+
+test("ボタンに確認の文がなければ、フォームに書いた文で確認する（書き出しの操作ページはボタンに書くが、フォームでも効く）", async () => {
+  const { controller, form, submitted } = build()
+  form.dataset.turboConfirm = "書き出しますか？"
+  const submitter = { dataset: {} }
+  const event = submitEvent(form, submitter)
+
+  dialog.opened = false
+  const pending = controller.submit(event)
+  assert.equal(event.defaultPrevented, true)
+  assert.equal(dialog.opened, true)
+  assert.equal(dialog.parts.title.textContent, "書き出しますか？")
+
+  dialog.close("confirm")
+  await pending
+  assert.deepEqual(submitted, [submitter])
+})
