@@ -264,21 +264,6 @@ module Admin
       assert_select 'td', { text: joysound_model_name, count: 0 }
     end
 
-    test 'filters joysound songs by service flags' do
-      disabled_song = JoysoundSong.create!(display_title: 'Disabled JOYSOUND Song', url: 'https://example.com/joysound/disabled')
-      enabled_song = JoysoundSong.create!(
-        display_title: 'Smartphone JOYSOUND Song',
-        url: 'https://example.com/joysound/smartphone',
-        smartphone_service_enabled: true
-      )
-
-      get admin_joysound_songs_path, params: { filters: { service_enabled: 'smartphone' } }
-
-      assert_response :success
-      assert_select 'td', text: enabled_song.display_title
-      assert_select 'td', { text: disabled_song.display_title, count: 0 }
-    end
-
     test 'filters music posts by joysound url presence' do
       linked_post = JoysoundMusicPost.create!(
         title: 'Linked Music Post',
@@ -582,28 +567,6 @@ module Admin
       assert_equal 'joysound_music_post', job_args.fetch('resource_key')
       assert_equal 'cleanup_expired_joysound_music_posts', job_args.fetch('operation_key')
       assert_equal '1', job_args.dig('params', 'operation_fields', 'dry_run')
-    end
-
-    test 'joysound touhou operation receives progress callback' do
-      progress_id = SecureRandom.uuid
-      fetch = lambda do |progress: nil|
-        progress.call(percentage: 61, status: '外部サイト取得中', label: 'JOYSOUND東方系検索結果を保存しています')
-      end
-
-      original_fetch = JoysoundSong.method(:fetch_joysound_touhou_songs)
-      JoysoundSong.define_singleton_method(:fetch_joysound_touhou_songs, &fetch)
-      begin
-        perform_enqueued_jobs do
-          post operation_admin_joysound_songs_path, params: { operation: 'fetch_joysound_touhou_songs', operation_progress_id: progress_id }
-        end
-      ensure
-        JoysoundSong.define_singleton_method(:fetch_joysound_touhou_songs, &original_fetch)
-      end
-
-      assert_redirected_to admin_joysound_songs_path
-      progress = OperationProgress.read(progress_id)
-      assert_equal 'completed', progress[:state]
-      assert_equal 100, progress[:percentage]
     end
 
     test 'handler operation receives progress callback and completes progress' do

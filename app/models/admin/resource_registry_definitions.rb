@@ -15,6 +15,7 @@ module Admin
     include Resources::OriginalList
     include Resources::DamSongList
     include Resources::DamArtistUrlList
+    include Resources::JoysoundSongList
     include Resources::DisplayArtistResources
     include Resources::DamResources
     include Resources::JoysoundResources
