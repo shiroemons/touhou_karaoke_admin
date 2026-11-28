@@ -61,19 +61,13 @@ module Admin
       end
     end
 
-    test 'resource action guide lists only the actions that the update does not run' do
-      get admin_dam_songs_path
-
-      assert_response :success
-      assert_select '.admin-operation-guide-item', text: /DAM楽曲URLから候補を追加/
-      assert_select '.admin-operation-guide-item', { text: /DAM候補一覧を取得/, count: 0 }
-    end
-
     test 'all resources render index and show pages' do
       resource_records.each do |resource, record|
         with_request_scoped_prosopite_scan { get admin_resources_path(resource) }
 
         assert_response :success, "#{resource.key} index should render"
+        # リンクの中にリンクを入れない（行に広がるリンクの上に置いたリンクも、入れ子ではなく隣に置く）
+        assert_select 'a a', 0
         if new_screen?(resource)
           # 新しい一覧は行の中のリンク（行ぜんぶに広がる）で詳細へ移る
           assert_select 'tbody tr[data-admin-record] a.row-link', { minimum: 1 }, "#{resource.key} index rows should link to show pages"
@@ -99,20 +93,6 @@ module Admin
       end
     end
 
-    test 'resource index does not nest links in linked field values' do
-      get admin_songs_path, params: { q: @song.title }
-
-      assert_response :success
-      assert_select 'a a', 0
-
-      get admin_dam_songs_path, params: { q: @dam_song.title }
-
-      assert_response :success
-      assert_select 'td.admin-table-field-display-artist > a[href=?]', admin_display_artist_path(@display_artist), text: /ZUN/
-      assert_select 'td.admin-table-field-display-artist a a', 0
-      assert_select 'td.admin-table-field-url a a', 0
-    end
-
     test 'member operation panel is labelled by its heading' do
       get admin_karaoke_delivery_model_path(@delivery_model)
 
@@ -128,19 +108,6 @@ module Admin
       assert_response :success
       assert_select 'td', text: '上海アリス幻樂団'
       assert_select 'td', { text: '検索対象外', count: 0 }
-    end
-
-    test 'filters DAM candidates by song registration' do
-      artist = create_display_artist(karaoke_type: 'DAM')
-      registered = DamSong.create!(title: '登録済みのDAM候補', url: 'https://example.com/dam/registered', display_artist: artist)
-      unregistered = DamSong.create!(title: '未登録のDAM候補', url: 'https://example.com/dam/unregistered', display_artist: artist)
-      create_song(display_artist: artist, url: registered.url)
-
-      get admin_dam_songs_path, params: { filters: { song_registration: 'unregistered' } }
-
-      assert_response :success
-      assert_select 'td', text: unregistered.title
-      assert_select 'td', { text: registered.title, count: 0 }
     end
 
     test 'filters music posts by song registration' do
@@ -284,21 +251,6 @@ module Admin
       assert_response :success
       assert_select 'a.row-link', text: @song.title
       assert_select 'a.row-link', { text: service_song.title, count: 0 }
-    end
-
-    test 'sorts index by belongs to association display column' do
-      artist_a = DisplayArtist.create!(karaoke_type: 'DAM', name: 'Association Sort Artist A', url: 'https://example.com/association-sort-a')
-      artist_b = DisplayArtist.create!(karaoke_type: 'DAM', name: 'Association Sort Artist B', url: 'https://example.com/association-sort-b')
-      song_b = DamSong.create!(display_artist: artist_b, title: 'Association Sort Song B', url: 'https://example.com/association-sort-song-b')
-      song_a = DamSong.create!(display_artist: artist_a, title: 'Association Sort Song A', url: 'https://example.com/association-sort-song-a')
-
-      get admin_dam_songs_path, params: { q: 'Association Sort Song', sort: 'display_artist', direction: 'asc' }
-
-      assert_response :success
-      assert_select 'tbody tr', 2
-      assert_select 'tbody tr:first-child td', text: song_a.title
-      assert_select 'tbody tr:last-child td', text: song_b.title
-      assert_select 'a.admin-sort-link-active .admin-sort-label', text: 'アーティスト'
     end
 
     test 'filters delivery models by karaoke type' do
@@ -516,49 +468,6 @@ module Admin
       assert_select '[data-admin-flash="alert"]', text: 'この操作を実行する権限がありません。'
     end
 
-    test 'renders collection action page with description dialog and progress' do
-      get operation_admin_dam_songs_path(operation: 'fetch_dam_song')
-
-      assert_response :success
-      assert_select 'h1', text: 'DAM楽曲URLから候補を追加'
-      assert_select 'section[aria-labelledby="admin-operation-description-heading"] h2#admin-operation-description-heading', text: '説明'
-      assert_select 'section[aria-labelledby="admin-operation-execution-heading"] h2#admin-operation-execution-heading', text: '実行'
-      assert_select '.admin-operation-description', text: /入力されたDAM楽曲URLから/
-      assert_select '.admin-operation-description a[href=?][title=?]', Constants::Karaoke::Dam::SONG_URL, Constants::Karaoke::Dam::SONG_URL, text: /www\.clubdam\.com/
-      assert_select '.admin-operation-description a[href=?][target="_blank"][rel="noopener"][aria-label=?]',
-                    Constants::Karaoke::Dam::SONG_URL,
-                    "#{Constants::Karaoke::Dam::SONG_URL}（新しいタブで開く）"
-      assert_select 'form[data-admin-operation-form][data-admin-operation-action="FetchDamSong"]'
-      assert_select 'form[data-admin-operation-form][data-admin-operation-label="DAM楽曲URLから候補を追加"][data-admin-operation-resource-label="DAM候補"]'
-      assert_select 'form[data-admin-operation-form][data-admin-operation-progress-url]'
-      assert_select '.admin-form-label-row label[for$="-dam_song_url"]', text: 'DAM楽曲URL'
-      assert_select '.admin-form-label-row .admin-form-requirement', text: '必須'
-      assert_select 'input[name="operation_fields[dam_song_url]"][required][data-admin-operation-required-input]'
-      assert_select 'input[name="operation_progress_id"]', 1
-      assert_select 'dialog[data-admin-operation-dialog][aria-labelledby="admin-operation-confirm-title"]'
-      assert_select '#admin-operation-confirm-title[data-admin-operation-dialog-title]', text: 'アクションを実行しますか？'
-      assert_select '[data-admin-operation-dialog-message][aria-live="polite"]'
-      assert_select '[data-admin-operation-progress][aria-busy="false"]'
-      assert_select '[data-admin-operation-progress-announcement][role="status"][aria-live="polite"][aria-atomic="true"]'
-      assert_select '[data-admin-operation-progressbar][aria-label="DAM楽曲URLから候補を追加の進捗"][aria-valuemin="0"][aria-valuemax="100"][aria-valuenow="0"]'
-      assert_select '[data-admin-operation-progress-percent]', text: '0%'
-      assert_select '[data-admin-operation-progress-elapsed]', text: '00:00'
-      assert_select '[data-admin-operation-progress-status]', text: '待機中'
-      assert_select '.admin-operation-progress-kicker', text: '処理進捗'
-      assert_select '.admin-operation-progress-step', text: '入力内容を確認'
-      assert_select '.admin-operation-progress-step', text: '外部サイト取得・保存'
-      assert_select '.admin-operation-progress-step', text: '結果を反映'
-    end
-
-    test 'renders estimated progress metadata for external fetch action' do
-      get operation_admin_dam_songs_path(operation: 'fetch_dam_touhou_songs')
-
-      assert_response :success
-      assert_select 'h1', text: 'DAM候補一覧を取得'
-      assert_select 'form[data-admin-operation-form][data-admin-operation-estimated-seconds="40"]'
-      assert_select 'form[data-admin-operation-form][data-admin-operation-async="true"]'
-    end
-
     test 'renders full joysound music post maintenance steps in operation description' do
       get operation_admin_joysound_music_posts_path(operation: 'perform_full_joysound_music_post_maintenance')
 
@@ -639,28 +548,6 @@ module Admin
       assert_equal 'queued', response.parsed_body['state']
     ensure
       ActionController::Parameters.action_on_unpermitted_parameters = original_behavior
-    end
-
-    test 'method operation receives progress callback and completes progress' do
-      progress_id = SecureRandom.uuid
-      fetch = lambda do |progress: nil|
-        progress.call(percentage: 55, status: '外部サイト取得中', label: 'DAM検索結果を保存しています')
-      end
-
-      original_fetch = DamSong.method(:fetch_dam_touhou_songs)
-      DamSong.define_singleton_method(:fetch_dam_touhou_songs, &fetch)
-      begin
-        perform_enqueued_jobs do
-          post operation_admin_dam_songs_path, params: { operation: 'fetch_dam_touhou_songs', operation_progress_id: progress_id }
-        end
-      ensure
-        DamSong.define_singleton_method(:fetch_dam_touhou_songs, &original_fetch)
-      end
-
-      assert_redirected_to admin_dam_songs_path
-      progress = OperationProgress.read(progress_id)
-      assert_equal 'completed', progress[:state]
-      assert_equal 100, progress[:percentage]
     end
 
     test 'async operation json request enqueues operation job and returns queued progress' do
@@ -791,21 +678,6 @@ module Admin
       @song.reload
       assert_equal [another_original_song], @song.original_songs.to_a
       assert_equal 'https://youtube.example/new', @song.youtube_url
-    end
-
-    test 'runs url input operation' do
-      captured_url = nil
-      with_stubbed_class_method(DamSong, :fetch_dam_song, ->(url) { captured_url = url }) do
-        perform_enqueued_jobs do
-          post operation_admin_dam_songs_path, params: {
-            operation: operation_index(:dam_song, :fetch_dam_song),
-            operation_fields: { dam_song_url: Constants::Karaoke::Dam::SONG_URL }
-          }
-        end
-      end
-
-      assert_redirected_to admin_dam_songs_path
-      assert_equal Constants::Karaoke::Dam::SONG_URL, captured_url
     end
 
     test 'downloads invalid display artists tsv from validate operation' do

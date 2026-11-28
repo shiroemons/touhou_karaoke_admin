@@ -1,0 +1,18 @@
+<%# DAMアーティストURLの詳細。見出し（URL）→ 登録 %>
+<% artist = DisplayArtist.dam.where(url: record.url).order(:created_at, :id).first %>
+<section class="panel panel-section grid gap-2" aria-labelledby="admin-detail-title">
+  <h1 id="admin-detail-title" class="text-xl font-bold break-all"><%= link_to record.url, record.url, class: "link", target: "_blank", rel: "noopener" %></h1>
+  <p class="text-sm text-muted">追加日 <%= admin_time(record.created_at) %></p>
+  <% if policy(record).update? %>
+    <p><%= link_to safe_join([admin_icon("pencil"), "URL を編集"]), edit_admin_resource_path(resource, record), class: "btn btn-sm" %></p>
+  <% end %>
+</section>
+
+<section class="panel panel-section grid gap-2" aria-labelledby="admin-detail-registration" data-admin-detail-registration="<%= artist ? "registered" : "unregistered" %>">
+  <h2 id="admin-detail-registration" class="font-semibold">登録</h2>
+  <% if artist %>
+    <p class="text-sm"><%= link_to safe_join([admin_abbr(admin_icon("check"), "登録済み"), " ", artist.name]), admin_resource_path(Admin::ResourceRegistry.fetch(:display_artist), artist), class: "link break-words", data: admin_resource_link_data(:display_artist) %></p>
+  <% else %>
+    <p><span class="badge badge-ghost badge-sm">未登録</span></p>
+  <% end %>
+</section>

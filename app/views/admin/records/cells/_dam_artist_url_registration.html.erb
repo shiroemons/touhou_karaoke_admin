@@ -1,0 +1,7 @@
+<%# 登録済みは ✓ とアーティストの詳細へのリンク、未登録は小さなバッジ %>
+<% if record.list_artist_id.present? %>
+  <%= link_to admin_abbr(admin_icon("check"), "登録済み（アーティストを見る）"), admin_resource_path(Admin::ResourceRegistry.fetch(:display_artist), record.list_artist_id),
+              class: "row-action link", data: admin_resource_link_data(:display_artist, admin_registered: true) %>
+<% else %>
+  <span class="badge badge-ghost badge-sm whitespace-nowrap" data-admin-unregistered>未登録</span>
+<% end %>

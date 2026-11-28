@@ -1,0 +1,7 @@
+<%# 1 行目は、登録済みならアーティスト名、未登録なら URL（行ぜんぶで詳細へ）。
+    URL は先頭がどれも同じで、省略すると見分けがつかないので、2 行目に見分けのつく引数（artistCode=…）を出す %>
+<% code = record.url[/[?&](artistCode=[^&#]+)/, 1] %>
+<div class="grid min-w-0 max-w-[55vw] gap-0.5 md:max-w-none">
+  <%= link_to record.list_artist_name.presence || record.url, admin_resource_path(resource, record), class: "row-link truncate font-medium", title: record.url %>
+  <% if code %><span class="truncate text-xs text-muted tabular-nums" data-admin-artist-code><%= code %></span><% end %>
+</div>
