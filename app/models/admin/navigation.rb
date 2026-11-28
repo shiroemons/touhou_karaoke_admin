@@ -18,7 +18,7 @@ module Admin
                 ]),
       Group.new(label: 'データ', collapsible: false, items: [
                   Item.new(key: :songs, label: '配信曲', icon: 'mic-vocal', path_helper: :admin_songs_path,
-                           controllers: %w[songs song_with_dam_ouchikaraokes song_with_joysound_utasukis karaoke_song_delivery_url_bulk_edits]),
+                           controllers: %w[songs karaoke_song_delivery_url_bulk_edits]),
                   Item.new(key: :display_artists, label: 'アーティスト', icon: 'users', path_helper: :admin_display_artists_path, controllers: %w[display_artists]),
                   Item.new(key: :circles, label: 'サークル', icon: 'disc-3', path_helper: :admin_circles_path, controllers: %w[circles]),
                   Item.new(key: :original_songs, label: '原曲', icon: 'music', path_helper: :admin_original_songs_path, controllers: %w[original_songs originals])

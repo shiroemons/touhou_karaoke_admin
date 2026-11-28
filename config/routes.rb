@@ -50,8 +50,6 @@ Rails.application.routes.draw do
       post :operation, on: :collection
       get :operation_progress, on: :collection
     end
-    resources :song_with_dam_ouchikaraokes
-    resources :song_with_joysound_utasukis
   end
 
   root to: redirect('/admin')

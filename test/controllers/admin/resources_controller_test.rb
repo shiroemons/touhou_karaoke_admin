@@ -25,8 +25,9 @@ module Admin
         url: 'https://example.com/music-post/song'
       )
       @dam_artist_url = DamArtistUrl.create!(url: 'https://example.com/dam/artist')
-      @dam_ouchikaraoke = SongWithDamOuchikaraoke.create!(song: @song, url: 'https://example.com/ouchikaraoke')
-      @joysound_utasuki = SongWithJoysoundUtasuki.create!(song: @song, delivery_deadline_date: Admin::DeliveryDeadlineWindows.current_date, url: 'https://example.com/utasuki')
+      # おうちカラオケ・うたスキは自分の画面を持たず、配信曲の詳細に出る
+      SongWithDamOuchikaraoke.create!(song: @song, url: 'https://example.com/ouchikaraoke')
+      SongWithJoysoundUtasuki.create!(song: @song, delivery_deadline_date: Admin::DeliveryDeadlineWindows.current_date, url: 'https://example.com/utasuki')
     end
 
     test 'admin basic auth is optional by default' do
@@ -68,13 +69,8 @@ module Admin
         assert_response :success, "#{resource.key} index should render"
         # リンクの中にリンクを入れない（行に広がるリンクの上に置いたリンクも、入れ子ではなく隣に置く）
         assert_select 'a a', 0
-        if new_screen?(resource)
-          # 新しい一覧は行の中のリンク（行ぜんぶに広がる）で詳細へ移る
-          assert_select 'tbody tr[data-admin-record] a.row-link', { minimum: 1 }, "#{resource.key} index rows should link to show pages"
-        else
-          assert_select 'tbody tr td:not(.admin-actions-column)', { minimum: 1 }, "#{resource.key} index should render data cells"
-          assert_select 'tbody tr[data-admin-row-href]', { minimum: 1 }, "#{resource.key} index rows should link to show pages"
-        end
+        # 一覧は行の中のリンク（行ぜんぶに広がる）で詳細へ移る
+        assert_select 'tbody tr[data-admin-record] a.row-link', { minimum: 1 }, "#{resource.key} index rows should link to show pages"
 
         with_request_scoped_prosopite_scan { get admin_resource_path(resource, record) }
 
@@ -739,10 +735,6 @@ module Admin
       ActiveSupport::Notifications.unsubscribe(subscriber) if subscriber
     end
 
-    def new_screen?(resource)
-      "Admin::#{resource.route_name.camelize}Controller".safe_constantize&.next_screen?
-    end
-
     def resource_records
       {
         ResourceRegistry.fetch(:original) => @original,
@@ -754,9 +746,7 @@ module Admin
         ResourceRegistry.fetch(:dam_song) => @dam_song,
         ResourceRegistry.fetch(:dam_artist_url) => @dam_artist_url,
         ResourceRegistry.fetch(:joysound_song) => @joysound_song,
-        ResourceRegistry.fetch(:joysound_music_post) => @joysound_music_post,
-        ResourceRegistry.fetch(:song_with_dam_ouchikaraoke) => @dam_ouchikaraoke,
-        ResourceRegistry.fetch(:song_with_joysound_utasuki) => @joysound_utasuki
+        ResourceRegistry.fetch(:joysound_music_post) => @joysound_music_post
       }
     end
   end

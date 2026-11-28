@@ -15,22 +15,6 @@ class SongPolicy < ApplicationPolicy
     true
   end
 
-  def attach_song_with_dam_ouchikaraoke?
-    false
-  end
-
-  def detach_song_with_dam_ouchikaraoke?
-    false
-  end
-
-  def attach_song_with_joysound_utasuki?
-    false
-  end
-
-  def detach_song_with_joysound_utasuki?
-    false
-  end
-
   def attach_karaoke_delivery_models?
     false
   end

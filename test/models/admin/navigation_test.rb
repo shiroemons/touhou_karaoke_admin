@@ -6,7 +6,6 @@ module Admin
 
     test 'tabs and detail screens light up their parent item' do
       assert_equal :songs, Navigation.current_item('songs').key
-      assert_equal :songs, Navigation.current_item('song_with_dam_ouchikaraokes').key
       assert_equal :songs, Navigation.current_item('karaoke_song_delivery_url_bulk_edits').key
       assert_equal :original_songs, Navigation.current_item('originals').key
       assert_equal :dam_songs, Navigation.current_item('dam_artist_urls').key

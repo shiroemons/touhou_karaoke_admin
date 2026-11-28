@@ -6,7 +6,6 @@ module Admin
       expected_keys = %i[
         original original_song karaoke_delivery_model circle song display_artist
         dam_song dam_artist_url joysound_song joysound_music_post
-        song_with_dam_ouchikaraoke song_with_joysound_utasuki
       ]
 
       assert_equal expected_keys, ResourceRegistry.all.keys

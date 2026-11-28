@@ -77,7 +77,7 @@ module Admin
             field(:spotify_url, label: 'Spotify URL', type: :url, index: false),
             field(:line_music_url, label: 'LINE MUSIC URL', type: :url, index: false)
           ],
-          associations: %i[karaoke_delivery_models original_songs song_with_dam_ouchikaraoke song_with_joysound_utasuki],
+          associations: %i[karaoke_delivery_models original_songs],
           list: song_list,
           operations: [
             operation('楽曲TSVをエクスポート', handler: :export_songs, group: 'TSV入出力', selection: :list, response: :download),

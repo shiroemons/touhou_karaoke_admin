@@ -12,10 +12,6 @@ class SongPolicyTest < ActiveSupport::TestCase
   test "forbids nested association actions" do
     assert_policy_forbids(
       SongPolicy.new(nil, Object.new),
-      :attach_song_with_dam_ouchikaraoke?,
-      :detach_song_with_dam_ouchikaraoke?,
-      :attach_song_with_joysound_utasuki?,
-      :detach_song_with_joysound_utasuki?,
       :attach_karaoke_delivery_models?,
       :detach_karaoke_delivery_models?,
       :edit_karaoke_delivery_models?,

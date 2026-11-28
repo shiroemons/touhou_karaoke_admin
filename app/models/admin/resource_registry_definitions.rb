@@ -35,9 +35,7 @@ module Admin
         dam_song,
         dam_artist_url,
         joysound_song,
-        joysound_music_post,
-        song_with_dam_ouchikaraoke,
-        song_with_joysound_utasuki
+        joysound_music_post
       ]
     end
 
@@ -70,14 +68,6 @@ module Admin
         dam: 'DAM',
         joysound: 'JOYSOUND',
         joysound_music_post: 'うたスキ'
-      }
-    end
-
-    def karaoke_type_value_options
-      {
-        'DAM' => 'DAM',
-        'JOYSOUND' => 'JOYSOUND',
-        'JOYSOUND(うたスキ)' => 'うたスキ'
       }
     end
 
