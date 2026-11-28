@@ -13,6 +13,7 @@ module Admin
     include Resources::CircleList
     include Resources::OriginalSongList
     include Resources::OriginalList
+    include Resources::KaraokeDeliveryModelList
     include Resources::DamSongList
     include Resources::DamArtistUrlList
     include Resources::JoysoundSongList

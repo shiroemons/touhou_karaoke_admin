@@ -1,0 +1,38 @@
+<%# 配信機種の詳細。見出し → 情報（表示順の位置・配信曲数） → 並び替えの 4 ボタン。位置は全件で 2 回の count %>
+<% total = KaraokeDeliveryModel.count %>
+<% position = KaraokeDeliveryModel.where(KaraokeDeliveryModel.arel_table[:order].lt(record.order)).count + 1 %>
+<% songs_count = record.songs.count %>
+<% first = position == 1 %>
+<% last = position == total %>
+<section class="panel panel-section grid gap-2" aria-labelledby="admin-detail-title">
+  <p class="flex flex-wrap items-center gap-2 text-sm"><%= admin_kind_badge(record.karaoke_type) %></p>
+  <h1 id="admin-detail-title" class="text-xl font-bold break-words"><%= record.name %></h1>
+  <% if policy(record).update? %>
+    <p><%= link_to safe_join([admin_icon("pencil"), "編集"]), edit_admin_resource_path(resource, record), class: "btn btn-sm" %></p>
+  <% end %>
+</section>
+
+<section class="panel panel-section grid gap-3" aria-labelledby="admin-detail-info" data-admin-detail-info>
+  <h2 id="admin-detail-info" class="font-semibold">情報</h2>
+  <dl class="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-sm">
+    <dt class="text-muted">表示順</dt>
+    <dd class="tabular-nums" data-admin-detail-position="<%= position %>" data-admin-detail-total="<%= total %>"><%= number_with_delimiter(position) %> / 全 <%= number_with_delimiter(total) %></dd>
+    <dt class="text-muted">配信曲</dt>
+    <dd class="tabular-nums" data-admin-detail-songs="<%= songs_count %>"><%= admin_count(songs_count, "曲") %></dd>
+  </dl>
+</section>
+
+<%# 並び替え。確認は出さない（逆の操作で戻せる）。押したあとは来たページ（この詳細）に戻る %>
+<% if policy(record).reorder? %>
+  <section class="panel panel-section grid gap-3" aria-labelledby="admin-detail-reorder" data-admin-detail-reorder>
+    <h2 id="admin-detail-reorder" class="font-semibold">並び替え</h2>
+    <div class="flex flex-wrap gap-2">
+      <% [["move_to_top", "先頭へ", "chevrons-up", first], ["move_higher", "上へ", "chevron-up", first],
+          ["move_lower", "下へ", "chevron-down", last], ["move_to_bottom", "末尾へ", "chevrons-down", last]].each do |key, label, icon, disabled| %>
+        <%= button_to admin_operation_path(resource, record, key), method: :post, disabled:, class: "btn btn-sm", form: { data: { admin_reorder: key } } do %>
+          <%= admin_icon(icon) %><%= label %>
+        <% end %>
+      <% end %>
+    </div>
+  </section>
+<% end %>

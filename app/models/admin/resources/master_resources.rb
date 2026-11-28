@@ -67,6 +67,7 @@ module Admin
             field(:karaoke_type, label: 'カラオケ種別', type: :select, sortable: true, options: %w[DAM JOYSOUND]),
             field(:order, label: '表示順', type: :number, sortable: true)
           ],
+          list: karaoke_delivery_model_list,
           operations: [
             operation('上へ移動', method_name: :move_higher, scope: :member, group: '並び替え'),
             operation('下へ移動', method_name: :move_lower, scope: :member, group: '並び替え'),

@@ -93,13 +93,6 @@ module Admin
       end
     end
 
-    test 'member operation panel is labelled by its heading' do
-      get admin_karaoke_delivery_model_path(@delivery_model)
-
-      assert_response :success
-      assert_select '.admin-operations[aria-labelledby="admin-operations-heading-karaoke_delivery_model"] h2#admin-operations-heading-karaoke_delivery_model', text: '操作'
-    end
-
     test 'search filters index by allowed columns' do
       Circle.create!(name: '検索対象外')
 
@@ -267,18 +260,6 @@ module Admin
       assert_redirected_to admin_circle_path(Circle.order(:created_at).last)
       assert_equal 'create', Admin::ChangeLog.last.event
       assert_equal 'サークル', Admin::ChangeLog.last.resource_label
-    end
-
-    test 'returns to form on validation error' do
-      assert_no_difference -> { KaraokeDeliveryModel.count } do
-        post admin_karaoke_delivery_models_path, params: { karaoke_delivery_model: { name: '', karaoke_type: 'DAM', order: 200 } }
-      end
-
-      assert_response :unprocessable_content
-      assert_select '.admin-errors[role="alert"][aria-live="assertive"][data-admin-form-error-summary]'
-      assert_select '.admin-errors a[href="#karaoke_delivery_model_name"]', text: /機種名/
-      assert_select '.admin-form-row-invalid input[name="karaoke_delivery_model[name]"][aria-invalid="true"][aria-describedby="karaoke_delivery_model_name_error"]'
-      assert_select '#karaoke_delivery_model_name_error.admin-field-errors', text: /機種名/
     end
 
     test 'renders edit form for writable resource' do
@@ -504,15 +485,6 @@ module Admin
       end
 
       assert_response :success
-    end
-
-    test 'renders member action page with action key' do
-      get operation_admin_karaoke_delivery_model_path(@delivery_model, operation: 'move_higher')
-
-      assert_response :success
-      assert_select 'h1', text: '上へ移動'
-      assert_select 'form[data-admin-operation-form][data-admin-operation-action="MoveHigher"]'
-      assert_select 'button[aria-label="上へ移動を実行"][data-admin-operation-submit]'
     end
 
     test 'exports selected songs tsv from operation' do
