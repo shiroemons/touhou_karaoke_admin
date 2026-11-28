@@ -9,7 +9,8 @@
 <div class="page-stack max-w-3xl">
   <section class="panel panel-section" aria-labelledby="admin-operation-heading" data-admin-operation="<%= @operation.key %>">
     <h1 id="admin-operation-heading" class="text-xl font-bold"><%= title %></h1>
-    <p class="mt-2 whitespace-pre-line text-sm text-muted"><%= @operation.description %></p>
+    <%# 説明には長い URL が入るので、画面の幅で折り返す %>
+    <p class="mt-2 whitespace-pre-line wrap-anywhere text-sm text-muted"><%= @operation.description %></p>
 
     <% if (progress = @operation_progress) %>
       <div class="mt-4" data-admin-operation-progress>

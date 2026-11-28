@@ -4,7 +4,7 @@ require 'application_system_test_case'
 class AdminSongListTest < ApplicationSystemTestCase
   setup do
     artist = create_display_artist(name: '検索のアーティスト')
-    @target = create_song(display_artist: artist, title: '紅楼夢の曲')
+    @target = create_song(display_artist: artist, title: '紅楼夢の曲', song_number: '1111-22')
     @other = create_song(display_artist: artist, title: '別の曲')
     @target_linked = create_song(display_artist: artist, title: '紅楼夢の紐付け済み')
     @target_linked.original_songs << create_original_song(title: '赤より紅い夢')
@@ -66,5 +66,7 @@ class AdminSongListTest < ApplicationSystemTestCase
     assert_equal false, page.evaluate_script('document.documentElement.scrollWidth > window.innerWidth')
     assert_no_selector 'th', text: '追加日'
     assert_selector 'th', text: '原曲'
+    # 曲番号の列は隠れるが、タイトルの 2 行目に出る（曲番号で探したときに確かめられるように）
+    assert_selector '[data-admin-song-number]', text: '1111-22'
   end
 end

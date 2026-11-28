@@ -129,6 +129,15 @@ module Admin
       assert_select '[data-admin-pagination] a[rel="prev"]'
     end
 
+    test 'the title cell repeats the song number for phones, where the number column is hidden' do
+      song = create_song(song_number: '1234-56')
+
+      get admin_songs_path, headers: RESULTS_FRAME
+
+      assert_select "tr[data-admin-record='#{song.id}'] [data-admin-song-number].md\\:hidden", text: '1234-56'
+      assert_select 'th.hidden.md\\:table-cell', text: /曲番号/
+    end
+
     test 'an unlinked song links to the original-song screen with its title' do
       song = create_song(title: '紐付け待ち')
 
@@ -181,7 +190,10 @@ module Admin
       assert_select 'h1', text: '詳細の曲'
       assert_select '[data-admin-detail-originals="1"]', text: /詳細の原曲/
       assert_select 'form[action=?] input[name="original_songs"][value="詳細の原曲"]', original_songs_admin_song_path(song)
-      assert_select 'a[href="https://youtube.example/v"][rel="noopener"]'
+      assert_select '[data-admin-detail-services="1"]' do
+        assert_select 'dt', text: 'YouTube'
+        assert_select 'a[href="https://youtube.example/v"][rel="noopener"]'
+      end
       assert_select 'nav[aria-label="現在地"] a[href=?]', admin_songs_path(q: '詳細')
       assert_select 'a[href=?]', edit_admin_song_path(song), text: /URL を編集/
     end
@@ -192,6 +204,8 @@ module Admin
       get admin_song_path(song)
 
       assert_select '[data-admin-detail-originals="0"] [data-admin-status="failed"]', text: /未紐付け/
+      assert_select '[data-admin-detail-services="0"] dt', false
+      assert_select '[data-admin-detail-services="0"]', text: /未設定/
     end
 
     test 'the edit page saves the service URLs and returns to the detail' do

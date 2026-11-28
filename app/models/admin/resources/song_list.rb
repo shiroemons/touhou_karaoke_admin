@@ -10,12 +10,12 @@ module Admin
         list(
           search_placeholder: 'タイトル・読み・アーティスト・曲番号・原曲名',
           columns: [
-            column(:title, label: 'タイトル', priority: :primary, sort: :title, cell: :song_title),
+            column(:title, label: 'タイトル', priority: :primary, sort: :title, cell: :song_title, width: :main),
             column(:original_songs, label: '原曲', priority: :primary, cell: :song_originals),
-            column(:song_number, label: '曲番号', sort: :song_number),
-            column(:created_at, label: '追加日', sort: :created_at, format: :date),
+            column(:song_number, label: '曲番号', sort: :song_number, width: :code),
+            column(:created_at, label: '追加日', sort: :created_at, format: :date, width: :date),
             column(:circles, label: 'サークル', priority: :wide, cell: :song_circles),
-            column(:services, label: '外部', priority: :wide, cell: :song_services)
+            column(:services, label: '外部', priority: :wide, cell: :song_services, width: :icons)
           ],
           segment: :karaoke_type,
           chips: [

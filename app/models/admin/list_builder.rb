@@ -5,6 +5,7 @@ module Admin
   module ListBuilder
     LIST_PER_PAGE = 50
     COLUMN_PRIORITIES = %i[primary secondary wide].freeze
+    COLUMN_WIDTHS = [nil, :main, :code, :date, :icons].freeze
 
     private
 
@@ -30,8 +31,11 @@ module Admin
       priority = options.fetch(:priority, :secondary)
       raise ArgumentError, "unknown priority #{priority}" unless priority.in?(COLUMN_PRIORITIES)
 
+      width = options.fetch(:width, nil)
+      raise ArgumentError, "unknown width #{width}" unless width.in?(COLUMN_WIDTHS)
+
       Column.new(key:, label:, priority:, sort: options.fetch(:sort, nil), cell: options.fetch(:cell, nil),
-                 format: options.fetch(:format, :text), align: options.fetch(:align, :start))
+                 format: options.fetch(:format, :text), align: options.fetch(:align, :start), width:)
     end
 
     def chip(filter, value, label:, metric: nil)

@@ -2,7 +2,7 @@
 <% services = Admin::RecordsHelper::SONG_SERVICES.select { |column, _label| record.public_send(column).present? } %>
 <% if services.any? %>
   <span class="flex flex-wrap gap-1" title="<%= services.values.map(&:last).join("・") %>">
-    <% services.each_value do |short, label| %><span class="badge badge-ghost badge-xs" aria-label="<%= label %>"><%= short %></span><% end %>
+    <% services.each_value do |short, label| %><span class="badge badge-ghost badge-sm" aria-label="<%= label %>"><%= short %></span><% end %>
   </span>
 <% else %>
   <span class="text-muted" aria-label="なし">—</span>

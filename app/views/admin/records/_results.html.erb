@@ -9,23 +9,26 @@
 
   <div class="flex flex-wrap items-center gap-2" data-admin-list-filters>
     <% if (segment = list.segment).any? %>
+      <%# 角丸と重なりは join が直下の子（button_to のフォーム）に変数で配り、ボタンが受け継ぐ。フォームには join-item を付けない（枠が二重になる） %>
       <div class="join" role="group" aria-label="種別">
         <% segment.each do |option| %>
-          <%= admin_list_button(resource, option.params, pressed: option.active, label: option.label, form_class: "join-item",
-                                class: ["btn btn-sm join-item", (option.active ? "btn-primary" : "btn-outline")], data: { admin_segment: option.label }) %>
+          <%= admin_list_button(resource, option.params, pressed: option.active, label: option.label,
+                                class: ["btn btn-sm join-item", (option.active ? "btn-primary" : "border-base-300 bg-base-100")], data: { admin_segment: option.label }) %>
         <% end %>
       </div>
     <% end %>
     <% list.chips.each do |chip| %>
-      <%= admin_list_button(resource, chip.params, pressed: chip.active, class: ["btn btn-sm rounded-full", (chip.active ? "btn-primary" : "btn-outline")],
+      <%= admin_list_button(resource, chip.params, pressed: chip.active, class: ["btn btn-sm rounded-full", (chip.active ? "btn-primary" : "border-base-300 bg-base-100")],
                                                    data: { admin_chip: chip.label }) do %>
         <%= chip.label %><% if chip.count %><span class="tabular-nums"><%= number_with_delimiter(chip.count) %></span><% end %>
       <% end %>
     <% end %>
     <% if (options = list.more_options).any? %>
+      <%# md 未満は「＋条件」の位置によっては横にはみ出すので、画面の下から出るシートにする %>
       <details class="dropdown" data-admin-more-filters>
         <summary class="btn btn-sm btn-ghost">＋条件</summary>
-        <ul class="menu dropdown-content z-10 mt-1 w-64 rounded-box border border-base-300 bg-base-100 p-1 shadow-sm">
+        <ul class="menu dropdown-content z-10 mt-1 w-64 rounded-box border border-base-300 bg-base-100 p-1 shadow-sm
+                   max-md:fixed max-md:inset-x-2 max-md:top-auto max-md:bottom-2 max-md:mt-0 max-md:w-auto max-md:shadow-lg">
           <% options.each do |option| %>
             <li><%= admin_list_button(resource, option.params, pressed: option.active, label: option.label, class: "w-full text-start") %></li>
           <% end %>
@@ -51,7 +54,8 @@
 
   <% if list.records.any? %>
     <div class="panel overflow-x-auto" role="region" aria-labelledby="admin-list-caption" tabindex="0">
-      <table class="table record-table">
+      <%# md 以上は固定幅で組む（打つたびに結果が変わっても列がずれないように）。幅は列の定義の width から %>
+      <table class="table record-table md:table-fixed">
         <caption id="admin-list-caption" class="sr-only"><%= resource.label %>の一覧（<%= list.page %> / <%= list.total_pages %> ページ）</caption>
         <thead>
           <tr>

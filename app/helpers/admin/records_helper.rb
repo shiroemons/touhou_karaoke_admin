@@ -6,6 +6,8 @@ module Admin
     LIST_FRAME = 'admin-results'
     LIST_FORM = 'admin-search'
     PRIORITY_CLASSES = { primary: nil, secondary: 'hidden md:table-cell', wide: 'hidden xl:table-cell' }.freeze
+    # 列幅の種類（Admin::ListBuilder::COLUMN_WIDTHS）。表は md 以上で固定幅に組み、幅のない列が残りを等分する
+    WIDTH_CLASSES = { main: 'md:w-2/5', code: 'md:w-28', date: 'md:w-32', icons: 'xl:w-40' }.freeze
     # 配信曲の「外部」列: 列 => [短い名前, 読み上げる名前]
     SONG_SERVICES = {
       youtube_url: %w[YT YouTube], nicovideo_url: %w[ニコ ニコニコ動画], apple_music_url: ['Apple', 'Apple Music'],
@@ -13,16 +15,16 @@ module Admin
     }.freeze
 
     def admin_list_column_class(column)
-      [PRIORITY_CLASSES.fetch(column.priority), ('text-end' if column.align == :end)].compact.join(' ')
+      [PRIORITY_CLASSES.fetch(column.priority), WIDTH_CLASSES[column.width], ('text-end' if column.align == :end)].compact.join(' ')
     end
 
     # 一覧の条件を 1 か所変えるボタン。結果の枠だけを読み直し、履歴に積む（戻るで前の条件に戻れる）。
     # 検索窓に打ちかけの語は、押したときに引数へ入れ直す（search-input#syncQuery）。検索語を外すボタンは keep_query: false。
-    # options のうち label・pressed（aria-pressed）・form_class・keep_query はここで使い、残りはボタンの属性になる
+    # options のうち label・pressed（aria-pressed）・keep_query はここで使い、残りはボタンの属性になる
     def admin_list_button(resource, params, **options, &)
-      label, pressed, form_class = options.extract!(:label, :pressed, :form_class).values_at(:label, :pressed, :form_class)
+      label, pressed = options.extract!(:label, :pressed).values_at(:label, :pressed)
       skip_query = options.delete(:keep_query) == false
-      form_options = { class: form_class, data: { turbo_frame: LIST_FRAME, turbo_action: 'advance', search_input_skip: (true if skip_query) }.compact }
+      form_options = { data: { turbo_frame: LIST_FRAME, turbo_action: 'advance', search_input_skip: (true if skip_query) }.compact }
       options[:aria] = { pressed: (pressed.to_s unless pressed.nil?) }.compact.merge(options[:aria] || {})
       path = admin_resources_path(resource)
       html_options = options.merge(method: :get, params:, form: form_options)

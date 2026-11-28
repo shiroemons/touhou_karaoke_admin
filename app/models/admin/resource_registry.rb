@@ -28,7 +28,8 @@ module Admin
   # 新しい一覧（admin_next）の定義。旧一覧の fields の index とは分けて持つ（切り替えが終わるまで両方を壊さないため）
   #
   # - columns: 表の列。priority は :primary（常時・2 列まで）／:secondary（md 以上）／:wide（xl 以上）。
-  #   cell は admin/records/cells/_<cell> のパーシャル名（なければ format で書く: :text・:date・:number）
+  #   cell は admin/records/cells/_<cell> のパーシャル名（なければ format で書く: :text・:date・:number）。
+  #   width は md 以上の列幅の種類（:main・:code・:date・:icons。なしは残りを等分）。結果ごとに列がずれないよう表は固定幅で組む
   # - segment: 排他の選択（全種別｜DAM｜JOY｜うたスキ など）にするフィルター名
   # - chips: 要対応や頻出の条件を 1 押しで切り替えるチップ。metric を指定すると件数を出す
   # - more: 「＋条件」に入れるフィルター名と、出す選択肢
@@ -36,7 +37,7 @@ module Admin
   # - header_links: 一覧の見出しの横に出すリンク（{ label:, path:, pc_only: }）
   # - empty_links: 0 件のとき、同じ検索語で探しに行ける一覧のリソースキー
   List = Data.define(:columns, :segment, :chips, :more, :select, :includes, :header_links, :empty_links, :per_page, :search_placeholder)
-  Column = Data.define(:key, :label, :priority, :sort, :cell, :format, :align)
+  Column = Data.define(:key, :label, :priority, :sort, :cell, :format, :align, :width)
   Chip = Data.define(:filter, :value, :label, :metric)
 
   Resource = Data.define(

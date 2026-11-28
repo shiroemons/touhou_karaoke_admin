@@ -64,13 +64,18 @@
   </dl>
 </section>
 
-<section class="panel panel-section" aria-labelledby="admin-detail-services">
+<%# 外部リンクは設定済みのものだけ（一覧の「外部」列と同じ考え方）。設定は「URL を編集」から %>
+<% services = Admin::RecordsHelper::SONG_SERVICES.to_h { |column, (_short, label)| [label, record.public_send(column)] }.compact_blank %>
+<section class="panel panel-section" aria-labelledby="admin-detail-services" data-admin-detail-services="<%= services.size %>">
   <h2 id="admin-detail-services" class="font-semibold">外部リンク</h2>
-  <dl class="mt-3 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[8rem_1fr]">
-    <% Admin::RecordsHelper::SONG_SERVICES.each do |column, (_short, label)| %>
-      <% url = record.public_send(column) %>
-      <dt class="text-muted"><%= label %></dt>
-      <dd class="min-w-0 break-all"><%= url.present? ? link_to(url, url, class: "link", target: "_blank", rel: "noopener") : tag.span("未設定", class: "text-muted") %></dd>
-    <% end %>
-  </dl>
+  <% if services.any? %>
+    <dl class="mt-3 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[8rem_1fr]">
+      <% services.each do |label, url| %>
+        <dt class="text-muted"><%= label %></dt>
+        <dd class="min-w-0 break-all"><%= link_to url, url, class: "link", target: "_blank", rel: "noopener" %></dd>
+      <% end %>
+    </dl>
+  <% else %>
+    <p class="mt-3 text-sm text-muted">未設定</p>
+  <% end %>
 </section>
