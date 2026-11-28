@@ -23,8 +23,8 @@ class AdminSongListTest < ApplicationSystemTestCase
     assert_current_path(/q=/)
     assert page.evaluate_script('window.__adminListMarker === true')
 
-    # 条件を足しても、打った語はそのまま
-    click_on '原曲未紐付け'
+    # 条件を足しても、打った語はそのまま。押すのは一覧の上のチップ（行の未紐付けのリンクも title に同じ語を持つので、名前では 1 つに決まらない）
+    find('button[data-admin-chip="原曲未紐付け"]').click
     assert_no_text @target_linked.title
     assert_text @target.title
     assert_field 'admin-search-q', with: '紅楼夢'
@@ -57,7 +57,7 @@ class AdminSongListTest < ApplicationSystemTestCase
     visit admin_songs_path
 
     # Turbo は枠を描いたあとに、履歴に積むための移動を 1 回走らせる。その前に次の移動を始めると取り消されるので、終わるのを待つ
-    after_turbo_load { click_on '原曲未紐付け' }
+    after_turbo_load { find('button[data-admin-chip="原曲未紐付け"]').click }
     assert_selector 'button[aria-pressed="true"][data-admin-chip="原曲未紐付け"]'
     # 枠の移動を履歴に積んでも、本体の題名と meta はそのまま
     assert_title '配信曲 | 東方カラオケ管理'

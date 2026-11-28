@@ -106,7 +106,8 @@
 
       <div class="flex flex-wrap items-center justify-between gap-3">
         <p class="text-sm text-muted tabular-nums">表示中 <strong class="text-base-content"><%= number_with_delimiter(@songs.size) %></strong> / <%= number_with_delimiter(@total_count) %> 件</p>
-        <div class="alert alert-warning alert-soft min-w-0 flex-1 py-2 text-sm">
+        <%# 最小幅を持たせて、狭いときは件数・ボタンと別の行に折り返す（縮めきると 1 文字ずつ折り返して縦に伸びる） %>
+        <div class="alert alert-warning alert-soft min-w-64 flex-1 py-2 text-sm">
           <%= admin_icon("triangle-alert") %>
           <span id="admin-karaoke-song-bulk-update-note">
             <% if update_disabled %>
