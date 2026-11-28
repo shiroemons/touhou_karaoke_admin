@@ -7,8 +7,11 @@ module Admin
 
     private
 
-    # Field にない引数（旧一覧の index・sortable など）は Field.new が ArgumentError で止める
+    # Field にない引数（旧一覧の index・sortable など）は Field.new が ArgumentError で止める。
+    # 読み取り専用の項目はフォームに出ないので、入力の種類と選択肢は書かせない（書いても読まれない）
     def field(name, label:, **attributes)
+      raise ArgumentError, "#{name} is readonly: type and options are never read" if attributes[:readonly] && attributes.keys.intersect?(%i[type options])
+
       Field.new(name:, label:, **FIELD_DEFAULTS.merge(attributes))
     end
 

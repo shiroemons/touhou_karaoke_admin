@@ -21,7 +21,7 @@ module Admin
           fields: [
             field(:display_artist_id, label: 'アーティスト', type: :belongs_to_select, options: -> { DisplayArtist.dam.order(:name).limit(500).pluck(:name, :id) }),
             field(:title, label: 'タイトル', readonly: true),
-            field(:url, label: 'URL', type: :url, readonly: true)
+            field(:url, label: 'URL', readonly: true)
           ],
           operations: [
             operation('DAM候補一覧を取得', key: :fetch_dam_touhou_songs, method_name: :fetch_dam_candidate_songs, group: '外部取得', async: true, repeat_while_created: true, max_attempts: 3, estimated_seconds: 40, confirmation: '外部サイトへアクセスしてDAM候補一覧を取得します。実行しますか？'),

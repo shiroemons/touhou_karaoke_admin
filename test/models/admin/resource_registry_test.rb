@@ -100,6 +100,13 @@ module Admin
       end
     end
 
+    test 'readonly fields do not carry input types or options' do
+      builder = Class.new { include ResourceRegistryBuilder }.new
+
+      assert_raises(ArgumentError) { builder.send(:field, :url, label: 'URL', type: :url, readonly: true) }
+      assert_equal :text, builder.send(:field, :url, label: 'URL', readonly: true).type
+    end
+
     test 'strong parameters cannot be listed apart from the fields' do
       builder = Class.new { include ResourceRegistryBuilder }.new
 
@@ -240,9 +247,6 @@ module Admin
     end
 
     test 'a chip with a metric takes its condition from the metric' do
-      # Chip などの Data は resource_registry.rb の中で定義している。Zeitwerk はファイル名で探すので、
-      # このテストが最初に走ったときにも見つかるよう、先に読み込む（本番は ResourceRegistry から組むので必ず読み込み済み）
-      ResourceRegistry.all
       builder = Class.new { include ListBuilder }.new
 
       chip = builder.send(:chip, metric: :original_missing, label: '原曲未紐付け')

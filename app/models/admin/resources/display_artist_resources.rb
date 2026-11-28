@@ -11,7 +11,8 @@ module Admin
           model: DisplayArtist,
           label: 'アーティスト',
           title: ->(record) { "[#{record.karaoke_type}] #{record.name}" },
-          includes: %i[circles songs dam_songs],
+          # 詳細の先読み。曲は詳細が件数と直近 5 曲を自分で引くので入れない（入れると全曲を読んで捨てる）
+          includes: %i[circles],
           order: { created_at: :desc },
           search: %i[name name_reading],
           filters: [

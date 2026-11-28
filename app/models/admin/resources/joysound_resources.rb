@@ -19,9 +19,9 @@ module Admin
           ],
           fields: [
             field(:display_title, label: '表示タイトル', readonly: true),
-            field(:url, label: 'URL', type: :url, readonly: true),
-            field(:smartphone_service_enabled, label: 'スマートフォンサービス', type: :boolean, readonly: true),
-            field(:home_karaoke_enabled, label: '家庭用カラオケ', type: :boolean, readonly: true)
+            field(:url, label: 'URL', readonly: true),
+            field(:smartphone_service_enabled, label: 'スマートフォンサービス', readonly: true),
+            field(:home_karaoke_enabled, label: '家庭用カラオケ', readonly: true)
           ],
           operations: [
             operation('JOYSOUND候補一覧を取得', key: :fetch_joysound_touhou_songs, method_name: :fetch_joysound_candidate_songs, group: '外部取得', async: true, repeat_while_created: true, max_attempts: 3, description: ResourceRegistry::FETCH_JOYSOUND_TOUHOU_SONGS_DESCRIPTION, confirmation: '外部サイトへアクセスしてJOYSOUND候補一覧を取得・更新します。実行しますか？'),
@@ -48,8 +48,8 @@ module Admin
             field(:title, label: 'タイトル', readonly: true),
             field(:artist, label: 'アーティスト', readonly: true),
             field(:producer, label: 'プロデューサー', readonly: true),
-            field(:delivery_deadline_on, label: '配信期限', type: :date, readonly: true),
-            field(:url, label: 'URL', type: :url, readonly: true),
+            field(:delivery_deadline_on, label: '配信期限', readonly: true),
+            field(:url, label: 'URL', readonly: true),
             field(:joysound_url, label: 'JOYSOUND URL', type: :url)
           ],
           operations: [

@@ -21,8 +21,8 @@ module Admin
             field(:code, label: 'コード', readonly: true),
             field(:title, label: '作品名', readonly: true),
             field(:short_title, label: '短縮タイトル', readonly: true),
-            field(:original_type, label: '種別', type: :badge, readonly: true, options: Original.original_types.keys),
-            field(:series_order, label: 'シリーズ順', type: :number, readonly: true)
+            field(:original_type, label: '種別', readonly: true),
+            field(:series_order, label: 'シリーズ順', readonly: true)
           ],
           list: original_list
         )
@@ -40,11 +40,11 @@ module Admin
           filters: original_song_filters,
           fields: [
             field(:code, label: 'コード', readonly: true),
-            field(:original_code, label: '原作', type: :belongs_to_select, readonly: true, options: -> { Original.order(:code).pluck(:title, :code) }),
+            field(:original_code, label: '原作', readonly: true),
             field(:title, label: '原曲名', readonly: true),
             field(:composer, label: '作曲者', readonly: true),
-            field(:track_number, label: 'トラック番号', type: :number, readonly: true),
-            field(:is_duplicate, label: '重複フラグ', type: :boolean, readonly: true)
+            field(:track_number, label: 'トラック番号', readonly: true),
+            field(:is_duplicate, label: '重複フラグ', readonly: true)
           ],
           list: original_song_list
         )
@@ -80,7 +80,8 @@ module Admin
           model: Circle,
           label: 'サークル',
           title: :name,
-          includes: %i[display_artists songs],
+          # 詳細の先読み。曲は詳細が件数だけを数えるので入れない（入れると全曲を読んで捨てる）
+          includes: %i[display_artists],
           order: { name: :asc },
           search: [:name],
           filters: [
