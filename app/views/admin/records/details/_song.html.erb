@@ -50,14 +50,16 @@
     <dt class="text-muted">配信ページ</dt>
     <dd class="min-w-0 break-all"><%= record.url.present? ? admin_external_link(record.url) : "—" %></dd>
     <%# 配信機種は、取得が入ったか（機種の数・最新の機種・ほかの種別が混じっていないか）を確かめる欄。件数を見出しに出し、
-        1 機種を 1 マスにして名前の途中で折り返さない。頭の「JOYSOUND」などは省かない（マスで頭がそろい、違う所だけを目で追える。
-        名前を書き換えると、公式との突き合わせで誤りを見落とす）。並びは配信機種の表示順（だいたい新しい順） %>
+        1 機種を 1 つのグレーのタグにして名前の途中で折り返さない。頭の「JOYSOUND」などは省かない（名前を書き換えると、
+        公式との突き合わせで誤りを見落とす）。並びは配信機種の表示順（だいたい新しい順）。
+        タグは種別の色にしない：1 曲の機種は同じ系統なので同じ色が並ぶだけで、上の種別バッジ（● JOY）と見分けられなくなり、
+        原曲の「未紐付け」の赤も埋もれる %>
     <% delivery_models = record.karaoke_delivery_models.to_a %>
     <dt class="text-muted">配信機種<% if delivery_models.any? %>（<%= delivery_models.size %>）<% end %></dt>
     <dd>
       <% if delivery_models.any? %>
-        <ul class="grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-x-4 gap-y-1" data-admin-detail-delivery-models="<%= delivery_models.size %>">
-          <% delivery_models.each do |model| %><li class="whitespace-nowrap"><%= model.name %></li><% end %>
+        <ul class="flex flex-wrap gap-1.5" data-admin-detail-delivery-models="<%= delivery_models.size %>">
+          <% delivery_models.each do |model| %><li class="badge badge-ghost whitespace-nowrap"><%= model.name %></li><% end %>
         </ul>
       <% else %>
         —
