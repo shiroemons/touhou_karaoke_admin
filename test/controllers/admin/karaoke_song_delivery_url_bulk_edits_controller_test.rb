@@ -283,7 +283,8 @@ module Admin
     end
 
     test 'previews delivery url changes without updating records' do
-      song = create_song(title: 'Controller Delivery URL Preview Song', youtube_url: '')
+      artist = create_display_artist(karaoke_type: 'JOYSOUND(うたスキ)', name: 'Controller Delivery URL Preview Artist')
+      song = create_song(display_artist: artist, title: 'Controller Delivery URL Preview Song', youtube_url: '')
 
       post admin_karaoke_song_delivery_url_bulk_edit_path, params: {
         mode: 'preview',
@@ -302,6 +303,8 @@ module Admin
       assert_response :success
       assert_select 'section[data-admin-delivery-url-preview][aria-labelledby="admin-delivery-url-bulk-preview-heading"] h2#admin-delivery-url-bulk-preview-heading', text: '配信URL更新チェック結果'
       assert_select '[data-admin-delivery-url-preview-row]', text: /Controller Delivery URL Preview Song/
+      # 種別は表のバッジと同じ呼び名
+      assert_select '[data-admin-delivery-url-preview-row] span.text-muted', text: 'うたスキ / Controller Delivery URL Preview Artist'
       assert_select '[data-admin-delivery-url-preview-row] li span', text: /YouTube URL/
       assert_select '[data-admin-delivery-url-preview-row] strong', text: %r{https://youtube.example/preview}
       assert_select '#admin-delivery-url-bulk-update-note', text: '変更チェック結果を確認済みです。反映すると表示中の配信URLでDBを更新します。'

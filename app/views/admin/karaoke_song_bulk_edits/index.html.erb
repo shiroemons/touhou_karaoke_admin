@@ -71,7 +71,7 @@
                 <article class="grid gap-3 py-3 text-sm lg:grid-cols-4" data-admin-original-preview-row>
                   <div class="grid min-w-0 content-start gap-1">
                     <strong class="break-words"><%= row[:song].title %></strong>
-                    <span class="text-muted"><%= row[:song].karaoke_type %> / <%= row[:song].display_artist.name %></span>
+                    <span class="text-muted"><%= Admin::Badges.kind(row[:song].karaoke_type).label %> / <%= row[:song].display_artist.name %></span>
                   </div>
                   <div class="grid min-w-0 content-start gap-1">
                     <span class="text-muted">現在</span>

@@ -361,7 +361,7 @@ module Admin
     end
 
     test 'previews multiple original song links without updating records' do
-      song = create_song(title: 'Controller Preview Song')
+      song = create_song(display_artist: create_display_artist(karaoke_type: 'JOYSOUND', name: 'Controller Preview Artist'), title: 'Controller Preview Song')
       first_original_song = create_original_song(title: 'Controller Preview First')
       second_original_song = create_original_song(title: 'Controller Preview Second')
 
@@ -378,6 +378,8 @@ module Admin
       assert_response :success
       assert_select 'section[data-admin-original-preview][aria-labelledby="admin-karaoke-song-bulk-preview-heading"] h2#admin-karaoke-song-bulk-preview-heading', text: '原曲紐付けチェック結果'
       assert_select '[data-admin-original-preview-row]', text: /Controller Preview Song/
+      # 種別は表のバッジと同じ呼び名
+      assert_select '[data-admin-original-preview-row] span.text-muted', text: 'JOY / Controller Preview Artist'
       assert_select '[data-admin-original-preview-row] li', text: /#{first_original_song.code}/
       assert_select '[data-admin-original-preview-row] li', text: /#{second_original_song.code}/
       assert_select '[data-admin-original-preview-row] li', text: /Controller Preview First/
