@@ -321,7 +321,9 @@ module Admin
         assert_select 'a[href="https://youtube.example/v"][rel="noopener"]'
       end
       assert_select 'nav[aria-label="現在地"] a[href=?]', admin_songs_path(q: '詳細')
-      assert_select 'a[href=?]', edit_admin_song_path(song), text: /URL を編集/
+      # 外部リンクの編集は、外部リンクの欄から入る（見出しの下に置くと、読み取り専用の配信ページ URL を直すボタンに見える）
+      assert_select '[data-admin-detail-services] a[href=?]', edit_admin_song_path(song), text: /外部リンクを編集/
+      assert_select 'a[href=?]', edit_admin_song_path(song), count: 1
       # 切り替え済みの画面（アーティスト・原曲）へは Turbo で移る（まだの画面へのリンクは records_helper_test で確かめる）
       assert_select 'a[href=?]:not([data-turbo])', admin_display_artist_path(song.display_artist)
       assert_select 'a[href=?]:not([data-turbo])', admin_original_song_path(song.original_songs.first)
@@ -363,6 +365,8 @@ module Admin
       assert_select '[data-admin-detail-originals="0"] [data-admin-status="failed"]', text: /未紐付け/
       assert_select '[data-admin-detail-services="0"] dt', false
       assert_select '[data-admin-detail-services="0"]', text: /未設定/
+      # 未設定の欄からも、そのまま設定へ進める
+      assert_select '[data-admin-detail-services="0"] a[href=?]', edit_admin_song_path(song), text: /外部リンクを編集/
     end
 
     test 'the edit page saves the service URLs and returns to the detail' do
@@ -373,6 +377,10 @@ module Admin
       assert_select 'script[src*="/admin_next"]'
       assert_select 'input[name="song[youtube_url]"]'
       assert_select 'input[name="song[title]"]', 0
+      # 入力欄には、一括編集の表と同じ URL の形の例を出す
+      Admin::KaraokeSongBulkEditor::URL_COLUMNS.each do |column|
+        assert_select 'input[name=?][placeholder=?]', "song[#{column}]", Admin::KaraokeSongUrlPlaceholderHelper::URL_PLACEHOLDERS.fetch(column)
+      end
 
       patch admin_song_path(song), params: { song: { spotify_url: 'https://spotify.example/t' } }
       assert_redirected_to admin_song_path(song)

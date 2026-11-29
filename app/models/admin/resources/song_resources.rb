@@ -63,12 +63,12 @@ module Admin
             field(:title_reading, label: 'タイトル読み', readonly: true),
             field(:display_artist_id, label: 'アーティスト', readonly: true),
             field(:url, label: 'URL', readonly: true),
-            field(:youtube_url, label: 'YouTube URL', type: :url),
-            field(:nicovideo_url, label: 'ニコニコ動画 URL', type: :url),
-            field(:apple_music_url, label: 'Apple Music URL', type: :url),
-            field(:youtube_music_url, label: 'YouTube Music URL', type: :url),
-            field(:spotify_url, label: 'Spotify URL', type: :url),
-            field(:line_music_url, label: 'LINE MUSIC URL', type: :url)
+            song_service_url_field(:youtube_url, label: 'YouTube URL'),
+            song_service_url_field(:nicovideo_url, label: 'ニコニコ動画 URL'),
+            song_service_url_field(:apple_music_url, label: 'Apple Music URL'),
+            song_service_url_field(:youtube_music_url, label: 'YouTube Music URL'),
+            song_service_url_field(:spotify_url, label: 'Spotify URL'),
+            song_service_url_field(:line_music_url, label: 'LINE MUSIC URL')
           ],
           list: song_list,
           operations: [
@@ -93,6 +93,12 @@ module Admin
             operation('うたスキ配信期限を反映', handler: :update_joysound_music_post_delivery_deadline_dates, group: 'ミュージックポスト', async: true, confirmation: '配信期限を一括更新します。実行しますか？')
           ]
         )
+      end
+
+      # 外部リンクの入力欄。入力例は一括編集の表と同じものを出す（画面ごとに例が違うと、どちらの形が正しいか迷う）。
+      # 例はサービスごとの正しい形にしておく（YouTube は watch?v=、ニコニコ動画は watch/sm…。検索用データを作るときにこの形から動画 ID を取る）
+      def song_service_url_field(name, label:)
+        field(name, label:, type: :url, placeholder: Admin::KaraokeSongUrlPlaceholderHelper::URL_PLACEHOLDERS.fetch(name.to_s))
       end
     end
   end

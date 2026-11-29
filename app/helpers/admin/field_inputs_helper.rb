@@ -1,6 +1,8 @@
 module Admin
   module FieldInputsHelper
     def admin_field_input(form, field, input_options = {})
+      input_options = input_options.merge(placeholder: field.placeholder) if field.placeholder.present?
+
       case field.type
       when :select
         form.select(field.name, Array(field.options).map { |option| [option, option] }, { include_blank: true }, input_options)

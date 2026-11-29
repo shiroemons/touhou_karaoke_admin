@@ -2,15 +2,15 @@
 
 module Admin
   module ResourceRegistryBuilder
-    FIELD_DEFAULTS = { type: :text, readonly: false, options: nil }.freeze
+    FIELD_DEFAULTS = { type: :text, readonly: false, options: nil, placeholder: nil }.freeze
     OPERATION_SELECTIONS = %i[none list].freeze
 
     private
 
     # Field にない引数（旧一覧の index・sortable など）は Field.new が ArgumentError で止める。
-    # 読み取り専用の項目はフォームに出ないので、入力の種類と選択肢は書かせない（書いても読まれない）
+    # 読み取り専用の項目はフォームに出ないので、入力の種類・選択肢・入力例は書かせない（書いても読まれない）
     def field(name, label:, **attributes)
-      raise ArgumentError, "#{name} is readonly: type and options are never read" if attributes[:readonly] && attributes.keys.intersect?(%i[type options])
+      raise ArgumentError, "#{name} is readonly: type, options and placeholder are never read" if attributes[:readonly] && attributes.keys.intersect?(%i[type options placeholder])
 
       Field.new(name:, label:, **FIELD_DEFAULTS.merge(attributes))
     end
