@@ -245,8 +245,9 @@ module Admin
         assert_response :success
         assert_select 'form[data-turbo="false"][data-controller="confirm-submit"]', 1
         assert_confirmation_prompt 'button[type="submit"]', message
-        # 「プレビューのみ」が付いた操作は、チェックがあるときの見出しをチェックに持たせる
+        # 「プレビューのみ」が付いた操作は、チェックがあるときの見出しと本文をチェックに持たせる
         assert_select 'input[type="checkbox"][name="operation_fields[dry_run]"][checked][data-admin-confirm-preview^=?]', 'プレビューだけを実行します（削除せず', previews
+        assert_select 'input[type="checkbox"][name="operation_fields[dry_run]"][data-admin-confirm-preview-detail=?]', 'DBは変更しません。', previews
       end
     end
 

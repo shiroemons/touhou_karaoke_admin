@@ -47,19 +47,22 @@ test("キャンセルや Esc（returnValue が空）で閉じると false。前�
   assert.equal(await dismissed, false)
 })
 
-test("「プレビューのみ」にチェックがあるときだけ、見出しをプレビューの文に替える", async () => {
+test("「プレビューのみ」にチェックがあるときだけ、見出しと本文をプレビューの文に替える", async () => {
   const dialog = fakeDialog()
-  const checkbox = { checked: true, dataset: { adminConfirmPreview: "プレビューだけを実行します（削除せず対象を確認する）。実行しますか？" } }
+  const checkbox = { checked: true, dataset: { adminConfirmPreview: "プレビューだけを実行します（削除せず対象を確認する）。実行しますか？", adminConfirmPreviewDetail: "DBは変更しません。" } }
   const form = { dataset: {}, querySelector: (selector) => (selector === "[data-admin-confirm-preview]:checked" && checkbox.checked ? checkbox : null) }
 
-  const preview = confirmWithDialog(dialog, "孤立アーティストを削除します。実行しますか？", form, null)
+  const submitter = { dataset: { adminConfirmDetail: "楽曲が紐づいていないアーティストを削除します。" } }
+  const preview = confirmWithDialog(dialog, "孤立アーティストを削除します。実行しますか？", form, submitter)
   assert.equal(dialog.parts.title.textContent, "プレビューだけを実行します（削除せず対象を確認する）。実行しますか？")
+  assert.equal(dialog.parts.detail.textContent, "DBは変更しません。")
   dialog.close("cancel")
   await preview
 
   checkbox.checked = false
-  const real = confirmWithDialog(dialog, "孤立アーティストを削除します。実行しますか？", form, null)
+  const real = confirmWithDialog(dialog, "孤立アーティストを削除します。実行しますか？", form, submitter)
   assert.equal(dialog.parts.title.textContent, "孤立アーティストを削除します。実行しますか？")
+  assert.equal(dialog.parts.detail.textContent, "楽曲が紐づいていないアーティストを削除します。")
   dialog.close("cancel")
   await real
 })
