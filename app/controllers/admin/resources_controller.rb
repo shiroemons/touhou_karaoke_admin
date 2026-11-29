@@ -178,13 +178,6 @@ module Admin
       @resource.operations.find { |operation| operation.key == operation_identifier || operation.action_key == operation_identifier } || not_found.call
     end
 
-    def scalar_param(key)
-      value = params[key]
-      return nil if value.is_a?(Array) || value.is_a?(Hash) || value.is_a?(ActionController::Parameters)
-
-      value
-    end
-
     def operation_progress_id
       id = scalar_param(:operation_progress_id)
       OperationProgress.valid_id?(id) ? id : SecureRandom.uuid

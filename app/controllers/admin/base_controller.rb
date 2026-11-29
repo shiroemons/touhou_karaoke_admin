@@ -68,6 +68,15 @@ module Admin
       @admin_metric_counter ||= Metrics::Counter.new
     end
 
+    # 文字列だけを受ける値（検索語・ページ・操作名など）。q[x]=1 のような Hash や配列は、無いものとして扱う
+    # （そのまま使うと、URL を作るときに UnfilteredParameters の 500 になり、検索窓には {"x" => "1"} と出る）
+    def scalar_param(key)
+      value = params[key]
+      return nil if value.is_a?(Array) || value.is_a?(Hash) || value.is_a?(ActionController::Parameters)
+
+      value
+    end
+
     def user_not_authorized
       redirect_to admin_root_path, alert: I18n.t('admin.not_authorized')
     end

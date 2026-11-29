@@ -21,7 +21,7 @@ module Admin
     def original_song_options
       authorize Song, :index?
 
-      original_songs = KaraokeSongBulkEditor.search_original_song_options(params[:q].to_s)
+      original_songs = KaraokeSongBulkEditor.search_original_song_options(scalar_param(:q).to_s)
 
       render json: original_songs.map { |original_song| original_song_option(original_song) }
     end
@@ -53,12 +53,12 @@ module Admin
 
     def load_index
       @status = requested_status
-      @query = params[:q].to_s.strip
+      @query = scalar_param(:q).to_s.strip
 
       # 検索と絞り込みは配信曲の一覧と同じ ResourceIndexQuery に任せる（検索の対象も一覧と同じになる）。
       # 借りるのは絞り込みだけ（records は一覧の表示用の列も読むので使わない）。並びは base_scope、ページ送りは一覧と同じ丸め
       query = Admin::ResourceIndexQuery.new(resource: song_resource, params: query_params, scope: base_scope, list: song_resource.list)
-      window = Admin::PageWindow.new(requested: params[:page], total_count: query.filtered_count, per_page: song_resource.list.per_page)
+      window = Admin::PageWindow.new(requested: scalar_param(:page), total_count: query.filtered_count, per_page: song_resource.list.per_page)
       @page = window.page
       @total_count = window.total_count
       @total_pages = window.total_pages
@@ -85,14 +85,14 @@ module Admin
     end
 
     def requested_status
-      STATUSES.key?(params[:status].to_s) ? params[:status].to_s : 'missing'
+      STATUSES.key?(scalar_param(:status).to_s) ? scalar_param(:status).to_s : 'missing'
     end
 
     def index_params
       {
         status: requested_status,
-        q: params[:q].presence,
-        page: params[:page].presence
+        q: scalar_param(:q).presence,
+        page: scalar_param(:page).presence
       }.compact
     end
 

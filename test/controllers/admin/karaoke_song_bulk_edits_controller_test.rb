@@ -131,6 +131,21 @@ module Admin
       assert_select 'input[type="search"][name="q"][value="Original Needle"]'
     end
 
+    # q や page に Hash や配列が来ても、無いものとして扱う（反映のあとの戻り先の URL を作るときに 500 にしない）
+    test 'a hash or array in q, page or status is ignored' do
+      song = create_song(title: 'Hash Param Song')
+
+      get admin_karaoke_song_bulk_edit_path, params: { q: { x: '1' }, page: ['2'], status: { y: '1' } }
+
+      assert_response :success
+      assert_select 'input[type="search"][name="q"][value=""]'
+      assert_includes response.body, song.title
+
+      post admin_karaoke_song_bulk_edit_path(q: { x: '1' }, page: { y: '2' }), params: { mode: 'update', songs: { song.id => { original_songs: '' } } }
+
+      assert_redirected_to admin_karaoke_song_bulk_edit_path(status: 'missing')
+    end
+
     test 'preview form posts without turbo and the apply button asks for confirmation through turbo-confirm' do
       song = create_song(title: 'Confirm Attr Song')
       original_song = create_original_song(title: 'Confirm Attr Original')
