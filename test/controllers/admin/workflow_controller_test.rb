@@ -29,7 +29,7 @@ module Admin
     test 'without any record the screen offers the full update and every lane' do
       get admin_workflow_path
 
-      assert_select '[data-admin-workflow-full]', text: /まだ実行していません/
+      assert_select '[data-admin-workflow-full]', text: /前回の記録はありません/
       # 全体更新は外部サイトへアクセスするので、確認してから実行する（admin_next が読み込む Turbo の確認）
       assert_confirmation_prompt "form[action='#{admin_run_workflow_path('full')}'] button", '全体更新を実行しますか？'
       assert_select '#admin-confirm[closedby="any"] button[value="cancel"][autofocus]'
