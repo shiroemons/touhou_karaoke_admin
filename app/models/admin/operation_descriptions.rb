@@ -17,7 +17,7 @@ module Admin
     TEXT
 
     FETCH_JOYSOUND_TOUHOU_SONGS = <<~TEXT.freeze
-      JOYSOUND.comの「東方系」ジャンル検索結果を巡回し、JOYSOUND楽曲一覧として登録・更新します。
+      JOYSOUND.comの「東方系」ジャンル検索結果を巡回し、JOYSOUND候補一覧として登録・更新します。
 
       取得元URL:
       #{Constants::Karaoke::Joysound::TOUHOU_GENRE_URL}
@@ -28,7 +28,7 @@ module Admin
       - スマホサービス対応有無
       - 家庭用カラオケ対応有無
 
-      この操作は一覧データ（JOYSOUND候補）を更新する処理です。カラオケ楽曲への本登録、作曲者による東方判定、曲番号、配信機種などの詳細取得は、別操作の「JOYSOUND候補をカラオケ楽曲へ登録」で行います。
+      この操作は一覧データ（JOYSOUND候補）を更新する処理です。配信曲への本登録、作曲者による東方判定、曲番号、配信機種などの詳細取得は、別操作の「JOYSOUND候補を配信曲へ登録」で行います。
     TEXT
 
     ALL = {
@@ -40,7 +40,7 @@ module Admin
       'export_missing_original_songs' => '原曲が未設定の楽曲だけをTSV形式で出力します。原曲紐付け作業の確認・編集用です。',
       'import_songs_with_original_songs' => 'TSVファイルを読み込み、楽曲の原曲紐付けと動画・音楽配信URLを更新します。TSV内の楽曲IDを基準に既存レコードを更新します。',
       'fetch_dam_songs' => <<~TEXT,
-        DAM楽曲一覧に登録済みのURLを巡回し、DAM楽曲詳細をカラオケ楽曲として登録します。既にカラオケ楽曲へ登録済みの楽曲はスキップします。
+        DAM候補一覧に登録済みのURLを巡回し、DAM候補の詳細を配信曲として登録します。既に配信曲へ登録済みの楽曲はスキップします。
 
         参照する外部URL:
         #{Constants::Karaoke::Dam::SONG_URL}
@@ -52,13 +52,13 @@ module Admin
         #{Constants::Karaoke::Dam::SONG_URL}
       TEXT
       'fetch_joysound_songs' => <<~TEXT,
-        JOYSOUND楽曲一覧に登録済みのURLを巡回し、作曲者が東方対象または許可リストに含まれる楽曲をカラオケ楽曲として登録します。曲番号、アーティスト、配信機種も取得します。
+        JOYSOUND候補一覧に登録済みのURLを巡回し、作曲者が東方対象または許可リストに含まれる楽曲を配信曲として登録します。曲番号、アーティスト、配信機種も取得します。
 
         参照する外部URL:
         #{Constants::Karaoke::Joysound::SEARCH_URL}
       TEXT
       'fetch_joysound_music_post_song' => <<~TEXT,
-        JOYSOUNDミュージックポストの未登録URLや、期限切れ・残り30日以内の楽曲を優先して確認し、うたスキ楽曲としてカラオケ楽曲へ登録・更新します。
+        JOYSOUNDミュージックポストの未登録URLや、期限切れ・残り30日以内の楽曲を優先して確認し、うたスキ楽曲として配信曲へ登録・更新します。
 
         参照する外部URL:
         #{Constants::Karaoke::Joysound::SEARCH_URL}
@@ -73,7 +73,7 @@ module Admin
         参照する外部URL:
         #{Constants::Karaoke::Joysound::SEARCH_URL}
       TEXT
-      'update_joysound_music_post_delivery_deadline_dates' => 'JOYSOUNDミュージックポストの配信期限情報を参照し、カラオケ楽曲に紐づくうたスキ配信期限を一括更新します。',
+      'update_joysound_music_post_delivery_deadline_dates' => 'JOYSOUNDミュージックポストの配信期限情報を参照し、配信曲に紐づくうたスキ配信期限を一括更新します。',
       'fetch_dam_artist' => <<~TEXT,
         DAMアーティストURL一覧を巡回し、DAMアーティストの名前と読みを取得・更新します。読みが未設定のアーティストが対象です。
 
@@ -106,19 +106,19 @@ module Admin
       TEXT
       'cleanup_orphan_display_artists' => '楽曲が1件も紐づいていないアーティストを削除します。必要に応じて削除対象をTSVで出力できます。',
       'fetch_dam_touhou_songs' => <<~TEXT,
-        DAMの東方系検索結果を巡回し、DAM楽曲一覧とDAMアーティストURLを登録・更新します。カラオケ楽曲への本登録は別操作の「DAM候補をカラオケ楽曲へ登録」で行います。
+        DAMの東方系検索結果を巡回し、DAM候補一覧とDAMアーティストURLを登録・更新します。配信曲への本登録は別操作の「DAM候補を配信曲へ登録」で行います。
 
         取得元URL:
         #{Constants::Karaoke::Dam::SEARCH_URL}1
       TEXT
       'fetch_dam_song' => <<~TEXT,
-        入力されたDAM楽曲URLから、曲名とアーティスト情報を取得し、DAM候補一覧へ1件登録・更新します。カラオケ楽曲への本登録は別操作の「DAM候補をカラオケ楽曲へ登録」で行います。
+        入力されたDAM楽曲URLから、曲名とアーティスト情報を取得し、DAM候補一覧へ1件登録・更新します。配信曲への本登録は別操作の「DAM候補を配信曲へ登録」で行います。
 
         入力URLの形式:
         #{Constants::Karaoke::Dam::SONG_URL}
       TEXT
       'fetch_joysound_detail' => <<~TEXT,
-        入力されたJOYSOUND楽曲URLから、表示タイトルを取得してJOYSOUND候補一覧へ1件登録・更新します。詳細なカラオケ楽曲登録は「JOYSOUND候補をカラオケ楽曲へ登録」で行います。
+        入力されたJOYSOUND楽曲URLから、表示タイトルを取得してJOYSOUND候補一覧へ1件登録・更新します。詳細な配信曲登録は「JOYSOUND候補を配信曲へ登録」で行います。
 
         入力URLの形式:
         #{Constants::Karaoke::Joysound::SEARCH_URL}/

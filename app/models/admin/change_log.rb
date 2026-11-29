@@ -9,17 +9,6 @@ module Admin
     scope :recent_first, -> { order(created_at: :desc) }
 
     class << self
-      def latest_for_records(resource_key, records)
-        record_ids = records.map { |record| record_identifier(record) }
-        return {} if record_ids.blank?
-
-        where(resource_key:, record_id: record_ids)
-          .where(event: %w[create update])
-          .recent_first
-          .group_by(&:record_id)
-          .transform_values(&:first)
-      end
-
       def recent_for_record(resource_key, record)
         where(resource_key:, record_id: record_identifier(record)).recent_first
       end

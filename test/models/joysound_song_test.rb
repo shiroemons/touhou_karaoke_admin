@@ -88,8 +88,4 @@ class JoysoundSongTest < ActiveSupport::TestCase
     assert_equal 52, JoysoundSong.joysound_touhou_progress_percentage(page: 2, item_index: 0, item_count: 20, total_pages: 2)
     assert_equal 96, JoysoundSong.joysound_touhou_progress_percentage(page: 2, item_index: 20, item_count: 20, total_pages: 2)
   end
-
-  test 'exposes display title as searchable attribute' do
-    assert_equal ['display_title'], JoysoundSong.ransackable_attributes
-  end
 end

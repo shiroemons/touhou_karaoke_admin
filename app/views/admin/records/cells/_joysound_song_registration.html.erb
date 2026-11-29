@@ -1,0 +1,6 @@
+<%# 登録済みは「✓ 登録済み」と配信曲の詳細へのリンク、未登録は小さなバッジ（東方判定で対象外になった曲も未登録に含まれる） %>
+<% if record.list_song_id.present? %>
+  <%= admin_registered_mark(admin_resource_path(Admin::ResourceRegistry.fetch(:song), record.list_song_id), destination: "配信曲") %>
+<% else %>
+  <span class="badge badge-ghost badge-sm whitespace-nowrap" data-admin-unregistered title="東方判定で対象外になった曲も含みます">未登録</span>
+<% end %>

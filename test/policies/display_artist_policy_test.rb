@@ -16,25 +16,6 @@ class DisplayArtistPolicyTest < ActiveSupport::TestCase
     assert_policy_forbids DisplayArtistPolicy.new(nil, Record.new([])), :create?
   end
 
-  test "forbids nested association actions" do
-    assert_policy_forbids(
-      DisplayArtistPolicy.new(nil, Record.new([])),
-      :edit_circles?,
-      :create_circles?,
-      :destroy_circles?,
-      :attach_songs?,
-      :detach_songs?,
-      :edit_songs?,
-      :create_songs?,
-      :destroy_songs?,
-      :attach_dam_songs?,
-      :detach_dam_songs?,
-      :edit_dam_songs?,
-      :create_dam_songs?,
-      :destroy_dam_songs?
-    )
-  end
-
   test "scope resolves all records" do
     assert_scope_resolves_all DisplayArtistPolicy::Scope
   end

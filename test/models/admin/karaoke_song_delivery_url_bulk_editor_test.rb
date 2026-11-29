@@ -100,5 +100,17 @@ module Admin
       assert_match(/missing-song-id/, result.errors.first)
       assert_equal '', song.reload.youtube_url
     end
+
+    # 同じ曲の 2 行は、後の行が勝たずに行番号つきで断る（原曲紐付けと同じ拾い方）
+    test 'does not update any rows when a tsv song id is repeated' do
+      song = create_song(title: 'Delivery URL Repeated Song', youtube_url: '')
+      row = ->(youtube) { [song.id, song.karaoke_type, song.display_artist.name, song.title, '', youtube, '', '', '', '', ''].join("\t") }
+      tsv = [KaraokeSongDeliveryUrlBulkEditor::COLUMNS.join("\t"), row.call('https://youtube.example/a'), row.call('https://youtube.example/b')].join("\n")
+
+      result = KaraokeSongDeliveryUrlBulkEditor.new(actor_name: '管理者').update_from_tsv(tsv)
+
+      assert_equal ["3行目: 楽曲ID #{song.id} が2行目と重なっています。"], result.errors
+      assert_equal '', song.reload.youtube_url
+    end
   end
 end

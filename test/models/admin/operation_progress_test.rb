@@ -81,5 +81,91 @@ module Admin
       assert_equal 'pending', OperationProgress.read(old_id)[:state]
       assert_equal 'running', OperationProgress.read(fresh_id)[:state]
     end
+
+    test 'pruning keeps the latest run of each operation as the previous result' do
+      latest_old_id = SecureRandom.uuid
+      older_id = SecureRandom.uuid
+      OperationProgress.start!(older_id, label: '古い実行', operation_key: 'song:export_songs')
+      OperationProgress.start!(latest_old_id, label: '最新の実行', operation_key: 'song:export_songs')
+      OperationProgress::Record.find(older_id).update!(created_at: 100.days.ago, updated_at: 100.days.ago)
+      OperationProgress::Record.find(latest_old_id).update!(created_at: 95.days.ago, updated_at: 95.days.ago)
+
+      assert_equal 1, OperationProgress.prune_older_than!(OperationProgress::RETENTION.ago)
+
+      assert_not OperationProgress::Record.exists?(older_id)
+      assert OperationProgress::Record.exists?(latest_old_id)
+    end
+
+    test 'keeps the operation key and records the finish time and change counts' do
+      id = SecureRandom.uuid
+      OperationProgress.enqueue!(id, label: '待機', operation_key: 'song:fetch_dam_songs')
+      OperationProgress.start!(id, label: '開始')
+      OperationProgress.update!(id, percentage: 40)
+
+      OperationProgress.complete!(id, label: '完了しました', result: { created_count: 3, updated_count: 1, deleted_count: 0 })
+
+      record = OperationProgress::Record.find(id)
+
+      assert_equal 'song:fetch_dam_songs', record.operation_key
+      assert_equal 'completed', record.state
+      assert_not_nil record.finished_at
+      assert_equal({ 'created_count' => 3, 'updated_count' => 1, 'deleted_count' => 0 }, record.result)
+    end
+
+    test 'completes as partial when some records failed' do
+      id = SecureRandom.uuid
+      OperationProgress.start!(id, label: '開始')
+      OperationProgress.update!(id, failure_summary: { failed_count: 2, stopped: false, failures: [{ record: 'a', error: '取得失敗' }] })
+      OperationProgress.update!(id, failure_summary: { failed_count: 1, stopped: false, failures: [{ record: 'b', error: '取得失敗' }] })
+
+      OperationProgress.complete!(id, label: '完了しました')
+
+      payload = OperationProgress.read(id)
+
+      assert_equal 'partial', payload[:state]
+      assert_equal '一部失敗', payload[:status]
+      assert_equal 3, payload.dig(:result, 'failed_count')
+      assert_equal %w[a b], payload.dig(:result, 'failures').pluck('record')
+    end
+
+    test 'completes as failed when consecutive failures stopped the run' do
+      id = SecureRandom.uuid
+      OperationProgress.start!(id, label: '開始')
+      OperationProgress.update!(id, failure_summary: { failed_count: 5, stopped: true, failures: [] })
+
+      OperationProgress.complete!(id, label: '完了しました')
+
+      assert_equal 'failed', OperationProgress.read(id)[:state]
+      assert_equal '打ち切り', OperationProgress.read(id)[:status]
+    end
+
+    # 全体更新の親の行: 割合を書くレーンが読んだあとに、もう片方のレーンが手順の記録を書いても、古い記録で戻さない
+    test 'an update writes only its own columns and keeps a detail written after the read' do
+      id = SecureRandom.uuid
+      OperationProgress.start!(id, label: '全体更新')
+      stale = OperationProgress.read(id)
+      OperationProgress::Record.find(id).update!(detail: '{"steps":[{"status":"completed"}]}')
+
+      read = OperationProgress.method(:read)
+      OperationProgress.define_singleton_method(:read) { |_id| stale }
+      begin
+        OperationProgress.update!(id, percentage: 50, current: 1, total: 2)
+      ensure
+        OperationProgress.define_singleton_method(:read, read)
+      end
+
+      record = OperationProgress::Record.find(id)
+      assert_equal '{"steps":[{"status":"completed"}]}', record.detail
+      assert_equal [50, 1, 2], [record.percentage, record.current, record.total]
+    end
+
+    test 'failures recorded while running are not overwritten by later progress updates' do
+      id = SecureRandom.uuid
+      OperationProgress.start!(id, label: '開始')
+      OperationProgress.update!(id, failure_summary: { failed_count: 1, stopped: false, failures: [] })
+      OperationProgress.update!(id, percentage: 90, detail: '処理済み: 9/10件')
+
+      assert_equal 1, OperationProgress::Record.find(id).result['failed_count']
+    end
   end
 end

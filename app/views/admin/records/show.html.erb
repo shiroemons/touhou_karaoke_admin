@@ -1,0 +1,41 @@
+<% title = admin_page_title(admin_record_title(@resource, @record)) %>
+<% content_for :breadcrumbs do %>
+  <li><%= link_to @resource.label, admin_index_return_path(@resource) %></li>
+  <li aria-current="page"><span class="truncate"><%= title %></span></li>
+<% end %>
+<div class="page-stack max-w-4xl" data-admin-detail="<%= @resource.key %>">
+  <%= render "admin/records/details/#{@resource.key}", record: @record, resource: @resource %>
+
+  <% if @change_logs.present? %>
+    <details class="panel panel-section" data-admin-change-logs>
+      <summary class="cursor-pointer font-semibold">変更履歴（<%= admin_count(@change_logs.size, "件") %>）</summary>
+      <ol class="mt-3 grid gap-3 text-sm">
+        <% @change_logs.each do |change_log| %>
+          <li class="grid gap-1">
+            <p class="flex flex-wrap items-center gap-x-3 text-muted">
+              <span class="font-medium text-base-content"><%= admin_change_log_event_label(change_log) %></span>
+              <%= admin_time(change_log.created_at) %><span><%= change_log.actor_name %></span>
+            </p>
+            <% change_log.changed_fields.each_value do |change| %>
+              <p class="min-w-0 break-words">
+                <span class="font-medium"><%= change["label"] %></span>：<%= admin_change_log_value(change["before"]) %> → <%= admin_change_log_value(change["after"]) %>
+              </p>
+            <% end %>
+          </li>
+        <% end %>
+      </ol>
+    </details>
+  <% end %>
+
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <%= link_to safe_join([admin_icon("chevron-left"), "一覧へ戻る"]), admin_index_return_path(@resource), class: "btn btn-ghost btn-sm" %>
+    <%# 削除できるのは、使われていないもの（曲のないアーティスト・空のサークルなど）だけ。権限が決める %>
+    <% if policy(@record).destroy? %>
+      <% confirmation = admin_record_destroy_confirmation(@resource, @record) %>
+      <%= button_to admin_resource_path(@resource, @record), method: :delete, class: "btn btn-sm btn-outline btn-error",
+                    form: { data: { turbo_confirm: confirmation, admin_confirm_label: "削除する", admin_delete_confirmation: confirmation } } do %>
+        <%= admin_icon("trash-2") %>削除
+      <% end %>
+    <% end %>
+  </div>
+</div>

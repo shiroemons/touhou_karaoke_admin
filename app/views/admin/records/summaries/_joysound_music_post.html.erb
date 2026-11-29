@@ -1,0 +1,52 @@
+<%# ミュージックポスト一覧の上の月別の配信期限（期限内だけ。今月から 12 か月）。一覧の条件に関係なく全体を出す
+    （期限の山を見て、取り直しの時期を決めるため）。棒の数字は文字でも出し、読み上げは図の aria-label でまとめて読む %>
+<% outlook = Admin::DeliveryDeadlineWindows.outlook(resource.model, :delivery_deadline_on) %>
+<% if outlook.active_count.positive? %>
+  <% first_month, last_month = outlook.months.first.first, outlook.months.last.first %>
+  <% peak = outlook.months.map(&:last).max %>
+  <% month_label = ->(month) { "#{month.year}年#{month.month}月" } %>
+  <% spoken = outlook.months.map { |month, count| "#{month_label.call(month)} #{count}件" } %>
+  <% spoken << "それより先 #{outlook.later_count}件" if outlook.later_count.positive? %>
+  <section class="panel panel-section grid gap-3" aria-labelledby="admin-deadline-months-title" data-admin-deadline-months="<%= outlook.active_count %>">
+    <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+      <h2 id="admin-deadline-months-title" class="font-semibold">月別の配信期限</h2>
+      <%# 棒は期限内だけなので、いちばん急ぐ期限切れを横に出す（押すとチップと同じ絞り込み）。
+          期間・期限内・期限切れは、それぞれ途中で折り返さない。区切りの「・」は前のまとまりの終わりに付け、
+          そのあとの <wbr> で折り返す（「・」が行の頭に来ないように。間に空白は入れない） %>
+      <% expired = outlook.expired_count.positive? %>
+      <% segments = [tag.span("#{month_label.call(first_month)}〜#{month_label.call(last_month)}・", class: "whitespace-nowrap"),
+                     tag.span(safe_join(["期限内 ", tag.span(admin_count(outlook.active_count, "件"), class: "font-semibold text-base-content tabular-nums"), ("・" if expired)]),
+                              class: "whitespace-nowrap")] %>
+      <% if expired %>
+        <% segments << link_to(safe_join(["期限切れ ", admin_count(outlook.expired_count, "件")]),
+                               admin_resources_path(resource, Admin::Metrics.fetch(:expired_music_posts).path_options),
+                               class: "link font-semibold text-error tabular-nums whitespace-nowrap", data: { admin_deadline_expired: outlook.expired_count }) %>
+      <% end %>
+      <p class="text-sm text-muted"><%= safe_join(segments, tag.wbr) %></p>
+    </div>
+    <div role="img" aria-label="月別の配信期限: <%= spoken.join("、") %>">
+      <%# 棒は 72px を上限に、いちばん多い月を基準にした高さ。0 件の月は棒を出さず数字だけ。
+          棒は件数の大きさで、種別の色（赤）は使わない（横の「期限切れ」の赤と同じ意味に見えないように） %>
+      <div class="grid h-24 grid-cols-12 items-end gap-0.5 border-b border-base-300" aria-hidden="true">
+        <% outlook.months.each do |month, count| %>
+          <div class="flex h-full min-w-0 flex-col items-center justify-end gap-1" title="<%= month_label.call(month) %>: <%= count %>件"
+               data-admin-deadline-month="<%= month.strftime("%Y-%m") %>" data-admin-count="<%= count %>">
+            <span class="text-xs tabular-nums <%= count.zero? ? "text-muted" : "font-semibold" %>"><%= count %></span>
+            <% if count.positive? %>
+              <span class="block w-full max-w-6 rounded-t bg-ink" style="height: <%= [(count * 72.0 / peak).round, 2].max %>px"></span>
+            <% end %>
+          </div>
+        <% end %>
+      </div>
+      <%# 月は数字だけ（「月」は見出しの横の範囲で分かる。12 本を 375 の幅に収めるため）。年の切れ目が分かるよう、1 月の下にだけ年を出す %>
+      <div class="mt-1 grid grid-cols-12 gap-0.5 text-center text-xs text-muted tabular-nums" aria-hidden="true">
+        <% outlook.months.each do |month, _count| %>
+          <span><%= month.month %><% if month.month == 1 %><span class="block leading-tight" data-admin-deadline-year><%= month.year %></span><% end %></span>
+        <% end %>
+      </div>
+    </div>
+    <% if outlook.later_count.positive? %>
+      <p class="text-sm text-muted" data-admin-deadline-later="<%= outlook.later_count %>"><%= month_label.call(last_month.next_month) %>以降 <%= admin_count(outlook.later_count, "件") %></p>
+    <% end %>
+  </section>
+<% end %>

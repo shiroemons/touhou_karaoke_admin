@@ -1,9 +1,10 @@
 Rails.application.routes.draw do
   get "up" => "rails/health#show", as: :rails_health_check
 
-  namespace :admin do
+  # 管理画面は HTML（と、Accept ヘッダーで頼む原曲・サークルの候補の JSON）だけを返す。.json などの拡張子つきの呼び出しは
+  # テンプレートを探して 500 になるので、ルートで断る（クエリでの ?format= は Admin::BaseController で断る）
+  namespace :admin, format: false do
     root to: "dashboard#show"
-    post "dashboard/refresh", to: "dashboard#refresh", as: :dashboard_refresh
     get :workflow, to: "workflow#index"
     get "workflow/:workflow_key", to: "workflow#show", as: :workflow_steps
     post "workflow/:workflow_key/run", to: "workflow#run", as: :run_workflow
@@ -22,7 +23,13 @@ Rails.application.routes.draw do
       post :operation, on: :member
       get :operation_progress, on: :member
     end
-    resources :circles
+    resources :circles do
+      # アーティストの詳細のサークルピッカーの候補（JSON。Accept ヘッダーで頼む）
+      get :options, on: :collection
+      get :operation, on: :collection
+      post :operation, on: :collection
+      get :operation_progress, on: :collection
+    end
     resources :songs do
       get :operation, on: :collection
       post :operation, on: :collection
@@ -33,6 +40,7 @@ Rails.application.routes.draw do
       get :operation, on: :collection
       post :operation, on: :collection
       get :operation_progress, on: :collection
+      patch :circles, on: :member
     end
     resources :dam_songs do
       get :operation, on: :collection
@@ -50,8 +58,6 @@ Rails.application.routes.draw do
       post :operation, on: :collection
       get :operation_progress, on: :collection
     end
-    resources :song_with_dam_ouchikaraokes
-    resources :song_with_joysound_utasukis
   end
 
   root to: redirect('/admin')

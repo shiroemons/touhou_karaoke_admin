@@ -8,10 +8,10 @@ class DisplayArtist < ApplicationRecord
   scope :joysound, -> { where(karaoke_type: "JOYSOUND") }
   scope :music_post, -> { where(karaoke_type: "JOYSOUND(うたスキ)") }
   scope :name_reading_empty, -> { where(name_reading: "") }
-
-  def self.ransackable_attributes(_auth_object = nil)
-    ["name"]
-  end
+  # 曲があるのにサークルが設定されていないアーティスト（手でサークルを設定する対象）
+  scope :circle_missing_with_songs, lambda {
+    where(id: Song.select(:display_artist_id)).where.not(id: DisplayArtistsCircle.select(:display_artist_id))
+  }
 
   def self.fetch_joysound_artist(progress: nil)
     Scrapers::JoysoundArtistScraper.new.fetch_artist_readings(progress:)

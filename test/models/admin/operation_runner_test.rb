@@ -2,12 +2,13 @@ require 'test_helper'
 
 module Admin
   class OperationRunnerTest < ActiveSupport::TestCase
-    test 'exports selected songs only' do
+    # 書き出す対象は、渡された scope（一覧の条件で絞ったもの）だけ
+    test 'exports only the songs in the given scope' do
       artist = create_display_artist(name: 'Export Artist')
-      selected = create_song(display_artist: artist, title: 'Selected Export Song')
+      target = create_song(display_artist: artist, title: 'Target Export Song')
       excluded = create_song(display_artist: artist, title: 'Excluded Export Song')
       original_song = create_original_song(title: 'Export Original')
-      selected.original_songs << original_song
+      target.original_songs << original_song
       resource = ResourceRegistry.fetch(:song)
       operation = resource.operations.find { |item| item.key == 'export_songs' }
       progress_id = SecureRandom.uuid
@@ -16,27 +17,27 @@ module Admin
         resource:,
         operation:,
         record: nil,
-        params: { selected_ids: [selected.id], operation_progress_id: progress_id },
-        scope: Song.where(id: [selected.id, excluded.id])
+        params: { operation_progress_id: progress_id },
+        scope: Song.where(id: target.id)
       ).run
 
       assert_equal 'songs.tsvを生成しました。', result.message
       assert_equal '変更なし（追加・更新・削除はありません）', OperationProgress.read(progress_id)[:detail]
       assert_equal 'songs.tsv', result.download_filename
-      assert_includes result.download_data, selected.title
+      assert_includes result.download_data, target.title
       assert_includes result.download_data, original_song.title
       assert_not_includes result.download_data, excluded.title
     end
 
-    test 'requires selection when operation demands selected ids' do
+    test 'a failing operation marks its progress as failed with the message' do
       resource = ResourceRegistry.fetch(:song)
-      operation = resource.operations.find { |item| item.key == 'export_songs' }
+      operation = resource.operations.find { |item| item.key == 'import_songs_with_original_songs' }
       progress_id = SecureRandom.uuid
-      runner = OperationRunner.new(resource:, operation:, record: nil, params: { selected_ids: [], operation_progress_id: progress_id }, scope: Song.all)
+      runner = OperationRunner.new(resource:, operation:, record: nil, params: { operation_progress_id: progress_id }, scope: Song.all)
 
       assert_raises(OperationRunner::InputError) { runner.run }
       assert_equal 'failed', OperationProgress.read(progress_id)[:state]
-      assert_equal '対象を選択してください。', OperationProgress.read(progress_id)[:detail]
+      assert_equal 'TSVファイルを指定してください。', OperationProgress.read(progress_id)[:detail]
     end
 
     test 'runs member method operations on the record' do
@@ -89,7 +90,7 @@ module Admin
       ).run
 
       assert_equal 'インポートが完了しました。更新件数: 1件、スキップ件数: 2件', result.message
-      assert_includes OperationProgress.read(progress_id)[:detail], 'カラオケ配信曲 更新1件'
+      assert_includes OperationProgress.read(progress_id)[:detail], '配信曲 更新1件'
       assert_equal [original_song], song.reload.original_songs.to_a
       assert_equal 'https://youtube.example/import', song.youtube_url
     ensure

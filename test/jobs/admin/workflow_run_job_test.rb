@@ -14,7 +14,7 @@ module Admin
       fake_runner = lambda do |operation_key, progress_id|
         calls[operation_key] += 1
         detail = if operation_key == 'fetch_dam_touhou_songs' && calls[operation_key] == 1
-                   'DB変更: DAM楽曲一覧 追加2件'
+                   'DB変更: DAM候補一覧 追加2件'
                  else
                    '変更なし（追加・更新・削除はありません）'
                  end
@@ -47,7 +47,7 @@ module Admin
 
       fake_runner = lambda do |operation_key, progress_id|
         calls[operation_key] += 1
-        OperationProgress.complete!(progress_id, label: "#{operation_key}完了", detail: 'DB変更: DAM楽曲一覧 追加1件')
+        OperationProgress.complete!(progress_id, label: "#{operation_key}完了", detail: 'DB変更: DAM候補一覧 追加1件')
         FakeRunnerResult.new("#{operation_key}完了", nil, nil, nil, { change_summary: { created_count: 1 } })
       end
 
@@ -71,7 +71,7 @@ module Admin
 
       fake_runner = lambda do |operation_key, progress_id|
         calls[operation_key] += 1
-        OperationProgress.complete!(progress_id, label: "#{operation_key}完了", detail: 'DB変更: DAM楽曲一覧 追加99件')
+        OperationProgress.complete!(progress_id, label: "#{operation_key}完了", detail: 'DB変更: DAM候補一覧 追加99件')
         FakeRunnerResult.new("#{operation_key}完了", nil, nil, nil, { change_summary: { created_count: 0 } })
       end
 
@@ -80,25 +80,6 @@ module Admin
       end
 
       assert_equal 1, calls['fetch_dam_touhou_songs']
-    end
-
-    test 'invalidates dashboard cache after a workflow finishes' do
-      run_id = SecureRandom.uuid
-      workflow = WorkflowDefinition.fetch('dam')
-      WorkflowRunProgress.create!(run_id, workflow:)
-
-      with_cache_store(ActiveSupport::Cache::MemoryStore.new) do
-        Rails.cache.write(DashboardCache::KEY, { total_songs: 1 })
-
-        stub_operation_runner(lambda do |_operation_key, progress_id|
-          OperationProgress.complete!(progress_id, label: '完了', detail: '変更なし（追加・更新・削除はありません）')
-          FakeRunnerResult.new('完了', nil, nil, nil, { change_summary: { created_count: 0 } })
-        end) do
-          WorkflowRunJob.perform_now(workflow_key: 'dam', progress_id: run_id)
-        end
-
-        assert_not Rails.cache.exist?(DashboardCache::KEY)
-      end
     end
 
     test 'logs workflow and step context' do
@@ -123,7 +104,7 @@ module Admin
       assert_includes logs, 'actor=Workflow tester'
       assert_includes logs, 'Admin::WorkflowRunJob step started'
       assert_includes logs, 'resource=dam_song operation=fetch_dam_touhou_songs attempt=1'
-      assert_includes logs, 'selected_ids_count=0 operation_field_keys=- param_keys=-'
+      assert_includes logs, 'operation_field_keys=- param_keys=-'
       assert_includes logs, 'Admin::WorkflowRunJob step completed'
       assert_includes logs, "Admin::WorkflowRunJob completed workflow=dam progress_id=#{run_id}"
     end
@@ -138,6 +119,114 @@ module Admin
       Rails.logger = original_logger
     end
 
+    test 'records each lane result with song changes counted by karaoke type' do
+      run_id = SecureRandom.uuid
+      WorkflowRunProgress.create!(run_id, workflow: WorkflowDefinition.fetch('dam'))
+      dam_artist = create_display_artist(karaoke_type: 'DAM')
+      joysound_artist = create_display_artist(karaoke_type: 'JOYSOUND')
+
+      fake_runner = lambda do |operation_key, progress_id|
+        if operation_key == 'fetch_dam_songs'
+          create_song(display_artist: dam_artist)
+          create_song(display_artist: joysound_artist) # 他レーンの増減はこのレーンに数えない
+          OperationProgress.update!(progress_id, failure_summary: { failed_count: 3, stopped: false, failures: [] })
+        end
+        OperationProgress.complete!(progress_id, label: "#{operation_key}完了", detail: '変更なし（追加・更新・削除はありません）')
+        FakeRunnerResult.new("#{operation_key}完了", nil, nil, nil, { change_summary: { created_count: 0 } })
+      end
+
+      stub_operation_runner(fake_runner) do
+        WorkflowRunJob.perform_now(workflow_key: 'dam', progress_id: run_id)
+      end
+
+      record = OperationProgress::Record.find(run_id)
+      lane = record.result.dig('lanes', 'dam')
+      fetch_step = WorkflowRunProgress.read(run_id).dig(:workflow, :steps).find { |step| step[:operation_key] == 'fetch_dam_songs' }
+
+      assert_equal 'workflow:dam', record.operation_key
+      assert_equal 'partial', record.state
+      assert_not_nil record.finished_at
+      assert_equal 'partial', lane['state']
+      assert_equal 1, lane['created_count']
+      assert_equal 3, lane['failed_count']
+      assert_equal ['DAM候補を配信曲へ登録'], lane['failed_steps'].pluck('label')
+      assert_equal 3, fetch_step[:failed_count]
+    end
+
+    test 'records the lane as failed when a step raises' do
+      run_id = SecureRandom.uuid
+      WorkflowRunProgress.create!(run_id, workflow: WorkflowDefinition.fetch('dam'))
+
+      fake_runner = lambda do |operation_key, progress_id|
+        raise 'DAM に接続できません' if operation_key == 'fetch_dam_songs'
+
+        OperationProgress.complete!(progress_id, label: "#{operation_key}完了", detail: '変更なし（追加・更新・削除はありません）')
+        FakeRunnerResult.new("#{operation_key}完了", nil, nil, nil, { change_summary: { created_count: 0 } })
+      end
+
+      stub_operation_runner(fake_runner) do
+        assert_raises(RuntimeError) { WorkflowRunJob.perform_now(workflow_key: 'dam', progress_id: run_id) }
+      end
+
+      record = OperationProgress::Record.find(run_id)
+
+      assert_equal 'failed', record.state
+      assert_equal 'failed', record.result.dig('lanes', 'dam', 'state')
+      assert_includes record.result.dig('lanes', 'dam', 'error'), 'DAM に接続できません'
+    end
+
+    # 並列の段で JOYSOUND が先に落ちても、DAM が終わってレーンの記録を残すまで待ってから、全体を失敗にする
+    test 'a parallel stage waits for every lane before failing' do
+      run_id = SecureRandom.uuid
+      WorkflowRunProgress.create!(run_id, workflow: WorkflowDefinition.fetch('full'))
+
+      fake_runner = lambda do |operation_key, progress_id|
+        raise 'JOYSOUND に接続できません' if operation_key == 'fetch_joysound_touhou_songs'
+
+        sleep 0.2 if operation_key == 'fetch_dam_songs' # JOYSOUND が落ちたあとも、DAM はまだ動いている
+        OperationProgress.complete!(progress_id, label: "#{operation_key}完了", detail: '変更なし（追加・更新・削除はありません）')
+        FakeRunnerResult.new("#{operation_key}完了", nil, nil, nil, { change_summary: { created_count: 0 } })
+      end
+
+      stub_operation_runner(fake_runner) do
+        assert_raises(RuntimeError) { WorkflowRunJob.perform_now(workflow_key: 'full', progress_id: run_id) }
+      end
+
+      lanes = OperationProgress::Record.find(run_id).result['lanes']
+
+      assert_equal 'failed', lanes.dig('joysound', 'state')
+      assert_equal 'completed', lanes.dig('dam', 'state'), 'DAM のレーンが終わる前にジョブが失敗した'
+    end
+
+    # 1 つの手順が長くても、動いている間は実行の行の更新時刻が進み、保持時間を過ぎて「中断」にならない
+    test 'a long step keeps the run marked as active' do
+      run_id = SecureRandom.uuid
+      WorkflowRunProgress.create!(run_id, workflow: WorkflowDefinition.fetch('dam'))
+      seen = []
+
+      fake_runner = lambda do |operation_key, progress_id|
+        if operation_key == 'fetch_dam_songs'
+          # 手順が始まった時刻より前に戻しておき、手順の途中で進むかを見る
+          OperationProgress::Record.where(id: run_id).update_all(updated_at: 3.hours.ago) # rubocop:disable Rails/SkipsModelValidations
+          seen << OperationHistory.active_workflow_run&.id
+          sleep 0.3
+          seen << OperationHistory.active_workflow_run&.id
+        end
+        OperationProgress.complete!(progress_id, label: "#{operation_key}完了", detail: '変更なし（追加・更新・削除はありません）')
+        FakeRunnerResult.new("#{operation_key}完了", nil, nil, nil, { change_summary: { created_count: 0 } })
+      end
+
+      interval = WorkflowRunJob.heartbeat_interval
+      WorkflowRunJob.heartbeat_interval = 0.05
+      begin
+        Prosopite.pause { stub_operation_runner(fake_runner) { WorkflowRunJob.perform_now(workflow_key: 'dam', progress_id: run_id) } }
+      ensure
+        WorkflowRunJob.heartbeat_interval = interval
+      end
+
+      assert_equal [nil, run_id], seen, '手順の途中で更新時刻が進んでいない'
+    end
+
     def stub_operation_runner(fake_runner)
       original_new = OperationRunner.method(:new)
       OperationRunner.define_singleton_method(:new) do |operation:, params:, **_unused|
@@ -150,15 +239,6 @@ module Admin
       yield
     ensure
       OperationRunner.define_singleton_method(:new, original_new)
-    end
-
-    def with_cache_store(store)
-      original_cache = Rails.cache
-      Rails.cache = store
-      yield
-    ensure
-      store.clear
-      Rails.cache = original_cache
     end
   end
 end

@@ -4,10 +4,22 @@
 module Admin
   module ResourceRegistryDefinitions
     include ResourceRegistryBuilder
+    include ListBuilder
     include ResourceFilterDefinitions
     include Resources::MasterResources
     include Resources::SongResources
+    include Resources::SongList
+    include Resources::DisplayArtistList
+    include Resources::CircleList
+    include Resources::OriginalSongList
+    include Resources::OriginalList
+    include Resources::KaraokeDeliveryModelList
+    include Resources::DamSongList
+    include Resources::DamArtistUrlList
+    include Resources::JoysoundSongList
+    include Resources::JoysoundMusicPostList
     include Resources::DisplayArtistResources
+    include Resources::CircleResources
     include Resources::DamResources
     include Resources::JoysoundResources
 
@@ -24,14 +36,13 @@ module Admin
         dam_song,
         dam_artist_url,
         joysound_song,
-        joysound_music_post,
-        song_with_dam_ouchikaraoke,
-        song_with_joysound_utasuki
+        joysound_music_post
       ]
     end
 
+    # 配信機種の種別。うたスキの機種は JOYSOUND の機種とは別の行として持っているので、選択肢にも出す
     def delivery_karaoke_type_filter
-      exact_filter(:karaoke_type, label: 'カラオケ種別', options: { DAM: 'DAM', JOYSOUND: 'JOYSOUND' })
+      exact_filter(:karaoke_type, label: 'カラオケ種別', options: { DAM: 'DAM', JOYSOUND: 'JOYSOUND', 'JOYSOUND(うたスキ)': 'うたスキ' })
     end
 
     def karaoke_type_filter
@@ -58,15 +69,7 @@ module Admin
       {
         dam: 'DAM',
         joysound: 'JOYSOUND',
-        joysound_music_post: 'JOYSOUND(うたスキ)'
-      }
-    end
-
-    def karaoke_type_value_options
-      {
-        'DAM' => 'DAM',
-        'JOYSOUND' => 'JOYSOUND',
-        'JOYSOUND(うたスキ)' => 'JOYSOUND(うたスキ)'
+        joysound_music_post: 'うたスキ'
       }
     end
 
@@ -119,9 +122,23 @@ module Admin
       filter(:artist_circle, label: 'アーティストのサークル', type: :radio, options: { present: 'サークルあり', blank: 'サークルなし' }) do |scope, value|
         case value
         when 'present'
-          scope.left_outer_joins(display_artist: :circles).where.not(circles: { id: nil }).distinct
+          matching_ids(scope, scope.klass.unscoped.joins(display_artist: :circles))
         when 'blank'
-          scope.left_outer_joins(display_artist: :circles).where(circles: { id: nil }).distinct
+          excluding_ids(scope, scope.klass.unscoped.joins(display_artist: :circles))
+        else
+          scope
+        end
+      end
+    end
+
+    # DAM候補・JOYSOUND候補・ミュージックポストが配信曲に登録済みか。判定の条件は各モデルの registered / unregistered に置く
+    def song_registration_filter
+      filter(:song_registration, label: '配信曲', type: :radio, options: { registered: '登録済み', unregistered: '未登録' }) do |scope, value|
+        case value
+        when 'registered'
+          scope.registered
+        when 'unregistered'
+          scope.unregistered
         else
           scope
         end

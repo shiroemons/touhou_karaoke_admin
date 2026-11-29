@@ -13,9 +13,9 @@ class SongExternalSync
 
       Song.process_with_progress(
         joysound_songs,
-        label: "JOYSOUND楽曲",
+        label: "JOYSOUND候補",
         progress:,
-        progress_options: { status: "JOYSOUND楽曲取得中", label: "JOYSOUND楽曲詳細を取得しています" },
+        progress_options: { status: "JOYSOUND候補取得中", label: "JOYSOUND候補の詳細を取得しています" },
         worker_factory: -> { Scrapers::JoysoundScraper.new(browser_manager: BrowserManager.new(persistent: true)) },
         worker_teardown: ->(w) { w.shutdown },
         continue_on_error: true
@@ -33,7 +33,7 @@ class SongExternalSync
         Admin::ProgressReporter.report(
           progress:,
           percentage: 97,
-          status: "JOYSOUND楽曲取得中",
+          status: "JOYSOUND候補取得中",
           label: "JOYSOUND許可リストを確認しています",
           detail: "許可リスト: #{index}/#{Constants::Karaoke::JOYSOUND_ALLOWLIST.count}件",
           current: index,
@@ -88,9 +88,9 @@ class SongExternalSync
 
       Song.process_with_progress(
         dam_songs,
-        label: "DAM楽曲",
+        label: "DAM候補",
         progress:,
-        progress_options: { status: "DAM楽曲取得中", label: "DAM楽曲詳細を取得しています" },
+        progress_options: { status: "DAM候補取得中", label: "DAM候補の詳細を取得しています" },
         worker_factory: -> { Scrapers::DamScraper.new(browser_manager: BrowserManager.new(persistent: true)) },
         worker_teardown: ->(w) { w.shutdown },
         continue_on_error: true

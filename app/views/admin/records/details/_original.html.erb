@@ -1,0 +1,35 @@
+<%# 原作の詳細（読み取り専用）。見出し → 情報 → 原曲（トラック番号順に全部） の順 %>
+<% original_songs = record.original_songs.to_a %>
+<% original_song_resource = Admin::ResourceRegistry.fetch(:original_song) %>
+<%# 原曲ごとの使用曲数は 1 回の group count で数える（N+1 にしない） %>
+<% used_counts = SongsOriginalSong.where(original_song_code: original_songs.map(&:code)).group(:original_song_code).count %>
+<section class="panel panel-section grid gap-2" aria-labelledby="admin-detail-title">
+  <p class="flex flex-wrap items-center gap-2 text-sm"><span class="badge badge-ghost" data-admin-original-type="<%= record.original_type %>"><%= Admin::Resources::OriginalList.type_label(record.original_type) %></span></p>
+  <h1 id="admin-detail-title" class="text-xl font-bold break-words"><%= record.title %></h1>
+  <p class="text-sm text-muted"><%= record.short_title %></p>
+</section>
+
+<section class="panel panel-section grid gap-3" aria-labelledby="admin-detail-info" data-admin-detail-info>
+  <h2 id="admin-detail-info" class="font-semibold">情報</h2>
+  <dl class="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-sm">
+    <dt class="text-muted">コード</dt><dd class="tabular-nums" data-admin-detail-code><%= record.code %></dd>
+    <dt class="text-muted">シリーズ順</dt><dd class="tabular-nums"><%= number_with_precision(record.series_order, precision: 1) %></dd>
+  </dl>
+</section>
+
+<section class="panel panel-section grid gap-3" aria-labelledby="admin-detail-original-songs" data-admin-detail-original-songs="<%= original_songs.size %>">
+  <h2 id="admin-detail-original-songs" class="font-semibold">原曲（<%= admin_count(original_songs.size, "曲") %>）</h2>
+  <% if original_songs.any? %>
+    <ol class="grid gap-1">
+      <% original_songs.each do |original_song| %>
+        <li class="flex min-w-0 items-baseline gap-2" data-admin-original-song="<%= original_song.code %>">
+          <span class="w-6 shrink-0 text-end text-sm text-muted tabular-nums"><%= original_song.track_number %></span>
+          <%= link_to original_song.title, admin_resource_path(original_song_resource, original_song), class: "link min-w-0 truncate" %>
+          <span class="ms-auto shrink-0 text-sm text-muted tabular-nums" data-admin-used-count="<%= used_counts.fetch(original_song.code, 0) %>"><span class="sr-only">使用曲</span><%= number_with_delimiter(used_counts.fetch(original_song.code, 0)) %><span class="sr-only">曲</span></span>
+        </li>
+      <% end %>
+    </ol>
+  <% else %>
+    <p class="text-sm text-muted">原曲はありません</p>
+  <% end %>
+</section>

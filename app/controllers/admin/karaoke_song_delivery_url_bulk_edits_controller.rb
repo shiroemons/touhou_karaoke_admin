@@ -1,12 +1,13 @@
 module Admin
   class KaraokeSongDeliveryUrlBulkEditsController < BaseController
+    include BulkEditCheck
+
     helper_method :karaoke_song_delivery_url_bulk_edit_columns,
                   :karaoke_song_delivery_url_bulk_edit_column_labels,
                   :karaoke_song_delivery_url_column_label,
                   :karaoke_song_delivery_url_filter_columns,
                   :karaoke_song_delivery_url_sort_options,
                   :karaoke_song_delivery_url_sort_direction_options,
-                  :karaoke_song_delivery_url_per_page_options,
                   :karaoke_song_delivery_url_karaoke_type_options,
                   :karaoke_song_delivery_url_submitted_field
 
@@ -18,29 +19,14 @@ module Admin
     def update
       authorize Song, preview_request? ? :index? : :update?
 
-      if preview_request?
-        @submitted_rows = bulk_tsv.present? ? {} : song_rows
-        @preview_result = if bulk_tsv.present?
-                            editor.preview_from_tsv(bulk_tsv)
-                          else
-                            editor.preview_from_form_rows(@submitted_rows)
-                          end
-        load_index
-        flash.now[:alert] = @preview_result.errors.join("\n") if @preview_result.errors.present?
-        render :index, status: @preview_result.errors.present? ? :unprocessable_content : :ok
-        return
-      end
+      return render_check if preview_request?
+      return render_check(rechecked: true) if changed_since_check?
 
-      result = if bulk_tsv.present?
-                 editor.update_from_tsv(bulk_tsv)
-               else
-                 editor.update_from_form_rows(song_rows)
-               end
+      result = bulk_tsv.present? ? editor.update_from_tsv(bulk_tsv) : editor.update_from_form_rows(song_rows)
 
       if result.errors.present?
-        redirect_to admin_karaoke_song_delivery_url_bulk_edit_path(index_params), alert: result.errors.join("\n")
+        redirect_to admin_karaoke_song_delivery_url_bulk_edit_path(index_params), alert: flash_text(result.errors.join("\n"))
       else
-        DashboardCache.invalidate! if result.updated_count.positive?
         redirect_to admin_karaoke_song_delivery_url_bulk_edit_path(index_params), notice: "更新が完了しました。更新件数: #{result.updated_count}件、変更なし: #{result.skipped_count}件"
       end
     end
@@ -55,10 +41,9 @@ module Admin
       @sort = query.sort
       @direction = query.direction
       @page = query.page
-      @per_page = query.per_page
       @total_count = query.total_count
       @total_pages = query.total_pages
-      @songs = query.songs
+      @songs = query.songs.load
     end
 
     def index_params
@@ -103,10 +88,6 @@ module Admin
       }
     end
 
-    def karaoke_song_delivery_url_per_page_options
-      KaraokeSongDeliveryUrlBulkEditQuery::PER_PAGE_OPTIONS
-    end
-
     def karaoke_song_delivery_url_karaoke_type_options
       @karaoke_song_delivery_url_karaoke_type_options ||= Song.distinct.order(:karaoke_type).pluck(:karaoke_type).compact_blank
     end
@@ -114,21 +95,6 @@ module Admin
     def karaoke_song_delivery_url_submitted_field(song, column)
       row = @submitted_rows && @submitted_rows[song.id.to_s]
       row&.key?(column) ? row[column].to_s : song.public_send(column).to_s
-    end
-
-    def song_rows
-      rows = params[:songs]
-      return {} unless rows.respond_to?(:to_unsafe_h)
-
-      rows.to_unsafe_h
-    end
-
-    def bulk_tsv
-      params[:bulk_tsv].to_s.strip
-    end
-
-    def preview_request?
-      params[:mode] == 'preview'
     end
 
     def editor

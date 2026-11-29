@@ -16,19 +16,20 @@ module Admin
       public_send("edit_admin_#{resource.key}_path", record)
     end
 
-    def admin_resource_operation_path(resource, record, operation_identifier)
-      public_send("operation_admin_#{resource.key}_path", record, operation: operation_identifier)
+    def admin_resource_operation_path(resource, record, operation_identifier, options = {})
+      public_send("operation_admin_#{resource.key}_path", record, options.merge(operation: operation_identifier))
     end
 
-    def admin_resource_collection_operation_path(resource, operation_identifier)
-      public_send("operation_admin_#{resource.route_name}_path", operation: operation_identifier)
+    def admin_resource_collection_operation_path(resource, operation_identifier, options = {})
+      public_send("operation_admin_#{resource.route_name}_path", options.merge(operation: operation_identifier))
     end
 
-    def admin_operation_path(resource, record, operation_identifier)
+    # options はほかのクエリ（実行した直後の operation_progress_id など）
+    def admin_operation_path(resource, record, operation_identifier, options = {})
       if record.present?
-        admin_resource_operation_path(resource, record, operation_identifier)
+        admin_resource_operation_path(resource, record, operation_identifier, options)
       else
-        admin_resource_collection_operation_path(resource, operation_identifier)
+        admin_resource_collection_operation_path(resource, operation_identifier, options)
       end
     end
 

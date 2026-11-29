@@ -1,0 +1,99 @@
+<%# 配信曲の詳細。見出し → 原曲（いちばん手を入れる所）→ 配信情報 → 外部リンク の順 %>
+<% original_songs = record.original_songs.to_a %>
+<% utasuki = record.song_with_joysound_utasuki %>
+<% ouchikaraoke = record.song_with_dam_ouchikaraoke %>
+<section class="panel panel-section grid gap-2" aria-labelledby="admin-detail-title">
+  <p class="flex flex-wrap items-center gap-2 text-sm"><%= admin_kind_badge(record.karaoke_type) %><span class="text-muted tabular-nums"><%= record.song_number %></span></p>
+  <h1 id="admin-detail-title" class="text-xl font-bold break-words"><%= record.title %></h1>
+  <% if record.title_reading.present? %><p class="text-sm text-muted"><%= record.title_reading %></p><% end %>
+  <p>
+    <%= link_to record.display_artist.name, admin_resource_path(Admin::ResourceRegistry.fetch(:display_artist), record.display_artist), class: "link" %>
+  </p>
+  <% if policy(record).update? %>
+    <p><%= link_to safe_join([admin_icon("pencil"), "URL を編集"]), edit_admin_resource_path(resource, record), class: "btn btn-sm" %></p>
+  <% end %>
+</section>
+
+<section class="panel panel-section grid gap-3" aria-labelledby="admin-detail-originals" data-admin-detail-originals="<%= original_songs.size %>">
+  <h2 id="admin-detail-originals" class="font-semibold">原曲</h2>
+  <% if original_songs.any? %>
+    <ul class="grid gap-1">
+      <% original_songs.each do |original_song| %>
+        <li class="min-w-0">
+          <%= link_to original_song.title, admin_resource_path(Admin::ResourceRegistry.fetch(:original_song), original_song), class: "link" %>
+          <span class="text-sm text-muted"><%= original_song.original&.short_title %></span>
+        </li>
+      <% end %>
+    </ul>
+  <% else %>
+    <p><%= admin_status_badge(:failed, label: "未紐付け") %></p>
+  <% end %>
+  <%# 原曲は、一括編集と同じピッカーで候補から選ぶ（名前を正確に打たなくてよい）。原曲はマスタなので、その場で新しくは作らない。
+      いちばん多い仕事は未紐付けの曲に付けることなので、未紐付けなら最初から開いておく。付いている曲を直すときは「原曲を変更」で開く %>
+  <% if policy(record).update? %>
+    <details data-admin-original-songs-form<%= " open" if original_songs.empty? %>>
+      <summary class="btn btn-sm w-fit [&::-webkit-details-marker]:hidden"><%= admin_icon("pencil") %>原曲を変更</summary>
+      <%= form_with url: original_songs_admin_song_path(record), method: :patch, class: "mt-3 grid max-w-xl gap-2", data: { controller: "original-song-picker" } do %>
+        <label class="text-sm font-medium" for="admin-original-song-search">原曲を検索して追加（チップを押すと外します）</label>
+        <%= render "admin/ui/original_song_picker",
+                   picker_id: "admin-original-song-picker-detail",
+                   field_name: :original_songs,
+                   value: original_songs.map(&:title).join("/"),
+                   label: "原曲を検索",
+                   input_id: "admin-original-song-search",
+                   input_class: "input w-full" %>
+        <p><button type="submit" class="btn btn-sm btn-primary">原曲を保存</button></p>
+      <% end %>
+    </details>
+  <% end %>
+</section>
+
+<section class="panel panel-section" aria-labelledby="admin-detail-delivery">
+  <h2 id="admin-detail-delivery" class="font-semibold">配信情報</h2>
+  <dl class="mt-3 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[8rem_1fr]">
+    <dt class="text-muted">曲番号</dt><dd class="tabular-nums"><%= record.song_number.presence || "—" %></dd>
+    <dt class="text-muted">配信ページ</dt>
+    <dd class="min-w-0 break-all"><%= record.url.present? ? admin_external_link(record.url) : "—" %></dd>
+    <%# 配信機種は、取得が入ったか（機種の数・最新の機種・ほかの種別が混じっていないか）を確かめる欄。件数を見出しに出し、
+        1 機種を 1 つのグレーのタグにして名前の途中で折り返さない。頭の「JOYSOUND」などは省かない（名前を書き換えると、
+        公式との突き合わせで誤りを見落とす）。並びは配信機種の表示順（だいたい新しい順）。
+        タグは種別の色にしない：1 曲の機種は同じ系統なので同じ色が並ぶだけで、上の種別バッジ（● JOY）と見分けられなくなり、
+        原曲の「未紐付け」の赤も埋もれる %>
+    <% delivery_models = record.karaoke_delivery_models.to_a %>
+    <dt class="text-muted">配信機種<% if delivery_models.any? %>（<%= delivery_models.size %>）<% end %></dt>
+    <dd>
+      <% if delivery_models.any? %>
+        <ul class="flex flex-wrap gap-1.5" data-admin-detail-delivery-models="<%= delivery_models.size %>">
+          <% delivery_models.each do |model| %><li class="badge badge-ghost whitespace-nowrap"><%= model.name %></li><% end %>
+        </ul>
+      <% else %>
+        —
+      <% end %>
+    </dd>
+    <% if ouchikaraoke %>
+      <dt class="text-muted">おうちカラオケ</dt>
+      <dd class="min-w-0 break-all"><%= admin_external_link(ouchikaraoke.url) %></dd>
+    <% end %>
+    <% if utasuki %>
+      <dt class="text-muted">うたスキ配信期限</dt>
+      <dd class="tabular-nums"><%= utasuki.delivery_deadline_date.iso8601 %></dd>
+    <% end %>
+    <dt class="text-muted">追加日</dt><dd><%= admin_date(record.created_at) %></dd>
+  </dl>
+</section>
+
+<%# 外部リンクは設定済みのものだけ（一覧の「外部」列と同じ考え方）。設定は「URL を編集」から %>
+<% services = Admin::RecordsHelper::SONG_SERVICES.to_h { |column, (_short, label)| [label, record.public_send(column)] }.compact_blank %>
+<section class="panel panel-section" aria-labelledby="admin-detail-services" data-admin-detail-services="<%= services.size %>">
+  <h2 id="admin-detail-services" class="font-semibold">外部リンク</h2>
+  <% if services.any? %>
+    <dl class="mt-3 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[8rem_1fr]">
+      <% services.each do |label, url| %>
+        <dt class="text-muted"><%= label %></dt>
+        <dd class="min-w-0 break-all"><%= admin_external_link(url) %></dd>
+      <% end %>
+    </dl>
+  <% else %>
+    <p class="mt-3 text-sm text-muted">未設定</p>
+  <% end %>
+</section>

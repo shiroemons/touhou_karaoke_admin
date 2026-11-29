@@ -1,0 +1,13 @@
+<%# レイアウトの <head> の中身。本体のレイアウトと、結果の枠だけを返すレイアウト（admin_next_frame）の両方がこれを出す。
+    枠の移動は履歴に積むので、Turbo はこの応答の <head> を本体と突き合わせる。追跡アセットが違うとスクロールの処理を止め、
+    題名や meta が足りないと本体から消してしまう（viewport が消えるとスマホの表示が崩れる）。なので中身をまるごと共有する %>
+<title><%= content_for?(:title) ? "#{yield(:title)} | 東方カラオケ管理" : "東方カラオケ管理" %></title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<%# 戻るで古い件数や状態を見せないよう、Turbo のキャッシュは使わない %>
+<meta name="turbo-cache-control" content="no-cache">
+<%# リンクにマウスを乗せるだけで件数を数え直さないよう、先読みはしない %>
+<meta name="turbo-prefetch" content="false">
+<%= csrf_meta_tags %>
+<%= csp_meta_tag %>
+<%= stylesheet_link_tag "admin_next", "data-turbo-track": "reload" %>
+<%= javascript_include_tag "admin_next", "data-turbo-track": "reload", type: "module" %>

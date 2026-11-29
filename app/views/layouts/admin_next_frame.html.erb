@@ -1,0 +1,12 @@
+<%# 結果の枠だけを返すときのレイアウト。枠の移動は履歴に積む（turbo-action）ので、Turbo がこの応答をページとして読み、
+    <head> を本体と突き合わせる。本体と同じ <head> を出す（admin/ui/_head の説明を参照）。
+    メニューやヘッダーは出さない（枠の読み直しでクエリを増やさないため） %>
+<!DOCTYPE html>
+<html lang="ja" data-theme="corporate">
+  <head>
+    <%= render "admin/ui/head" %>
+  </head>
+  <body>
+    <%= yield %>
+  </body>
+</html>

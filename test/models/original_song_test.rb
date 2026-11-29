@@ -29,8 +29,4 @@ class OriginalSongTest < ActiveSupport::TestCase
     assert_includes OriginalSong.non_duplicated, normal
     assert_not_includes OriginalSong.non_duplicated, duplicate
   end
-
-  test 'exposes title as searchable attribute' do
-    assert_equal ['title'], OriginalSong.ransackable_attributes
-  end
 end

@@ -1,14 +1,16 @@
 module Admin
   class KaraokeSongBulkEditsController < BaseController
-    PER_PAGE_OPTIONS = [25, 50, 100].freeze
+    include BulkEditCheck
+
+    # 呼び名は配信曲の一覧のチップ（原曲未紐付け）とそろえる
     STATUSES = {
-      'missing' => '原曲未設定',
-      'linked' => '原曲設定済み',
+      'missing' => '未紐付け',
+      'linked' => '紐付け済み',
       'all' => 'すべて'
     }.freeze
 
     helper_method :karaoke_song_bulk_edit_columns, :karaoke_song_bulk_edit_column_labels, :karaoke_song_bulk_edit_column_label,
-                  :karaoke_song_bulk_edit_status_options, :karaoke_song_bulk_edit_per_page_options,
+                  :karaoke_song_bulk_edit_status_options,
                   :karaoke_song_bulk_edit_submitted_field, :karaoke_song_bulk_edit_original_song_field
 
     def index
@@ -19,7 +21,7 @@ module Admin
     def original_song_options
       authorize Song, :index?
 
-      original_songs = KaraokeSongBulkEditor.search_original_song_options(params[:q].to_s)
+      original_songs = KaraokeSongBulkEditor.search_original_song_options(scalar_param(:q).to_s)
 
       render json: original_songs.map { |original_song| original_song_option(original_song) }
     end
@@ -27,7 +29,7 @@ module Admin
     def resolve_original_songs
       authorize Song, :index?
 
-      result = KaraokeSongBulkEditor.new(actor_name: current_user.name).resolve_original_song_titles(params[:text])
+      result = editor.resolve_original_song_titles(params[:text])
 
       render json: result
     end
@@ -35,29 +37,14 @@ module Admin
     def update
       authorize Song, preview_request? ? :index? : :update?
 
-      if preview_request?
-        @submitted_rows = bulk_tsv.present? ? {} : song_rows
-        @preview_result = if bulk_tsv.present?
-                            KaraokeSongBulkEditor.new(actor_name: current_user.name).preview_from_tsv(bulk_tsv)
-                          else
-                            KaraokeSongBulkEditor.new(actor_name: current_user.name).preview_from_form_rows(@submitted_rows)
-                          end
-        load_index
-        flash.now[:alert] = @preview_result.errors.join("\n") if @preview_result.errors.present?
-        render :index, status: @preview_result.errors.present? ? :unprocessable_content : :ok
-        return
-      end
+      return render_check if preview_request?
+      return render_check(rechecked: true) if changed_since_check?
 
-      result = if bulk_tsv.present?
-                 KaraokeSongBulkEditor.new(actor_name: current_user.name).update_from_tsv(bulk_tsv)
-               else
-                 KaraokeSongBulkEditor.new(actor_name: current_user.name).update_from_form_rows(song_rows)
-               end
+      result = bulk_tsv.present? ? editor.update_from_tsv(bulk_tsv) : editor.update_from_form_rows(song_rows)
 
       if result.errors.present?
-        redirect_to admin_karaoke_song_bulk_edit_path(index_params), alert: result.errors.join("\n")
+        redirect_to admin_karaoke_song_bulk_edit_path(index_params), alert: flash_text(result.errors.join("\n"))
       else
-        DashboardCache.invalidate! if result.updated_count.positive?
         redirect_to admin_karaoke_song_bulk_edit_path(index_params), notice: "更新が完了しました。更新件数: #{result.updated_count}件、変更なし: #{result.skipped_count}件"
       end
     end
@@ -66,60 +53,48 @@ module Admin
 
     def load_index
       @status = requested_status
-      @query = params[:q].to_s.strip
-      @page = [params[:page].to_i, 1].max
-      @per_page = requested_per_page
-      @original_song_titles = OriginalSong.non_duplicated.order(:title).pluck(:title)
+      @query = scalar_param(:q).to_s.strip
 
-      scope = filtered_scope
-      @total_count = scope.except(:order).count
-      @total_pages = [(@total_count.to_f / @per_page).ceil, 1].max
-      @songs = scope.offset((@page - 1) * @per_page).limit(@per_page)
+      # 検索と絞り込みは配信曲の一覧と同じ ResourceIndexQuery に任せる（検索の対象も一覧と同じになる）。
+      # 借りるのは絞り込みだけ（records は一覧の表示用の列も読むので使わない。filtered_scope は一覧の includes も足すが、
+      # 表に要る先読みは base_scope に書いてあり、それには頼らない）。並びは base_scope、ページ送りは一覧と同じ丸め
+      query = Admin::ResourceIndexQuery.new(resource: song_resource, params: query_params, scope: base_scope, list: song_resource.list)
+      window = Admin::PageWindow.new(requested: scalar_param(:page), total_count: query.filtered_count, per_page: song_resource.list.per_page)
+      @page = window.page
+      @total_count = window.total_count
+      @total_pages = window.total_pages
+      @songs = window.paginate(query.filtered_scope).load
     end
 
-    def filtered_scope
-      scope = policy_scope(Song)
-              .includes(:display_artist, original_songs: :original)
-              .left_outer_joins(:display_artist)
-              .order('display_artists.name asc')
-              .order(title: :asc)
-
-      scope = case requested_status
-              when 'linked'
-                scope.where(id: Song.with_original_songs.select(:id))
-              when 'all'
-                scope
-              else
-                scope.missing_original_songs
-              end
-
-      apply_query(scope)
+    def song_resource
+      Admin::ResourceRegistry.fetch(:song)
     end
 
-    def apply_query(scope)
-      return scope if @query.blank?
+    # 並びは今までどおりアーティスト名 → タイトル（同じ並びの曲が多いので、最後に id でページ送りを安定させる）。
+    # 表はアーティスト名と原曲（原作の略称つき）を出すので、どちらも先に読む
+    def base_scope
+      policy_scope(Song)
+        .includes(:display_artist, original_songs: :original)
+        .left_outer_joins(:display_artist)
+        .order('display_artists.name asc')
+        .order(title: :asc, id: :asc)
+    end
 
-      pattern = "%#{Song.sanitize_sql_like(@query)}%"
-      songs = Song.arel_table
-      artists = DisplayArtist.arel_table
-      scope.where(
-        songs[:title].matches(pattern)
-          .or(songs[:song_number].matches(pattern))
-          .or(songs[:url].matches(pattern))
-          .or(artists[:name].matches(pattern))
-      )
+    # 表示対象（status）は URL の値のまま受け、一覧の「原曲紐付け」の絞り込みに言い換える
+    def query_params
+      filters = { 'missing' => { original_link: 'missing' }, 'linked' => { original_link: 'linked' } }.fetch(requested_status, {})
+      ActionController::Parameters.new(q: @query.presence, filters:)
     end
 
     def requested_status
-      STATUSES.key?(params[:status].to_s) ? params[:status].to_s : 'missing'
+      STATUSES.key?(scalar_param(:status).to_s) ? scalar_param(:status).to_s : 'missing'
     end
 
     def index_params
       {
         status: requested_status,
-        q: params[:q].presence,
-        page: params[:page].presence,
-        per_page: params[:per_page].present? ? requested_per_page : nil
+        q: scalar_param(:q).presence,
+        page: scalar_param(:page).presence
       }.compact
     end
 
@@ -139,10 +114,6 @@ module Admin
       STATUSES
     end
 
-    def karaoke_song_bulk_edit_per_page_options
-      PER_PAGE_OPTIONS
-    end
-
     def karaoke_song_bulk_edit_submitted_field(song, column)
       row = @submitted_rows && @submitted_rows[song.id.to_s]
       row&.key?(column) ? row[column].to_s : song.public_send(column).to_s
@@ -153,27 +124,8 @@ module Admin
       row&.key?('original_songs') ? row['original_songs'].to_s : song.original_songs.map(&:title).join('/')
     end
 
-    def requested_per_page
-      value = params[:per_page]
-      return PER_PAGE_OPTIONS.first if value.is_a?(Array) || value.is_a?(Hash) || value.is_a?(ActionController::Parameters)
-
-      requested = value.to_i
-      PER_PAGE_OPTIONS.include?(requested) ? requested : PER_PAGE_OPTIONS.first
-    end
-
-    def song_rows
-      rows = params[:songs]
-      return {} unless rows.respond_to?(:to_unsafe_h)
-
-      rows.to_unsafe_h
-    end
-
-    def bulk_tsv
-      params[:bulk_tsv].to_s.strip
-    end
-
-    def preview_request?
-      params[:mode] == 'preview'
+    def editor
+      KaraokeSongBulkEditor.new(actor_name: current_user.name)
     end
 
     def original_song_option(original_song)

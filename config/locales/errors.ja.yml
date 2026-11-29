@@ -22,6 +22,10 @@ ja:
               invalid: "は有効なURLではありません"
             song_number:
               blank: "を入力してください"
+        circle:
+          attributes:
+            name:
+              same_name: "は、もうある「%{existing}」と同じ名前です（全角半角・大文字小文字・空白の違いは同じとみなします）"
         display_artist:
           attributes:
             name:

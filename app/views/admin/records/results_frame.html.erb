@@ -1,0 +1,3 @@
+<%# 結果の枠だけの応答（admin_next_frame のレイアウトで包む）。題名も一覧のページと同じにする（Turbo が本体の題名を差し替えるため） %>
+<% admin_page_title(@resource.label) %>
+<%= render "admin/records/results", list: @list %>

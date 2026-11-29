@@ -32,19 +32,6 @@ module Admin
       end
     end
 
-    test 'returns latest create or update log for each record' do
-      resource = ResourceRegistry.fetch(:circle)
-      circle = Circle.create!(name: '最新ログ')
-      old_log = ChangeLog.record_create!(resource:, record: circle, actor_name: '管理者')
-      circle.update!(name: '最新ログ更新')
-      new_log = ChangeLog.record_update!(resource:, record: circle, actor_name: '管理者')
-
-      latest = ChangeLog.latest_for_records('circle', [circle])
-
-      assert_equal new_log, latest.fetch(circle.id)
-      assert_operator new_log.created_at, :>=, old_log.created_at
-    end
-
     test 'records destroy events without changed fields' do
       resource = ResourceRegistry.fetch(:circle)
       circle = Circle.create!(name: '削除ログ')

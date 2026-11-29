@@ -10,25 +10,29 @@ module Admin
           key: :display_artist,
           model: DisplayArtist,
           label: 'アーティスト',
-          title: ->(record) { "[#{record.karaoke_type}] #{record.name}" },
-          includes: %i[circles songs dam_songs],
+          # 種別は配信曲と同じ短い名前で前に付ける（「[JOYSOUND(うたスキ)]」だとスマホのパンくずで名前が切れる）
+          title: ->(record) { "[#{Admin::Badges.kind(record.karaoke_type).label}] #{record.name}" },
+          # 詳細の先読み。曲は詳細が件数と直近 5 曲を自分で引くので入れない（入れると全曲を読んで捨てる）
+          includes: %i[circles],
           order: { created_at: :desc },
-          search: { name_cont: :q },
+          search: %i[name name_reading],
           filters: [
             karaoke_type_filter,
             association_presence_filter(:circles, label: 'サークル', association: :circles),
+            filter(:circle_setup, label: 'サークル設定', type: :radio, options: { missing: 'サークル未設定（曲あり）' }) do |scope, value|
+              value == 'missing' ? scope.circle_missing_with_songs : scope
+            end,
             association_presence_filter(:songs, label: '曲', association: :songs),
             presence_filter(:name_reading, label: '読み', present_label: '読みあり', blank_label: '読みなし')
           ],
+          # サークルは項目に入れない（付け替えは履歴を残す専用の口 DisplayArtistsController#circles だけで受ける）
           fields: [
-            field(:circles, label: 'サークル', show: false, form: false, helper: ->(record) { record.circles.map(&:name).join('、') }),
-            field(:circle_ids, label: 'サークル', type: :has_many_select, index: false, show: false, form: false, options: -> { Circle.order(:name).pluck(:name, :id) }),
-            field(:karaoke_type, label: 'カラオケ種別', readonly: true, sortable: true),
-            field(:name, label: 'アーティスト名', readonly: true, sortable: true),
-            field(:name_reading, label: 'アーティスト名読み', sortable: true),
-            field(:url, label: 'URL', type: :url, sortable: true)
+            field(:karaoke_type, label: 'カラオケ種別', readonly: true),
+            field(:name, label: 'アーティスト名', readonly: true),
+            field(:name_reading, label: 'アーティスト名読み'),
+            field(:url, label: 'URL', type: :url)
           ],
-          associations: %i[circles songs dam_songs],
+          list: display_artist_list,
           operations: [
             operation('DAMアーティスト読みを補完', key: :fetch_dam_artist, method_name: :fill_dam_artist_readings, group: '外部取得', async: true, repeat_while_created: true, max_attempts: 3, confirmation: '外部サイトへアクセスしてDAMアーティスト読みを補完します。実行しますか？'),
             operation('JOYSOUNDアーティスト読みを補完', key: :fetch_joysound_artist, method_name: :fill_joysound_artist_readings, group: '外部取得', async: true, repeat_while_created: true, max_attempts: 3, confirmation: '外部サイトへアクセスしてJOYSOUNDアーティスト読みを補完します。実行しますか？'),
@@ -50,13 +54,14 @@ module Admin
               group: '検証・削除',
               response: :download,
               confirmation: '楽曲が紐づいていないアーティストを削除します。実行しますか？',
+              # ホームの「孤立アーティスト」と同じ件数を、消す前に見せる
+              metric: :orphan_artists,
               inputs: [
                 { name: :dry_run, label: 'プレビューのみ', description: '削除せず対象を確認する', type: :checkbox, checked: true, required: false },
                 { name: :export_tsv, label: '削除結果TSV', description: '削除したアーティストをTSVで出力する', type: :checkbox, checked: true, required: false }
               ]
             )
-          ],
-          strong_parameters: [:name_reading, :url, { circle_ids: [] }]
+          ]
         )
       end
     end

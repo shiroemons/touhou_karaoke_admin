@@ -1,0 +1,9 @@
+<%# 名前（行ぜんぶで詳細へ）と、2 行目に読み。読みがないものは薄く「読みなし」 %>
+<div class="grid min-w-0 gap-0.5">
+  <%= link_to record.name, admin_resource_path(resource, record), class: "row-link line-clamp-2 font-medium", title: record.name %>
+  <% if record.name_reading.present? %>
+    <span class="truncate text-xs text-muted"><%= record.name_reading %></span>
+  <% else %>
+    <span class="text-xs text-muted" data-admin-reading-missing>読みなし</span>
+  <% end %>
+</div>

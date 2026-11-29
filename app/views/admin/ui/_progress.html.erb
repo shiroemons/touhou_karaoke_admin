@@ -1,0 +1,7 @@
+<%# 実行中の進捗。frame の中身だけを読み直して追いかけ、終わったら画面全体を読み直す。
+    読み上げるのは、手順が進んだときの 1 文だけ（% が変わるたびには読まない）。locals: (progress:, url:) %>
+<%# 終わった実行（操作ページで結果を見せるとき）は読み直さない %>
+<div <%= tag.attributes(data: ({ controller: "progress-poll", progress_poll_url_value: url } if progress.active?)) %>>
+  <p class="sr-only" role="status" data-progress-poll-target="status"><%= progress.announcement %></p>
+  <%= render "admin/ui/progress_frame", progress: %>
+</div>

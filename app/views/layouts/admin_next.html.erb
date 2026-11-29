@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="corporate">
+  <head>
+    <%= render "admin/ui/head" %>
+  </head>
+
+  <body class="app-body">
+    <a class="skip-link" href="#admin-main">本文へスキップ</a>
+    <div class="drawer md:drawer-open">
+      <input id="admin-drawer" type="checkbox" class="drawer-toggle" aria-label="メニューの開閉">
+      <div class="drawer-content flex min-h-screen min-w-0 flex-col">
+        <%= render "admin/ui/header" %>
+        <main id="admin-main" class="app-main" tabindex="-1">
+          <%= render "admin/ui/flash" %>
+          <%= yield %>
+        </main>
+      </div>
+      <div class="drawer-side z-30">
+        <label for="admin-drawer" class="drawer-overlay" aria-label="メニューを閉じる"></label>
+        <%= render "admin/ui/sidebar" %>
+      </div>
+    </div>
+    <%= render "admin/ui/confirm_dialog" %>
+  </body>
+</html>

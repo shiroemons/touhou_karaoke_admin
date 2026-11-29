@@ -1,47 +1,39 @@
 module Admin
   class ResourcesController < BaseController
-    PER_PAGE_OPTIONS = [24, 48, 72, 100].freeze
-    class_attribute :resource_key
+    include IndexReturn
 
-    helper_method :admin_cached_association_count, :admin_recent_change_logs
+    class_attribute :resource_key
 
     before_action :set_resource
     before_action :set_record, only: %i[show edit update destroy operation operation_progress]
 
+    # 結果の Turbo Frame だけを読み直すときは、外枠もメニューの件数も描かない。
+    # ただし枠の移動は履歴に積む（ページとして読まれる）ので、本体と同じ <head> を持つ薄いレイアウトで包む（layouts/admin_next_frame）
     def index
       authorize model
-      query = resource_index_query(policy_scope(model))
-      @active_filters = query.active_filters
-      @page = query.page
-      @per_page = query.per_page
-      @view_mode = query.view_mode
-      @total_count = query.total_count
-      @total_pages = query.total_pages
-      @records = query.records
-      load_index_association_counts
-      load_recent_change_logs
+      scope = policy_scope(model)
+      @list = RecordList.new(resource: @resource, query: resource_index_query(scope), scope:, counter: admin_metric_counter)
+      remember_index_query(@resource)
+      return render 'admin/records/results_frame', layout: 'admin_next_frame' if turbo_frame_request?
 
-      @next_infinite_scroll_url = next_infinite_scroll_url
-      return if resource_index_responder.call
-
-      render 'admin/resources/index'
+      render 'admin/records/index'
     end
 
     def show
       authorize @record
       @change_logs = ChangeLog.recent_for_record(@resource.key.to_s, @record)
-      render 'admin/resources/show'
+      render 'admin/records/show'
     end
 
     def new
       @record = model.new
       authorize @record
-      render 'admin/resources/new'
+      render 'admin/records/new'
     end
 
     def edit
       authorize @record
-      render 'admin/resources/edit'
+      render 'admin/records/edit'
     end
 
     def create
@@ -49,11 +41,10 @@ module Admin
       authorize @record
 
       if @record.save
-        DashboardCache.invalidate!
         ChangeLog.record_create!(resource: @resource, record: @record, actor_name: current_user.name)
         redirect_to admin_resource_path(@resource, @record), notice: I18n.t('admin.created', resource: @resource.label)
       else
-        render 'admin/resources/new', status: :unprocessable_content
+        render 'admin/records/new', status: :unprocessable_content
       end
     end
 
@@ -61,29 +52,27 @@ module Admin
       authorize @record
 
       if @record.update(resource_params)
-        DashboardCache.invalidate!
         ChangeLog.record_update!(resource: @resource, record: @record, actor_name: current_user.name)
         redirect_to admin_resource_path(@resource, @record), notice: I18n.t('admin.updated', resource: @resource.label)
       else
-        render 'admin/resources/edit', status: :unprocessable_content
+        render 'admin/records/edit', status: :unprocessable_content
       end
     end
 
     def destroy
       authorize @record
       @record.destroy!
-      DashboardCache.invalidate!
       ChangeLog.record_destroy!(resource: @resource, record: @record, actor_name: current_user.name)
-      redirect_to admin_resources_path(@resource), notice: I18n.t('admin.destroyed', resource: @resource.label)
+      redirect_to admin_index_return_path(@resource), status: :see_other, notice: I18n.t('admin.destroyed', resource: @resource.label)
     end
 
     def operation
-      operation_started = false
       @operation = find_operation
       authorize_operation!
 
       if request.get? || request.head?
-        render 'admin/resources/operation'
+        prepare_operation_page
+        render 'admin/records/operation'
         return
       end
 
@@ -99,21 +88,11 @@ module Admin
           params: operation_job_params(progress_id)
         )
 
-        respond_to do |format|
-          format.json do
-            render json: {
-              message:,
-              progress: OperationProgress.read(progress_id)
-            }, status: :accepted
-          end
-          format.html do
-            redirect_back_or_to admin_resources_path(@resource), notice: message
-          end
-        end
+        # 操作ページに戻り、その実行の進捗を出す
+        redirect_to admin_operation_path(@resource, @record, @operation.key, operation_progress_id: progress_id), status: :see_other, notice: message
         return
       end
 
-      operation_started = true
       result = OperationRunner.new(resource: @resource, operation: @operation, record: @record, params:, scope: operation_scope).run
 
       if result.download_data.present?
@@ -126,28 +105,42 @@ module Admin
 
       redirect_back_or_to admin_resources_path(@resource), notice: result.message
     rescue OperationRunner::InputError, ArgumentError => e
-      redirect_back_or_to admin_resources_path(@resource), alert: Admin::ErrorMessage.user_facing(e.message, preserve_unknown: true)
+      redirect_back_or_to admin_resources_path(@resource), alert: flash_text(Admin::ErrorMessage.user_facing(e.message, preserve_unknown: true))
     rescue StandardError => e
       Rails.logger.error(e)
-      redirect_back_or_to admin_resources_path(@resource), alert: Admin::ErrorMessage.user_facing(e.message)
-    ensure
-      DashboardCache.invalidate! if operation_started
+      redirect_back_or_to admin_resources_path(@resource), alert: flash_text(Admin::ErrorMessage.user_facing(e.message))
     end
 
+    # 進捗の部分 HTML。操作ページの Turbo Frame が読み直す。知らない実行は「状態不明」として返し、読み直しを止める
     def operation_progress
       @operation = find_operation
       authorize_operation!
       progress_id = scalar_param(:operation_progress_id)
+      progress = OperationProgress.known?(progress_id) ? RunProgress.new(progress_id, OperationProgress.read(progress_id)) : RunProgress.unknown(progress_id.to_s)
 
-      unless OperationProgress.known?(progress_id)
-        render json: OperationProgress.unknown_payload, status: :not_found
-        return
-      end
-
-      render json: OperationProgress.read(progress_id)
+      render partial: 'admin/ui/progress_frame', locals: { progress: }
+    rescue ArgumentError
+      # 知らない操作（デプロイで名前が変わったなど）も状態不明として返す。500 を返すと、開いたままの画面が読み直しを続ける
+      render partial: 'admin/ui/progress_frame', locals: { progress: RunProgress.unknown(scalar_param(:operation_progress_id).to_s) }
     end
 
     private
+
+    # 操作ページ。実行した直後はその進捗を、一覧の条件で絞る操作は対象の条件と件数を出す
+    def prepare_operation_page
+      progress_id = scalar_param(:operation_progress_id)
+      @operation_progress = RunProgress.new(progress_id, OperationProgress.read(progress_id)) if OperationProgress.known?(progress_id)
+      return unless @operation.selection == :list
+
+      # 一覧に残した条件を、件数と条件の文で見せる（一覧で打った直後に開くと 1 つ前の条件のことがあるので、中身を出す）
+      scope = policy_scope(model)
+      query = resource_index_query(scope, ActionController::Parameters.new(stored_index_params(@resource).slice('q', 'filters', 'sort', 'direction')))
+      # 並びも渡す（書き出しの行の並びを、一覧で見ていた並びにそろえる）。並べられない列の名前は捨てる
+      sort, direction = query.sort
+      @list_params = { 'q' => query.search_query, 'filters' => query.active_filters.presence, 'sort' => sort&.to_s, 'direction' => direction&.to_s }.compact
+      @target_count = query.filtered_count
+      @target_conditions = RecordList.new(resource: @resource, query:, scope:, counter: nil).condition_labels
+    end
 
     def set_resource
       @resource = ResourceRegistry.fetch(resource_key || params[:resource])
@@ -178,95 +171,13 @@ module Admin
       scope.includes(*@resource.includes)
     end
 
-    def load_recent_change_logs
-      @recent_admin_change_logs = ChangeLog.latest_for_records(@resource.key.to_s, @records)
-    end
-
-    def load_index_association_counts
-      count_associations = @resource.index_fields.filter_map(&:count_association).uniq
-      return if count_associations.blank? || @records.blank?
-
-      @association_counts = count_associations.index_with do |association|
-        association_counts_for(association)
-      end
-    end
-
-    def association_counts_for(association)
-      record_ids = @records.map(&:id)
-      zero_counts = record_ids.index_with { 0 }
-
-      counts = case [model.name, association.to_sym]
-               when ['Circle', :display_artists]
-                 DisplayArtistsCircle.where(circle_id: record_ids).group(:circle_id).count
-               when ['Circle', :songs]
-                 circle_song_counts(record_ids)
-               else
-                 # 新しい count_association を追加する場合は、上記のように group count で
-                 # 特殊ケース化するか、resource の includes で対象の関連を preload すること。
-                 # どちらも行わないと、レコードごとに関連を取得する N+1 が発生する。
-                 @records.index_with { |record| record.public_send(association).size }
-               end
-
-      zero_counts.merge(counts)
-    end
-
-    def circle_song_counts(circle_ids)
-      Song
-        .joins(display_artist: :display_artists_circles)
-        .where(display_artists_circles: { circle_id: circle_ids })
-        .group('display_artists_circles.circle_id')
-        .distinct
-        .count(:id)
-    end
-
-    def admin_recent_change_logs
-      @recent_admin_change_logs || {}
-    end
-
-    def admin_cached_association_count(record, association)
-      association_counts = (@association_counts ||= {})
-      counts = (association_counts[association.to_sym] ||= {})
-      return counts[record.id] if counts.key?(record.id)
-
-      counts[record.id] = record.public_send(association).size
-    end
-
-    def infinite_scroll_rows_request?
-      params[:partial] == 'rows' && @view_mode == 'infinite'
-    end
-
-    def async_index_request?
-      params[:partial] == 'content'
-    end
-
-    def next_infinite_scroll_url
-      return nil unless @view_mode == 'infinite' && @page < @total_pages
-
-      admin_resources_path(@resource, request.query_parameters.merge(page: @page + 1, view_mode: 'infinite', partial: 'rows'))
-    end
-
-    def resource_index_responder
-      ResourceIndexResponder.new(
-        controller: self,
-        rows_request: infinite_scroll_rows_request?,
-        content_request: async_index_request?,
-        next_url: @next_infinite_scroll_url
-      )
-    end
-
+    # 知らない名前も、範囲の外の番号も ArgumentError にそろえる（呼ぶ側は ArgumentError だけを「見つからない」として扱う）
     def find_operation
       operation_identifier = scalar_param(:operation).to_s
-      return @resource.operations.fetch(operation_identifier.to_i) if operation_identifier.match?(/\A\d+\z/)
+      not_found = -> { raise ArgumentError, '指定されたアクションは見つかりません。' }
+      return @resource.operations.fetch(operation_identifier.to_i) { not_found.call } if operation_identifier.match?(/\A\d+\z/)
 
-      @resource.operations.find { |operation| operation.key == operation_identifier || operation.action_key == operation_identifier } ||
-        raise(ArgumentError, '指定されたアクションは見つかりません。')
-    end
-
-    def scalar_param(key)
-      value = params[key]
-      return nil if value.is_a?(Array) || value.is_a?(Hash) || value.is_a?(ActionController::Parameters)
-
-      value
+      @resource.operations.find { |operation| operation.key == operation_identifier || operation.action_key == operation_identifier } || not_found.call
     end
 
     def operation_progress_id
@@ -275,7 +186,7 @@ module Admin
     end
 
     def operation_job_params(progress_id)
-      permitted = params.permit(:operation, :operation_progress_id, selected_ids: [], operation_fields: operation_field_param_keys)
+      permitted = params.permit(:operation, :operation_progress_id, operation_fields: operation_field_param_keys)
       permitted.to_h.merge('operation_progress_id' => progress_id)
     end
 
@@ -283,12 +194,13 @@ module Admin
       @operation.inputs.reject { |input| input[:type] == :file }.pluck(:name)
     end
 
+    # 一覧と同じ検索・絞り込み・並びで、操作の対象を決める
     def operation_scope
       resource_index_query(policy_scope(model)).ordered_scope
     end
 
-    def resource_index_query(scope)
-      ResourceIndexQuery.new(resource: @resource, params:, scope:, per_page_options: PER_PAGE_OPTIONS)
+    def resource_index_query(scope, query_params = params)
+      ResourceIndexQuery.new(resource: @resource, params: query_params, scope:, list: @resource.list)
     end
 
     def authorize_operation!

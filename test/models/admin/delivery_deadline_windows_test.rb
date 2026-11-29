@@ -83,6 +83,23 @@ module Admin
       )
     end
 
+    test '月別の見通しは今月から12か月を0件の月も含めて並べ、それより先は件数だけにする' do
+      [TODAY - 5, TODAY, TODAY + 3, Date.new(2027, 2, 10), Date.new(2027, 10, 31), Date.new(2027, 11, 1)].each_with_index do |deadline, index|
+        create_music_post(deadline, "outlook-#{index}")
+      end
+
+      outlook = DeliveryDeadlineWindows.outlook(JoysoundMusicPost, :delivery_deadline_on, today: TODAY)
+
+      assert_equal 12, outlook.months.size
+      assert_equal [Date.new(2026, 11, 1), 1], outlook.months.first
+      assert_equal [Date.new(2026, 12, 1), 1], outlook.months.second
+      assert_equal [Date.new(2027, 1, 1), 0], outlook.months.third
+      assert_equal [Date.new(2027, 10, 1), 1], outlook.months.last
+      assert_equal 1, outlook.later_count
+      assert_equal 5, outlook.active_count
+      assert_equal 1, outlook.expired_count
+    end
+
     test '期限内のデータがなければ範囲はnilになる' do
       create_music_post(TODAY - 1, 'expired-only')
 

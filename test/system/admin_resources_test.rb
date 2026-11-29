@@ -14,28 +14,29 @@ class AdminResourcesTest < ApplicationSystemTestCase
   test 'admin dashboard links to songs index' do
     visit admin_root_path
 
-    assert_text '管理画面'
-    click_on 'カラオケ配信曲', match: :first
+    assert_selector 'h1', text: 'ホーム'
+    click_on '配信曲', match: :first
 
     assert_current_path admin_songs_path, ignore_query: true
-    assert_text 'カラオケ配信曲'
+    assert_text '配信曲'
     assert_text @song.title
   end
 
+  # JavaScript なしでも、検索・条件の解除・詳細への移動ができる（フォームとボタンはどれも普通の GET）
   test 'songs index supports search clear and show navigation' do
     other_song = create_song(title: 'Unmatched System Test Song')
 
-    visit admin_songs_path(view_mode: 'paginated')
+    visit admin_songs_path
     assert_text @song.title
     assert_text other_song.title
 
     fill_in 'q', with: @song.title
-    click_on '検索'
+    click_button '検索'
 
     assert_text @song.title
     assert_no_text other_song.title
 
-    click_on 'クリア'
+    click_button 'すべて解除'
     assert_text other_song.title
 
     click_on @song.title
@@ -50,75 +51,24 @@ class AdminResourcesTest < ApplicationSystemTestCase
     dam_artist = create_display_artist(karaoke_type: 'DAM', name: 'Combo DAM Artist')
     joysound_artist = create_display_artist(karaoke_type: 'JOYSOUND', name: 'Combo JOYSOUND Artist')
 
-    25.times do |index|
-      song = create_song(
-        display_artist: dam_artist,
-        karaoke_type: 'DAM',
-        title: format('Combo Filter Song %02d', index + 1)
-      )
+    51.times do |index|
+      song = create_song(display_artist: dam_artist, karaoke_type: 'DAM', title: format('Combo Filter Song %02d', index + 1))
       song.original_songs << original_song
     end
     create_song(display_artist: joysound_artist, karaoke_type: 'JOYSOUND', title: 'Combo Filter Song JOYSOUND')
+    conditions = { sort: 'title', direction: 'asc', q: 'Combo Filter', filters: { karaoke_type: 'dam', original_link: 'linked' } }
 
-    visit admin_songs_path(
-      view_mode: 'paginated',
-      per_page: 24,
-      sort: 'title',
-      direction: 'asc',
-      q: 'Combo Filter',
-      filters: { karaoke_type: 'dam', original_link: 'linked' }
-    )
+    visit admin_songs_path(conditions)
 
     assert_text 'Combo Filter Song 01'
-    assert_text 'Combo Filter Song 24'
-    assert_no_text 'Combo Filter Song 25'
+    assert_text 'Combo Filter Song 50'
+    assert_no_text 'Combo Filter Song 51'
     assert_no_text 'Combo Filter Song JOYSOUND'
 
     click_on '次へ'
 
-    assert_text 'Combo Filter Song 25'
+    assert_text 'Combo Filter Song 51'
     assert_no_text 'Combo Filter Song 01'
-    assert_current_path(
-      admin_songs_path(
-        view_mode: 'paginated',
-        per_page: 24,
-        sort: 'title',
-        direction: 'asc',
-        q: 'Combo Filter',
-        filters: { karaoke_type: 'dam', original_link: 'linked' },
-        page: 2
-      ),
-      ignore_query: false
-    )
-  end
-
-  test 'songs infinite scroll next url preserves index query' do
-    dam_artist = create_display_artist(karaoke_type: 'DAM', name: 'Infinite DAM Artist')
-    25.times do |index|
-      create_song(
-        display_artist: dam_artist,
-        karaoke_type: 'DAM',
-        title: format('Infinite Filter Song %02d', index + 1)
-      )
-    end
-
-    visit admin_songs_path(
-      view_mode: 'infinite',
-      per_page: 24,
-      sort: 'title',
-      direction: 'asc',
-      q: 'Infinite Filter',
-      filters: { karaoke_type: 'dam' }
-    )
-
-    next_url = find('[data-admin-infinite-scroll]')['data-next-url']
-
-    assert_includes next_url, 'partial=rows'
-    assert_includes next_url, 'page=2'
-    assert_includes next_url, 'view_mode=infinite'
-    assert_includes next_url, 'sort=title'
-    assert_includes next_url, 'direction=asc'
-    assert_includes next_url, 'q=Infinite+Filter'
-    assert_includes next_url, 'filters%5Bkaraoke_type%5D=dam'
+    assert_current_path admin_songs_path(conditions.merge(page: 2)), ignore_query: false
   end
 end

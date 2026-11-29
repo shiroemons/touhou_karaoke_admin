@@ -22,8 +22,4 @@ class OriginalTest < ActiveSupport::TestCase
       original.destroy!
     end
   end
-
-  test 'exposes title as searchable attribute' do
-    assert_equal ['title'], Original.ransackable_attributes
-  end
 end

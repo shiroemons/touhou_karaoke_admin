@@ -121,7 +121,9 @@ module ParallelProcessor
         pool.shutdown
       end
 
-      failure_tracker&.summary
+      summary = failure_tracker&.summary
+      reporter.report_failures(summary) if summary && (summary[:failed_count].positive? || summary[:stopped])
+      summary
     end
 
     # 並列分岐: バッチ単位で読み出し、バッチ内をスレッドで並列処理する。

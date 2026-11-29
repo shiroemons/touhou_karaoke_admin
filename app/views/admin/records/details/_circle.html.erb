@@ -1,0 +1,33 @@
+<%# サークルの詳細。見出し → アーティスト → 曲数。曲の一覧はアーティストの詳細に任せる %>
+<% artists = record.display_artists.to_a %>
+<% songs_count = record.songs.count %>
+<section class="panel panel-section grid gap-2" aria-labelledby="admin-detail-title">
+  <h1 id="admin-detail-title" class="text-xl font-bold break-words"><%= record.name %></h1>
+  <% if artists.empty? && songs_count.zero? %>
+    <p class="text-sm text-muted" data-admin-circle-empty>アーティストも曲もない、空のサークルです</p>
+  <% end %>
+  <% if policy(record).update? %>
+    <p><%= link_to safe_join([admin_icon("pencil"), "名前を編集"]), edit_admin_resource_path(resource, record), class: "btn btn-sm" %></p>
+  <% end %>
+</section>
+
+<section class="panel panel-section grid gap-3" aria-labelledby="admin-detail-artists" data-admin-detail-artists="<%= artists.size %>">
+  <h2 id="admin-detail-artists" class="font-semibold">アーティスト</h2>
+  <% if artists.any? %>
+    <ul class="grid gap-1">
+      <% artists.each do |artist| %>
+        <li class="flex min-w-0 items-center gap-2">
+          <%= admin_kind_badge(artist.karaoke_type) %>
+          <%= link_to artist.name, admin_resource_path(Admin::ResourceRegistry.fetch(:display_artist), artist), class: "link truncate" %>
+        </li>
+      <% end %>
+    </ul>
+  <% else %>
+    <p class="text-sm text-muted">なし</p>
+  <% end %>
+</section>
+
+<section class="panel panel-section grid gap-1" aria-labelledby="admin-detail-songs" data-admin-detail-songs="<%= songs_count %>">
+  <h2 id="admin-detail-songs" class="font-semibold">曲</h2>
+  <p class="text-sm tabular-nums"><%= admin_count(songs_count, "曲") %></p>
+</section>

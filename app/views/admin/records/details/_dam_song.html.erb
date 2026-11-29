@@ -1,0 +1,28 @@
+<%# DAM候補の詳細（読み取り専用）。見出し → 情報 %>
+<% artist = record.display_artist %>
+<% song = Song.dam.where(url: record.url).order(:created_at, :id).first %>
+<section class="panel panel-section grid gap-2" aria-labelledby="admin-detail-title">
+  <p class="flex flex-wrap items-center gap-2 text-sm"><%= admin_kind_badge("DAM") %></p>
+  <h1 id="admin-detail-title" class="text-xl font-bold break-words"><%= record.title %></h1>
+  <p class="min-w-0 text-sm" data-admin-detail-artist>
+    <%= link_to artist.name, admin_resource_path(Admin::ResourceRegistry.fetch(:display_artist), artist), class: "link break-words" %>
+  </p>
+</section>
+
+<section class="panel panel-section grid gap-3" aria-labelledby="admin-detail-info" data-admin-detail-info>
+  <h2 id="admin-detail-info" class="font-semibold">情報</h2>
+  <dl class="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-sm">
+    <dt class="text-muted">URL</dt>
+    <dd class="min-w-0 break-all"><%= admin_external_link(record.url) %></dd>
+    <dt class="text-muted">取得日</dt>
+    <dd><%= admin_time(record.created_at) %></dd>
+    <dt class="text-muted">登録</dt>
+    <dd data-admin-detail-registration="<%= song ? "registered" : "unregistered" %>">
+      <% if song %>
+        <span class="flex flex-wrap items-center gap-x-2 gap-y-1"><%= admin_registered_mark %><%= link_to song.title, admin_resource_path(Admin::ResourceRegistry.fetch(:song), song), class: "link break-words" %></span>
+      <% else %>
+        <span class="badge badge-ghost badge-sm">未登録</span>
+      <% end %>
+    </dd>
+  </dl>
+</section>

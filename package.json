@@ -7,7 +7,8 @@
     "yarn": "4.18.0"
   },
   "dependencies": {
-    "@rails/ujs": "7.1.600"
+    "@hotwired/stimulus": "3.2.2",
+    "@hotwired/turbo": "8.0.23"
   },
   "version": "0.1.0",
   "devDependencies": {
@@ -20,7 +21,8 @@
   },
   "scripts": {
     "build": "esbuild app/javascript/*.* --bundle --sourcemap --format=esm --outdir=app/assets/builds --public-path=/assets",
-    "build:css": "tailwindcss -i ./app/assets/stylesheets/application.tailwind.css -o ./app/assets/builds/application.css --minify",
+    "build:css": "yarn build:css:next",
+    "build:css:next": "tailwindcss -i ./app/assets/stylesheets/admin_next.tailwind.css -o ./app/assets/builds/admin_next.css --minify",
     "test:js": "node --test test/javascript/**/*.mjs",
     "playwright-cli": "playwright-cli"
   }

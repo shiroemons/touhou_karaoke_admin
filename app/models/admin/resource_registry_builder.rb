@@ -2,30 +2,25 @@
 
 module Admin
   module ResourceRegistryBuilder
+    FIELD_DEFAULTS = { type: :text, readonly: false, options: nil }.freeze
+    OPERATION_SELECTIONS = %i[none list].freeze
+
     private
 
-    def field(name, label:, **options)
-      attributes = {
-        type: :text,
-        index: true,
-        show: true,
-        form: true,
-        readonly: false,
-        sortable: false,
-        sort_by: nil,
-        options: nil,
-        link: false,
-        helper: nil,
-        count_association: nil
-      }.merge(options)
-      Field.new(name:, label:, **attributes)
+    # Field にない引数（旧一覧の index・sortable など）は Field.new が ArgumentError で止める。
+    # 読み取り専用の項目はフォームに出ないので、入力の種類と選択肢は書かせない（書いても読まれない）
+    def field(name, label:, **attributes)
+      raise ArgumentError, "#{name} is readonly: type and options are never read" if attributes[:readonly] && attributes.keys.intersect?(%i[type options])
+
+      Field.new(name:, label:, **FIELD_DEFAULTS.merge(attributes))
     end
 
-    def filter(name, label:, options:, type: :auto, &block)
-      Filter.new(name:, label:, type:, options:, apply: block)
+    def filter(name, label:, options:, type: :auto, lookup: nil, &block)
+      Filter.new(name:, label:, type:, options:, apply: block, lookup:)
     end
 
     def operation(label, **attributes)
+      validate_operation_selection!(label, attributes)
       validate_operation_execution!(label, attributes)
       operation_key = attributes.fetch(:key, attributes.fetch(:handler, attributes.fetch(:method_name, label))).to_s
       Operation.new(
@@ -46,38 +41,29 @@ module Admin
         async: attributes.fetch(:async, false),
         repeat_while_created: attributes.fetch(:repeat_while_created, false),
         retry_strategy: attributes.fetch(:retry_strategy, default_retry_strategy(attributes)),
-        max_attempts: attributes.fetch(:max_attempts, 1)
+        max_attempts: attributes.fetch(:max_attempts, 1),
+        metric: attributes.fetch(:metric, nil)
       )
     end
 
     def resource(**attributes)
-      model = attributes.fetch(:model)
-      fields = fields_with_timestamp(attributes.fetch(:fields), model)
+      # Resource にないキーは止める（strong_parameters のように、ほかから作る値を書いても黙って無視されないように）
+      unknown_keys = attributes.keys - Resource.members
+      raise ArgumentError, "unknown resource attributes: #{unknown_keys.join(', ')}" if unknown_keys.any?
 
       Resource.new(
         key: attributes.fetch(:key),
-        model:,
+        model: attributes.fetch(:model),
         label: attributes.fetch(:label),
         title: attributes.fetch(:title),
-        navigation: attributes.fetch(:navigation, true),
         includes: attributes.fetch(:includes, []),
         order: attributes.fetch(:order, nil),
-        search: attributes.fetch(:search, {}),
+        search: attributes.fetch(:search, []),
         filters: attributes.fetch(:filters, []),
-        fields:,
-        associations: attributes.fetch(:associations, []),
+        fields: attributes.fetch(:fields),
         operations: attributes.fetch(:operations, []),
-        strong_parameters: attributes.fetch(:strong_parameters, nil) || fields.select { |field| field.form && !field.readonly }.map(&:name)
+        list: attributes.fetch(:list)
       )
-    end
-
-    def fields_with_timestamp(fields, model)
-      return fields unless model.column_names.include?('updated_at')
-      return fields if fields.any? { |field| field.name.to_sym == :updated_at }
-
-      fields + [
-        field(:updated_at, label: '更新日時', type: :datetime, show: false, form: false, readonly: true, sortable: true)
-      ]
     end
 
     def operation_description(operation_key, attributes, label)
@@ -92,12 +78,21 @@ module Admin
       attributes[:repeat_while_created] ? :repeat_while_created : :none
     end
 
+    def validate_operation_selection!(label, attributes)
+      selection = attributes.fetch(:selection, :none)
+      return if OPERATION_SELECTIONS.include?(selection)
+
+      raise ArgumentError, "#{label} has an unknown selection: #{selection.inspect}"
+    end
+
     def validate_operation_execution!(label, attributes)
       return unless attributes[:async]
 
       invalid_reasons = []
       invalid_reasons << 'file inputs cannot be serialized for background jobs' if file_input_operation?(attributes)
       invalid_reasons << 'download responses must be returned in the request' if attributes[:response] == :download
+      # 一覧の条件（q・filters）はジョブへ渡さないので、一覧の条件で絞る操作はリクエストの中で動かす
+      invalid_reasons << 'list-condition targets are resolved in the request' if attributes[:selection] == :list
       return if invalid_reasons.blank?
 
       raise ArgumentError, "#{label} cannot run asynchronously: #{invalid_reasons.join(', ')}"

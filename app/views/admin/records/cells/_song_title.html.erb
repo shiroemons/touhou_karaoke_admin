@@ -1,0 +1,9 @@
+<%# タイトル（行ぜんぶで詳細へ）と、2 行目に「● 種別・アーティスト」。曲番号の列が隠れる md 未満は、2 行目に曲番号も出す %>
+<div class="grid min-w-0 gap-0.5">
+  <%= link_to record.title, admin_resource_path(resource, record), class: "row-link line-clamp-2 font-medium", title: record.title %>
+  <span class="flex min-w-0 items-center gap-1.5 text-xs text-muted">
+    <%= admin_kind_badge(record.karaoke_type) %>
+    <% if record.song_number.present? %><span class="shrink-0 tabular-nums md:hidden" data-admin-song-number><%= record.song_number %></span><% end %>
+    <span class="truncate"><%= record.display_artist&.name %></span>
+  </span>
+</div>

@@ -2,7 +2,7 @@
 
 module Admin
   class KaraokeSongDeliveryUrlBulkEditQuery
-    PER_PAGE_OPTIONS = [25, 50, 100].freeze
+    PER_PAGE = 50
     SORT_OPTIONS = {
       'created_at' => 'songs.created_at',
       'display_artist_name' => 'display_artists.name',
@@ -46,26 +46,24 @@ module Admin
       SORT_DIRECTION_OPTIONS.include?(scalar_param(:direction).to_s) ? scalar_param(:direction).to_s : 'desc'
     end
 
-    def page
-      requested_page = scalar_param(:page).to_i
-      requested_page.positive? ? requested_page : 1
-    end
-
+    # 件数の切り替えはなくし、配信曲の一覧と同じ 50 件に固定する
     def per_page
-      requested_per_page = scalar_param(:per_page).to_i
-      PER_PAGE_OPTIONS.include?(requested_per_page) ? requested_per_page : PER_PAGE_OPTIONS.first
+      PER_PAGE
     end
 
     def total_count
-      @total_count ||= filtered_scope.except(:order).count
+      @total_count ||= filtered_scope.except(:order, :includes).count
     end
 
-    def total_pages
-      [(total_count.to_f / per_page).ceil, 1].max
+    # ページ番号の丸めは一覧と同じ（Admin::PageWindow）
+    def page_window
+      @page_window ||= PageWindow.new(requested: scalar_param(:page), total_count:, per_page:)
     end
+
+    delegate :page, :total_pages, to: :page_window
 
     def songs
-      filtered_scope.offset((page - 1) * per_page).limit(per_page)
+      page_window.paginate(filtered_scope)
     end
 
     def index_params
@@ -75,8 +73,7 @@ module Admin
         karaoke_type: karaoke_type.presence,
         sort: scalar_param(:sort).present? ? sort : nil,
         direction: scalar_param(:direction).present? ? direction : nil,
-        page: scalar_param(:page).presence,
-        per_page: scalar_param(:per_page).present? ? per_page : nil
+        page: scalar_param(:page).presence
       }.compact
     end
 
@@ -86,26 +83,17 @@ module Admin
 
     def filtered_scope
       @filtered_scope ||= begin
-        scoped = scope.includes(:display_artist, original_songs: :original).left_outer_joins(:display_artist)
-        scoped = apply_query(scoped)
+        scoped = searched_scope.includes(:display_artist, original_songs: :original).left_outer_joins(:display_artist)
         scoped = apply_missing_url_filters(scoped)
         scoped = apply_karaoke_type_filter(scoped)
         apply_order(scoped)
       end
     end
 
-    def apply_query(scoped)
-      return scoped if query.blank?
-
-      pattern = "%#{Song.sanitize_sql_like(query)}%"
-      songs = Song.arel_table
-      artists = DisplayArtist.arel_table
-      scoped.where(
-        songs[:title].matches(pattern)
-          .or(songs[:song_number].matches(pattern))
-          .or(songs[:url].matches(pattern))
-          .or(artists[:name].matches(pattern))
-      )
+    # 検索は配信曲の一覧と同じ ResourceIndexQuery に任せる（対象も一覧と同じで、URL では当たらない）
+    def searched_scope
+      song_resource = Admin::ResourceRegistry.fetch(:song)
+      Admin::ResourceIndexQuery.new(resource: song_resource, params: { q: query.presence }, scope:, list: song_resource.list).filtered_scope
     end
 
     def apply_missing_url_filters(scoped)
@@ -121,9 +109,10 @@ module Admin
       scoped.where(karaoke_type:)
     end
 
+    # 並びの値と曲名が同じ行は id で決める（決めないと、ページの境目で行が重なったり抜けたりする）
     def apply_order(scoped)
       sort_expression = SORT_OPTIONS.fetch(sort)
-      scoped.reorder(Arel.sql("#{sort_expression} #{direction.upcase}"), title: :asc)
+      scoped.reorder(Arel.sql("#{sort_expression} #{direction.upcase}"), title: :asc, id: :asc)
     end
 
     def scalar_param(key)

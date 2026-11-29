@@ -16,7 +16,7 @@
 
 - **Rails 管理 UI**: Controller / View / Policy / ResourceRegistry ベースの管理画面
 - **ダッシュボード**: 楽曲数、原曲紐付け状況、配信種別、外部配信 URL などの状態を表示
-- **検索・絞り込み・ソート**: Ransack と管理画面用フィルタによる一覧操作
+- **検索・絞り込み・ソート**: 管理画面用フィルタによる一覧操作
 - **非同期操作**: Solid Queue を使った取得・更新・検証処理と進捗表示
 - **運用ワークフロー**: JOYSOUND ミュージックポスト、JOYSOUND、DAM、共通作業を手順化して実行
 - **部分更新 UI**: 一覧の検索、フィルタ、ページング、進捗確認などを JavaScript で軽量更新
@@ -35,7 +35,6 @@
 - PostgreSQL 18.4
 - Solid Queue 1.6
 - Pundit
-- Ransack
 - Algolia Search
 - Tailwind CSS 4 / daisyUI 5
 - esbuild

@@ -1,0 +1,22 @@
+<header class="app-header">
+  <%# Tab でフォーカスが乗るのは見えないチェックボックス。daisyUI はその印を label.drawer-button に出すので、クラスを付ける %>
+  <label for="admin-drawer" class="drawer-button btn btn-ghost btn-square btn-sm md:hidden" aria-label="メニューを開く"><%= admin_icon("menu") %></label>
+  <nav class="breadcrumbs min-w-0 flex-1 py-0 text-sm" aria-label="現在地">
+    <%# 最後の項目（いまのページ）には aria-current="page" を付ける %>
+    <ol><%= content_for?(:breadcrumbs) ? yield(:breadcrumbs) : tag.li(yield(:title), aria: { current: "page" }) %></ol>
+  </nav>
+  <%# 一覧ページでは一覧の検索バーがあるので、ヘッダーの窓は出さない（窓が 2 つ並ばないように） %>
+  <% unless content_for?(:list_search) %>
+    <div data-controller="global-search" data-global-search-open-class="is-search-open" data-action="keydown@document->global-search#shortcut">
+      <%= form_with url: admin_songs_path, method: :get, class: "header-search", html: { role: "search" } do %>
+        <label class="input input-sm header-search-field">
+          <%= admin_icon("search") %>
+          <%= search_field_tag :q, nil, placeholder: "配信曲を検索", aria: { label: "配信曲を検索", keyshortcuts: "/" }, autocomplete: "off", data: { global_search_target: "input", action: "keydown.esc->global-search#close" } %>
+          <kbd class="kbd kbd-sm hidden md:inline-flex" aria-hidden="true">/</kbd>
+        </label>
+        <button type="button" class="btn btn-ghost btn-square btn-sm md:hidden" aria-label="検索を閉じる" data-action="global-search#close"><%= admin_icon("x") %></button>
+      <% end %>
+      <button type="button" class="btn btn-ghost btn-square btn-sm md:hidden" aria-label="配信曲を検索" data-global-search-target="toggle" data-action="global-search#open"><%= admin_icon("search") %></button>
+    </div>
+  <% end %>
+</header>

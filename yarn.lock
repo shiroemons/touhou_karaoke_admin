@@ -215,6 +215,20 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@hotwired/stimulus@npm:3.2.2":
+  version: 3.2.2
+  resolution: "@hotwired/stimulus@npm:3.2.2"
+  checksum: 10c0/3793919e353d28424f57d07e6b634bf6e8821c227acfa2a608aaa8bdfe7e80479acef12705168ca866f3c231399f4a939fb0cd089aaae04c406b3d885a3b35ea
+  languageName: node
+  linkType: hard
+
+"@hotwired/turbo@npm:8.0.23":
+  version: 8.0.23
+  resolution: "@hotwired/turbo@npm:8.0.23"
+  checksum: 10c0/600ba4ba7632e27c3ed9e80a2114715df94302d3d3b72b0a70efcd7c31477b377228a7fad629eeb2e4b2d778bf65571b176fc76a6bc5603dfc814810c0a815d6
+  languageName: node
+  linkType: hard
+
 "@isaacs/fs-minipass@npm:^4.0.0":
   version: 4.0.1
   resolution: "@isaacs/fs-minipass@npm:4.0.1"
@@ -423,13 +437,6 @@ __metadata:
   bin:
     playwright-cli: playwright-cli.js
   checksum: 10c0/ed801255c264db10de919260867d7591efadce26bc022c4390711774f7ede17132c0d66913cdd1d427d442a98740361c37f1ddeed8e36d62e38de64457cc3d79
-  languageName: node
-  linkType: hard
-
-"@rails/ujs@npm:7.1.600":
-  version: 7.1.600
-  resolution: "@rails/ujs@npm:7.1.600"
-  checksum: 10c0/0ccaa68a08fbc7b084ab89a1fe49520a5cba6d99f4b0feaf0cb3d00334c59d8d798932d7e49b84aa388875d039ea1e17eb115ed96a80ad157e408a13eceef53e
   languageName: node
   linkType: hard
 
@@ -1099,8 +1106,9 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "touhou_karaoke_admin@workspace:."
   dependencies:
+    "@hotwired/stimulus": "npm:3.2.2"
+    "@hotwired/turbo": "npm:8.0.23"
     "@playwright/cli": "npm:0.1.24"
-    "@rails/ujs": "npm:7.1.600"
     "@tailwindcss/cli": "npm:^4.3.5"
     daisyui: "npm:^5.8.1"
     esbuild: "npm:^0.28.2"

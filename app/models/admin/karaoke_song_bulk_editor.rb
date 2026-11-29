@@ -78,7 +78,7 @@ module Admin
 
     def resolve_original_song_titles(text)
       errors = []
-      entries = resolve_original_song_entries(text.to_s, 1, errors)
+      entries = resolve_original_song_entries(text.to_s, 1, errors, with_candidates: true)
       original_songs = entries.filter_map { |entry| entry.fetch(:original_song) }
 
       {
@@ -95,12 +95,13 @@ module Admin
 
       before_codes = song.original_songs.map(&:code).sort
       before_titles = song.original_songs.map(&:title)
-      song.original_songs = original_songs
-      return Result.new(updated_count: 0, skipped_count: 1, errors: []) if before_codes == song.original_songs.map(&:code).sort
+      return Result.new(updated_count: 0, skipped_count: 1, errors: []) if before_codes == original_songs.map(&:code).sort
 
-      original_songs_change = original_songs_change_log_field(changed: true, before_titles:, after_titles: song.original_songs.map(&:title))
+      original_songs_change = original_songs_change_log_field(changed: true, before_titles:, after_titles: original_songs.map(&:title))
 
+      # 付け替えは代入した時点で中間の表に書くので、履歴と同じトランザクションの中で代入する（履歴が書けなければ付け替えも戻す）
       Song.transaction do
+        song.original_songs = original_songs
         song.save!
         ChangeLog.record_update!(resource: song_resource, record: song, actor_name:, extra_changed_fields: original_songs_change)
       end
@@ -161,10 +162,7 @@ module Admin
     def build_updates(rows)
       errors = []
       songs_by_id = fetch_songs_by_id(rows)
-      updates = rows.filter_map.with_index(2) do |row, row_number|
-        song_id = row['id'].to_s
-        next if song_id.blank?
-
+      updates = KaraokeSongTsvColumns.identified_rows(rows, errors).filter_map do |row, row_number, song_id|
         song = songs_by_id[song_id]
         unless song
           errors << "#{row_number}行目: 楽曲ID #{song_id} が見つかりません。"
@@ -184,7 +182,8 @@ module Admin
 
     def fetch_songs_by_id(rows)
       ids = rows.filter_map { |row| row['id'].to_s.presence }
-      Song.where(id: ids).includes(:original_songs).index_by { |song| song.id.to_s }
+      # プレビューの行はアーティスト名も出すので、一緒に読む
+      Song.where(id: ids).includes(:display_artist, :original_songs).index_by { |song| song.id.to_s }
     end
 
     def preview_item(update)
@@ -259,7 +258,8 @@ module Admin
         .uniq(&:code)
     end
 
-    def resolve_original_song_entries(text, row_number, errors)
+    # 見つからない原曲の候補（原曲を全件読んで探す）は、ピッカーに返すときだけ作る。チェックと反映では捨てるだけなので作らない
+    def resolve_original_song_entries(text, row_number, errors, with_candidates: false)
       queries = original_song_queries(text)
       return [] if queries.blank?
 
@@ -268,7 +268,7 @@ module Admin
         if candidates.blank?
           error = "#{row_number}行目: 原曲「#{query}」が見つかりません。"
           errors << error
-          next({ query:, original_song: nil, error:, candidates: candidate_original_songs_for_query(query) })
+          next({ query:, original_song: nil, error:, candidates: with_candidates ? candidate_original_songs_for_query(query) : [] })
         end
         if candidates.many?
           error = "#{row_number}行目: 原曲「#{query}」が複数候補に一致しました。"

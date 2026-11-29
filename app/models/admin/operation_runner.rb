@@ -17,15 +17,17 @@ module Admin
       started_at = Time.current
       change_summary = OperationChangeSummary.new
       change_baseline = change_summary.snapshot
-      OperationProgress.start!(progress_id, label: operation.label)
+      OperationProgress.start!(progress_id, label: operation.label, operation_key: "#{@resource.key}:#{operation.key}")
       result = operation.handler.blank? ? run_method_operation : run_handler_operation
       detail = change_summary.summarize(baseline: change_baseline, started_at:)
-      metadata = result.metadata.merge(change_summary: change_summary.metadata(baseline: change_baseline, started_at:))
+      change_metadata = change_summary.metadata(baseline: change_baseline, started_at:)
+      metadata = result.metadata.merge(change_summary: change_metadata)
 
       OperationProgress.complete!(
         progress_id,
         label: result.message.presence || '処理が完了しました',
-        detail:
+        detail:,
+        result: change_metadata.slice(:created_count, :updated_count, :deleted_count)
       )
       result.with(metadata:)
     rescue StandardError => e
@@ -63,7 +65,7 @@ module Admin
     end
 
     def handler_registry
-      @handler_registry ||= Operations::HandlerRegistry.new(resource: @resource, operation:, params:, scope:)
+      @handler_registry ||= Operations::HandlerRegistry.new(params:, scope:)
     end
 
     def method_progress

@@ -321,4 +321,25 @@ class ParallelProcessorTest < ActiveSupport::TestCase
     assert_equal 3, result[:failed_count]
     assert_not result[:stopped]
   end
+
+  test 'continue_on_error: trueの失敗集約は、戻り値とは別に進捗へ実行記録として渡される' do
+    reports = []
+
+    DummyProcessor.process_with_progress([1, 2, 3], progress: ->(**attrs) { reports << attrs }, continue_on_error: true) do |record|
+      raise "boom #{record}" if record == 2
+    end
+
+    summary = reports.filter_map { |attrs| attrs[:failure_summary] }.sole
+
+    assert_equal 1, summary[:failed_count]
+    assert_not summary[:stopped]
+  end
+
+  test '失敗がなければ実行記録への集約は渡さない' do
+    reports = []
+
+    DummyProcessor.process_with_progress([1, 2], progress: ->(**attrs) { reports << attrs }, continue_on_error: true) { |_record| nil }
+
+    assert(reports.none? { |attrs| attrs.key?(:failure_summary) })
+  end
 end

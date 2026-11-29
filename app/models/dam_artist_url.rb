@@ -2,10 +2,6 @@ class DamArtistUrl < ApplicationRecord
   validates :url, presence: true
   validates :url, uniqueness: true
 
-  def self.ransackable_attributes(_auth_object = nil)
-    ["url"]
-  end
-
   def self.fetch_dam_artist(progress: nil)
     records = DamArtistUrl.all
     total_count = records.count

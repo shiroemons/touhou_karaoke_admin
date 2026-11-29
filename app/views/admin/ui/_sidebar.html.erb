@@ -1,0 +1,49 @@
+<% current_item = Admin::Navigation.current_item(controller_name) %>
+<aside class="app-sidebar" aria-label="サイドバー">
+  <%= link_to admin_root_path, class: "app-brand" do %>
+    <span>東方カラオケ管理</span>
+  <% end %>
+  <nav aria-label="管理メニュー" data-admin-nav>
+    <% Admin::Navigation::GROUPS.each_with_index do |group, group_index| %>
+      <% items = capture do %>
+        <ul class="nav-list">
+          <% group.items.each do |item| %>
+            <% current = item == current_item %>
+            <% mark, mark_label = admin_update_mark(admin_update_status) if item.key == :workflow %>
+            <% count = admin_metric_counter.count(:original_missing) if item.key == :original_link %>
+            <% aria_label = [item.label, mark_label, ("#{number_with_delimiter(count)}曲" if count&.positive?)].compact.join("、") %>
+            <li>
+              <%= link_to public_send(item.path_helper),
+                          class: "nav-item",
+                          aria: { current: ("page" if current), label: (aria_label if aria_label != item.label) },
+                          data: { admin_nav_item: item.key } do %>
+                <%= admin_icon(item.icon) %>
+                <span class="min-w-0 flex-1 truncate"><%= item.label %></span>
+                <%= mark %>
+                <% if count&.positive? %>
+                  <span class="text-xs text-muted tabular-nums" aria-hidden="true"><%= number_with_delimiter(count) %></span>
+                <% end %>
+              <% end %>
+            </li>
+          <% end %>
+        </ul>
+      <% end %>
+      <% if group.collapsible %>
+        <%# 今いるページが中にあれば開いておく。開閉の状態はサーバーで決めて出す（読み込み直後にガタつかないように）。開閉は記憶しない %>
+        <% list_id = "admin-nav-group-#{group_index}" %>
+        <% open = group.items.include?(current_item) %>
+        <div class="nav-group" data-controller="disclosure" data-disclosure-open-value="<%= open %>">
+          <button type="button" class="nav-group-toggle" aria-expanded="<%= open %>" aria-controls="<%= list_id %>" data-disclosure-target="button" data-action="disclosure#toggle">
+            <span><%= group.label %></span><%= admin_icon("chevron-right", class: "nav-group-chevron") %>
+          </button>
+          <div id="<%= list_id %>" data-disclosure-target="panel" <%= "hidden" unless open %>><%= items %></div>
+        </div>
+      <% else %>
+        <div class="nav-group <%= "nav-group-separated" if group.label.nil? && group_index.positive? %>">
+          <% if group.label %><p class="nav-group-label"><%= group.label %></p><% end %>
+          <%= items %>
+        </div>
+      <% end %>
+    <% end %>
+  </nav>
+</aside>

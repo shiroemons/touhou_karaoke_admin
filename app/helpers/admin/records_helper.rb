@@ -1,0 +1,89 @@
+# frozen_string_literal: true
+
+module Admin
+  # 一覧・詳細の表示部品
+  module RecordsHelper
+    LIST_FRAME = 'admin-results'
+    LIST_FORM = 'admin-search'
+    PRIORITY_CLASSES = { primary: nil, secondary: 'hidden md:table-cell', wide: 'hidden xl:table-cell' }.freeze
+    # 列幅の種類（Admin::ListBuilder::COLUMN_WIDTHS）。表は md 以上で固定幅に組み、幅のない列が残りを等分する
+    WIDTH_CLASSES = { main: 'md:w-2/5', code: 'md:w-28', date: 'md:w-32', icons: 'xl:w-40' }.freeze
+    # 配信曲の「外部」列: 列 => [短い名前, 読み上げる名前]
+    SONG_SERVICES = {
+      youtube_url: %w[YT YouTube], nicovideo_url: %w[ニコ ニコニコ動画], apple_music_url: ['Apple', 'Apple Music'],
+      youtube_music_url: ['YTM', 'YouTube Music'], spotify_url: %w[Spotify Spotify], line_music_url: ['LINE', 'LINE MUSIC']
+    }.freeze
+
+    # 見た目は短い記号（「+2」「—」「D」など）、読み上げは文で。役割のない span の aria-label は読み上げソフトに届かないので、
+    # 記号は読み上げから外し、文は画面の外に置く
+    def admin_abbr(visible, spoken)
+      safe_join([tag.span(visible, aria: { hidden: true }), tag.span(spoken, class: 'sr-only')])
+    end
+
+    # 登録済みの印「✓ 登録済み」を、包む要素ごと返す。✓ だけでは意味が伝わらないので文字を添える（未登録は小さなバッジ）。
+    # 包む要素は inline-flex にする（svg は block なので、まとめないと ✓ だけが 1 行になる）。
+    # 行き先を渡すと一覧のセル用のリンクにし、リンク自身を包む要素にする（中の span を inline-flex にすると、
+    # リンクの下線が文字に届かない）。セルはリンクだけなので、行き先（配信曲・アーティスト）を読み上げに添える
+    REGISTERED_MARK_CLASS = 'inline-flex items-center gap-1 whitespace-nowrap'
+    private_constant :REGISTERED_MARK_CLASS
+
+    def admin_registered_mark(path = nil, destination: nil)
+      parts = [admin_icon('check'), '登録済み']
+      return tag.span(safe_join(parts), class: REGISTERED_MARK_CLASS) unless path
+
+      raise ArgumentError, 'a link to the registered record needs its destination' if destination.blank?
+
+      parts << tag.span("（#{destination}を見る）", class: 'sr-only')
+      link_to safe_join(parts), path, class: ['row-action link', REGISTERED_MARK_CLASS], data: { admin_registered: true }
+    end
+
+    def admin_list_column_class(column)
+      [PRIORITY_CLASSES.fetch(column.priority), WIDTH_CLASSES[column.width], ('text-end' if column.align == :end)].compact.join(' ')
+    end
+
+    # 一覧の条件を 1 か所変えるボタン。結果の枠だけを読み直し、履歴に積む（戻るで前の条件に戻れる）。
+    # 検索窓に打ちかけの語は、押したときに引数へ入れ直す（search-input#syncQuery）。検索語を外すボタンは keep_query: false。
+    # options のうち label・pressed（aria-pressed）・keep_query はここで使い、残りはボタンの属性になる
+    def admin_list_button(resource, params, **options, &)
+      label, pressed = options.extract!(:label, :pressed).values_at(:label, :pressed)
+      skip_query = options.delete(:keep_query) == false
+      form_options = { data: { turbo_frame: LIST_FRAME, turbo_action: 'advance', search_input_skip: (true if skip_query) }.compact }
+      options[:aria] = { pressed: (pressed.to_s unless pressed.nil?) }.compact.merge(options[:aria] || {})
+      path = admin_resources_path(resource)
+      html_options = options.merge(method: :get, params:, form: form_options)
+      # button_to はブロックがあると、1 つ目の引数を行き先として読む
+      block_given? ? button_to(path, html_options, &) : button_to(label, path, html_options)
+    end
+
+    def admin_list_link(label, resource, params, **)
+      link_to label, admin_resources_path(resource, params), data: { turbo_frame: LIST_FRAME, turbo_action: 'advance' }, **
+    end
+
+    # 検索窓のフォームに、いまの条件（絞り込み・並べ替え）を持たせる。結果の枠の中に置き、枠と一緒に新しくなる
+    def admin_hidden_fields(params, form:, prefix: nil)
+      safe_join(params.map do |key, value|
+        name = prefix ? "#{prefix}[#{key}]" : key.to_s
+        value.is_a?(Hash) ? admin_hidden_fields(value, form:, prefix: name) : hidden_field_tag(name, value, form:, id: nil)
+      end)
+    end
+
+    def admin_list_cell(column, record, resource)
+      return render("admin/records/cells/#{column.cell}", record:, resource:) if column.cell
+
+      value = record.public_send(column.key)
+      case column.format
+      when :date then admin_date(value)
+      when :number then admin_number(value)
+      else value.presence || tag.span(admin_abbr('—', 'なし'), class: 'text-muted')
+      end
+    end
+
+    # 「2026-11-29」（日本時間の日付）。時刻はホバーと datetime 属性で
+    def admin_date(time)
+      return tag.span('—', class: 'text-muted') if time.blank?
+
+      local = time.in_time_zone(UiHelper::TIME_ZONE)
+      tag.time(local.to_date.iso8601, datetime: local.iso8601, title: l(local, format: '%Y-%m-%d %H:%M'), class: 'tabular-nums whitespace-nowrap')
+    end
+  end
+end

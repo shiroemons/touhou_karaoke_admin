@@ -19,44 +19,9 @@ class CirclePolicy < ApplicationPolicy
     record.deletion_candidate?
   end
 
-  def attach_display_artists?
-    false
-  end
-
-  def detach_display_artists?
-    false
-  end
-
-  def edit_display_artists?
-    false
-  end
-
-  def create_display_artists?
-    false
-  end
-
-  def destroy_display_artists?
-    false
-  end
-
-  def attach_songs?
-    false
-  end
-
-  def detach_songs?
-    false
-  end
-
-  def edit_songs?
-    false
-  end
-
-  def create_songs?
-    false
-  end
-
-  def destroy_songs?
-    false
+  # 一覧の「操作」（空のサークルを削除）
+  def act_on?
+    true
   end
 
   class Scope < Scope

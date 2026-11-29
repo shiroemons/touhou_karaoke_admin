@@ -2,11 +2,15 @@
 
 module Admin
   class WorkflowRunProgress
-    ACTIVE_STATES = %w[queued running].freeze
+    ACTIVE_STATES = OperationProgress::ACTIVE_STATES
 
     class << self
+      def operation_key(workflow_key)
+        "workflow:#{workflow_key}"
+      end
+
       def create!(id, workflow:)
-        OperationProgress.enqueue!(id, label: "#{workflow.label}を開始待ちです")
+        OperationProgress.enqueue!(id, label: "#{workflow.label}を開始待ちです", operation_key: operation_key(workflow.key))
         OperationProgress.update!(id, status: 'ジョブ待機中')
         update_detail!(id) { build_payload(workflow) }
       end
@@ -43,8 +47,12 @@ module Admin
         OperationProgress.update!(id, state: 'running', percentage: 0, status: '開始待ち', label: "#{workflow.label}を実行しています")
       end
 
+      # どこかのレーンが一部失敗・打ち切りなら、フロー全体は「一部失敗」で終える（例外で止まったときは fail!）
       def complete!(id, workflow:)
-        OperationProgress.update!(id, state: 'completed', percentage: 100, status: '完了', label: "#{workflow.label}が完了しました")
+        result = OperationProgress::Record.find_by(id:)&.result || {}
+        lanes = result.fetch('lanes', {}).values
+        state, status = lanes.all? { |lane| lane['state'] == 'completed' } ? %w[completed 完了] : %w[partial 一部失敗]
+        OperationProgress.update!(id, state:, percentage: 100, status:, label: "#{workflow.label}が完了しました", finished_at: Time.current.iso8601)
       end
 
       def fail!(id, message:)
@@ -52,8 +60,16 @@ module Admin
           id,
           state: 'failed',
           status: 'エラー',
-          label: "処理中にエラーが発生しました: #{ErrorMessage.user_facing(message)}"
+          label: "処理中にエラーが発生しました: #{ErrorMessage.user_facing(message)}",
+          finished_at: Time.current.iso8601
         )
+      end
+
+      # レーンの結果（WorkflowLaneSummary#to_h）を実行記録の result['lanes'] に残す
+      def record_lane!(id, lane_key, summary)
+        OperationProgress.merge_result!(id) do |result|
+          result.merge('lanes' => result.fetch('lanes', {}).merge(lane_key.to_s => summary))
+        end
       end
 
       def mark_step!(id, step_key, status:, **attributes)
@@ -70,6 +86,8 @@ module Admin
             step[:error] = error if error
             step[:attempt] = attempt if attempt
             step[:detail] = detail if detail
+            step[:failed_count] = attributes[:failed_count] if attributes.key?(:failed_count)
+            step[:stopped] = attributes[:stopped] if attributes.key?(:stopped)
             if attempt && detail
               attempts = step[:attempts] ||= []
               attempts.reject! { |item| item[:attempt].to_i == attempt.to_i }
@@ -117,7 +135,7 @@ module Admin
                 operation_key: step.operation_key,
                 label: operation&.label || step.operation_key,
                 note: step.note,
-                status: step.numbered ? 'pending' : 'manual',
+                status: 'pending',
                 progress_id: nil,
                 error: nil
               }
@@ -138,7 +156,7 @@ module Admin
       def executable_step_signatures(workflow)
         workflow.stages.flat_map do |stage|
           stage.branches.flat_map do |branch|
-            branch.steps.select(&:numbered).map { |step| "#{step.resource_key}:#{step.operation_key}" }
+            branch.steps.map { |step| "#{step.resource_key}:#{step.operation_key}" }
           end
         end
       end
@@ -167,7 +185,7 @@ module Admin
       end
 
       def workflow_percentage(progress, workflow)
-        return 100 if progress[:state] == 'completed'
+        return 100 if progress[:state].in?(%w[completed partial])
 
         total = workflow[:total_steps].to_i
         return progress[:percentage].to_i.clamp(0, 100) unless total.positive?
