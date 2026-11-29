@@ -90,7 +90,8 @@ module Admin
       end
     end
 
-    # 受け取る値は編集できる項目から作るので、編集できる項目はモデルの列でなければならない（列でない名前を受け取ると保存で落ちる）
+    # 受け取る値は編集できる項目から作るので（Resource#strong_parameters）、編集できる項目はモデルの列でなければならない
+    # （列でない名前を受け取ると保存で落ちる）
     test 'editable fields are model columns and are what the update accepts' do
       ResourceRegistry.all.each_value do |resource|
         resource.form_fields.each do |field|
@@ -107,11 +108,14 @@ module Admin
       assert_equal :text, builder.send(:field, :url, label: 'URL', readonly: true).type
     end
 
-    test 'strong parameters cannot be listed apart from the fields' do
+    test 'strong parameters and other unknown keys cannot be given to a resource' do
       builder = Class.new { include ResourceRegistryBuilder }.new
 
       assert_raises(ArgumentError) do
         builder.send(:resource, key: :song, model: Song, label: '配信曲', title: :title, fields: [], strong_parameters: %i[title], list: nil)
+      end
+      assert_raises(ArgumentError) do
+        builder.send(:resource, key: :song, model: Song, label: '配信曲', title: :title, fields: [], list: nil, serach: [])
       end
     end
 

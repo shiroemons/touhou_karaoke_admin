@@ -12,7 +12,6 @@ module Admin
     :filters,
     :fields,
     :operations,
-    :strong_parameters,
     :list
   ) do
     def controller_name
@@ -29,6 +28,11 @@ module Admin
 
     def form_fields
       fields.reject(&:readonly)
+    end
+
+    # 受け取る値は編集できる項目から作る（入力欄と受け取る値がずれると、保存したと出て値が黙って捨てられる）
+    def strong_parameters
+      form_fields.map(&:name)
     end
 
     def filter_by_name(name)

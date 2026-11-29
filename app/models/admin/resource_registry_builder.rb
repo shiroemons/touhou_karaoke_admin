@@ -4,6 +4,8 @@ module Admin
   module ResourceRegistryBuilder
     FIELD_DEFAULTS = { type: :text, readonly: false, options: nil }.freeze
     OPERATION_SELECTIONS = %i[none list].freeze
+    # resource に渡せるキー。知らないキーは止める（strong_parameters のように、ほかから作る値を書いても黙って無視されないように）
+    RESOURCE_KEYS = %i[key model label title includes order search filters fields operations list].freeze
 
     private
 
@@ -46,9 +48,8 @@ module Admin
     end
 
     def resource(**attributes)
-      raise ArgumentError, 'strong_parameters are derived from the editable fields' if attributes.key?(:strong_parameters)
-
-      fields = attributes.fetch(:fields)
+      unknown_keys = attributes.keys - RESOURCE_KEYS
+      raise ArgumentError, "unknown resource attributes: #{unknown_keys.join(', ')}" if unknown_keys.any?
 
       Resource.new(
         key: attributes.fetch(:key),
@@ -59,10 +60,8 @@ module Admin
         order: attributes.fetch(:order, nil),
         search: attributes.fetch(:search, []),
         filters: attributes.fetch(:filters, []),
-        fields:,
+        fields: attributes.fetch(:fields),
         operations: attributes.fetch(:operations, []),
-        # 受け取る値は編集できる項目から作る（入力欄と受け取る値がずれると、保存したと出て値が黙って捨てられる）
-        strong_parameters: fields.reject(&:readonly).map(&:name),
         list: attributes.fetch(:list)
       )
     end
