@@ -31,7 +31,7 @@
   <div class="<%= dialog ? "edit-dialog-actions" : "flex flex-wrap items-center gap-3" %>">
     <button type="submit" class="btn btn-primary" data-turbo-submits-with="<%= record.persisted? ? "保存中…" : "追加中…" %>"><%= record.persisted? ? "保存" : "追加" %></button>
     <% if dialog %>
-      <button type="button" class="btn btn-ghost" data-action="edit-dialog#close">キャンセル</button>
+      <button type="button" class="btn btn-ghost" data-action="edit-dialog#close" data-edit-dialog-target="closer">キャンセル</button>
     <% else %>
       <%= link_to "キャンセル", record.persisted? ? admin_resource_path(resource, record) : admin_index_return_path(resource), class: "btn btn-ghost" %>
     <% end %>

@@ -28,6 +28,8 @@ module Admin
       assert_select 'input[autofocus][name="song[youtube_url]"]'
       # キャンセルはダイアログを閉じるボタンで、ページを移るリンクではない
       assert_select 'button[type="button"][data-action="edit-dialog#close"]', text: 'キャンセル'
+      # 保存を送っている間は、キャンセルを押せなくする（コントローラーが closer として探す）
+      assert_select 'button[data-action="edit-dialog#close"][data-edit-dialog-target="closer"]', text: 'キャンセル'
       assert_select 'a', text: 'キャンセル', count: 0
       assert_select '.edit-dialog-actions button[type="submit"][data-turbo-submits-with]'
     end
@@ -116,6 +118,27 @@ module Admin
       assert_equal '保存前の機種', model.reload.name
     end
 
+    # 空の名前で保存に失敗すると、@record には入れかけの値が残る。見出し（ダイアログの名前）は保存前の名前にする
+    test 'a failed dialog update keeps the heading with the name before the change' do
+      model = create_delivery_model(name: '見出しの機種')
+
+      patch admin_karaoke_delivery_model_path(model), params: { karaoke_delivery_model: { name: '' } }, headers: DIALOG
+
+      assert_response :unprocessable_content
+      assert_select 'h1#admin-edit-dialog-title', text: '見出しの機種を編集'
+    end
+
+    test 'a failed plain update keeps the heading and the breadcrumb with the name before the change' do
+      model = create_delivery_model(name: '見出しの機種')
+
+      patch admin_karaoke_delivery_model_path(model), params: { karaoke_delivery_model: { name: '' } }
+
+      assert_response :unprocessable_content
+      assert_select 'h1#admin-form-heading', text: '見出しの機種を編集'
+      assert_select '.breadcrumbs li a', text: '見出しの機種'
+      assert_select '.breadcrumbs li[aria-current="page"]', text: '編集'
+    end
+
     test 'a failed dialog update for a duplicate circle name is refused in the frame' do
       Circle.create!(name: '重複するサークル')
       circle = Circle.create!(name: '重複させるサークル')
@@ -138,6 +161,33 @@ module Admin
       assert_response :unprocessable_content
       assert_select '#admin-main'
       assert_select '#admin-main [autofocus]', 0
+    end
+
+    # --- 入力欄・閉じるボタン ---
+
+    # URL の欄は、スマホで URL 用のキーボードを出し、勝手な大文字化・自動修正を止める。type は text のまま（ブラウザの検証で送信を止めない）
+    test 'url inputs carry url keyboard hints while staying text inputs' do
+      song = create_song
+
+      get edit_admin_song_path(song), headers: DIALOG
+
+      assert_select 'input[name="song[youtube_url]"][type="text"][inputmode="url"][autocapitalize="none"][autocorrect="off"][spellcheck="false"]'
+    end
+
+    test 'non url inputs do not get the url keyboard hint' do
+      circle = Circle.create!(name: 'ヒントのないサークル')
+
+      get edit_admin_circle_path(circle), headers: DIALOG
+
+      assert_select 'input[name="circle[name]"]'
+      assert_select 'input[name="circle[name]"][inputmode]', 0
+    end
+
+    # × はレイアウト側（admin/ui/_edit_dialog）にあるので、詳細ページで確かめる
+    test 'the close button of the dialog is a closer target' do
+      get admin_song_path(create_song)
+
+      assert_select 'dialog#admin-edit-dialog button.edit-dialog-close[data-action="edit-dialog#close"][data-edit-dialog-target="closer"]', 1
     end
 
     # --- 詳細ページの編集ボタン ---

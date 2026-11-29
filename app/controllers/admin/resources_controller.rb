@@ -54,6 +54,9 @@ module Admin
 
     def update
       authorize @record
+      # 見出し（ダイアログの名前にもなる）は、保存する前の値で作る。保存できなかったときの @record には入れた値が残っていて、
+      # 名前を空にすると「を編集」だけになり、何を直しているのか分からなくなる
+      @record_title = helpers.admin_record_title(@resource, @record)
 
       if @record.update(resource_params)
         ChangeLog.record_update!(resource: @resource, record: @record, actor_name: current_user.name)

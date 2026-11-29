@@ -1,4 +1,5 @@
-<% record_title = admin_record_title(@resource, @record) %>
+<%# 保存できずに描き直すときは、保存する前の値で作った見出し（@record_title）を使う %>
+<% record_title = @record_title || admin_record_title(@resource, @record) %>
 <% admin_page_title("#{record_title}を編集") %>
 <% content_for :breadcrumbs do %>
   <li><%= link_to @resource.label, admin_index_return_path(@resource) %></li>

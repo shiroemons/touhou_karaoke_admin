@@ -69,6 +69,26 @@ class AdminEditDialogTest < ApplicationSystemTestCase
     assert_equal '改名したいサークル', circle.reload.name
   end
 
+  # Rails はフォームを描くたびに authenticity_token を別の値で包む。比べる値に入っていると、描き直したあとは何も変えていなくても「変えた」になる
+  test 'closing after a refused save without changing anything does not ask for confirmation' do
+    Circle.create!(name: '先にあるサークル')
+    circle = Circle.create!(name: '改名したいサークル')
+
+    visit admin_circle_path(circle)
+    click_on '名前を編集'
+    fill_in 'circle_name', with: '先にあるサークル'
+    within('dialog#admin-edit-dialog') { click_on '保存' }
+    # Turbo は描き直してから少し待って、エラー要約にフォーカスを移す。移る前に打ち始めると、途中の文字がエラー要約に取られる
+    assert_selector 'dialog#admin-edit-dialog[open] [data-admin-form-error-summary]:focus'
+
+    # 名前を開いたときの値に戻せば、描き直したフォームも開いたときと同じ値になる
+    fill_in 'circle_name', with: '改名したいサークル'
+    within('dialog#admin-edit-dialog') { click_on 'キャンセル' }
+
+    assert_no_selector 'dialog#admin-edit-dialog[open]'
+    assert_no_selector 'dialog#admin-confirm[open]'
+  end
+
   # 外部リンクの欄は詳細ページの下のほうにある。保存で読み直しても、見ていた場所から動かさない
   test 'saving keeps the scroll position of the detail page' do
     page.driver.browser.manage.window.resize_to(1000, 420)
