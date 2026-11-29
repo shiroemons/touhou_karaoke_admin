@@ -175,7 +175,8 @@ module Admin
       assert_select 'script[src*="/admin_next"]'
       assert_select 'h1', text: '詳細の候補'
       assert_select 'a[href=?][target="_blank"]', 'https://example.com/joysound/detail'
-      assert_select '[data-admin-detail-services]', text: /家庭用: あり.*スマホ: なし/m
+      # 「・」の前に空白を入れない
+      assert_select '[data-admin-detail-services]', text: '家庭用: あり・スマホ: なし'
       assert_select '[data-admin-detail-registration="registered"] a[href=?]', admin_song_path(song)
       assert_select '[data-admin-detail-registration="registered"]', text: /登録済み/
     end

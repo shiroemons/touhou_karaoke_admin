@@ -12,8 +12,7 @@
     <dd class="min-w-0 break-all"><%= admin_external_link(record.url) %></dd>
     <dt class="text-muted">対応サービス</dt>
     <dd data-admin-detail-services>
-      家庭用: <%= record.home_karaoke_enabled ? "あり" : "なし" %>
-      ・スマホ: <%= record.smartphone_service_enabled ? "あり" : "なし" %>
+      家庭用: <%= record.home_karaoke_enabled ? "あり" : "なし" %>・スマホ: <%= record.smartphone_service_enabled ? "あり" : "なし" %>
     </dd>
     <dt class="text-muted">取得日</dt>
     <dd><%= admin_time(record.created_at) %></dd>
