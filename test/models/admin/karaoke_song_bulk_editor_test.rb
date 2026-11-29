@@ -349,6 +349,22 @@ module Admin
       assert_equal 'update', Admin::ChangeLog.last.event
     end
 
+    # 付け替えと履歴は同じトランザクション。履歴が書けなければ、履歴のない付け替えを残さない
+    test 'update_original_songs_for leaves the links unchanged when the change log cannot be written' do
+      song = create_song
+      original_song = create_original_song(title: 'Rolled Back Original')
+      record_update = Admin::ChangeLog.method(:record_update!)
+      Admin::ChangeLog.define_singleton_method(:record_update!) { |**| raise ActiveRecord::ActiveRecordError, '履歴を書けません' }
+
+      assert_raises(ActiveRecord::ActiveRecordError) do
+        KaraokeSongBulkEditor.new(actor_name: '管理者').update_original_songs_for(song, original_song.title)
+      end
+
+      assert_empty song.reload.original_songs
+    ensure
+      Admin::ChangeLog.define_singleton_method(:record_update!, record_update)
+    end
+
     test 'update_original_songs_for skips saving when the requested original songs are unchanged' do
       original_song = create_original_song(title: 'Unchanged Individual Original')
       song = create_song

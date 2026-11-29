@@ -95,12 +95,13 @@ module Admin
 
       before_codes = song.original_songs.map(&:code).sort
       before_titles = song.original_songs.map(&:title)
-      song.original_songs = original_songs
-      return Result.new(updated_count: 0, skipped_count: 1, errors: []) if before_codes == song.original_songs.map(&:code).sort
+      return Result.new(updated_count: 0, skipped_count: 1, errors: []) if before_codes == original_songs.map(&:code).sort
 
-      original_songs_change = original_songs_change_log_field(changed: true, before_titles:, after_titles: song.original_songs.map(&:title))
+      original_songs_change = original_songs_change_log_field(changed: true, before_titles:, after_titles: original_songs.map(&:title))
 
+      # 付け替えは代入した時点で中間の表に書くので、履歴と同じトランザクションの中で代入する（履歴が書けなければ付け替えも戻す）
       Song.transaction do
+        song.original_songs = original_songs
         song.save!
         ChangeLog.record_update!(resource: song_resource, record: song, actor_name:, extra_changed_fields: original_songs_change)
       end
