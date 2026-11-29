@@ -10,15 +10,19 @@
   <section class="panel panel-section grid gap-3" aria-labelledby="admin-deadline-months-title" data-admin-deadline-months="<%= outlook.active_count %>">
     <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
       <h2 id="admin-deadline-months-title" class="font-semibold">月別の配信期限</h2>
-      <p class="text-sm text-muted">
-        <span class="whitespace-nowrap"><%= month_label.call(first_month) %>〜<%= month_label.call(last_month) %></span><span class="whitespace-nowrap">・期限内 <span class="font-semibold text-base-content tabular-nums"><%= admin_count(outlook.active_count, "件") %></span></span>
-        <%# 棒は期限内だけなので、いちばん急ぐ期限切れを横に出す（押すとチップと同じ絞り込み）。
-            狭い幅でも、期限内・期限切れの呼び名と件数は分けずに折り返す %>
-        <% if outlook.expired_count.positive? %>
-          <span class="whitespace-nowrap">・<%= link_to admin_resources_path(resource, Admin::Metrics.fetch(:expired_music_posts).path_options), class: "link font-semibold text-error tabular-nums",
-                                                      data: { admin_deadline_expired: outlook.expired_count } do %>期限切れ <%= admin_count(outlook.expired_count, "件") %><% end %></span>
-        <% end %>
-      </p>
+      <%# 棒は期限内だけなので、いちばん急ぐ期限切れを横に出す（押すとチップと同じ絞り込み）。
+          期間・期限内・期限切れは、それぞれ途中で折り返さない。区切りの「・」は前のまとまりの終わりに付け、
+          そのあとの <wbr> で折り返す（「・」が行の頭に来ないように。間に空白は入れない） %>
+      <% expired = outlook.expired_count.positive? %>
+      <% segments = [tag.span("#{month_label.call(first_month)}〜#{month_label.call(last_month)}・", class: "whitespace-nowrap"),
+                     tag.span(safe_join(["期限内 ", tag.span(admin_count(outlook.active_count, "件"), class: "font-semibold text-base-content tabular-nums"), ("・" if expired)]),
+                              class: "whitespace-nowrap")] %>
+      <% if expired %>
+        <% segments << link_to(safe_join(["期限切れ ", admin_count(outlook.expired_count, "件")]),
+                               admin_resources_path(resource, Admin::Metrics.fetch(:expired_music_posts).path_options),
+                               class: "link font-semibold text-error tabular-nums whitespace-nowrap", data: { admin_deadline_expired: outlook.expired_count }) %>
+      <% end %>
+      <p class="text-sm text-muted"><%= safe_join(segments, tag.wbr) %></p>
     </div>
     <div role="img" aria-label="月別の配信期限: <%= spoken.join("、") %>">
       <%# 棒は 72px を上限に、いちばん多い月を基準にした高さ。0 件の月は棒を出さず数字だけ %>
