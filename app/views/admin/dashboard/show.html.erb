@@ -36,7 +36,7 @@
           <li>
             <%= link_to admin_workflow_path, class: "row-item", data: { admin_home_full_update: true } do %>
               <span class="row-main">
-                <span class="row-label">全体更新</span>
+                <span>全体更新</span>
                 <% if full_update&.finished_at %>
                   <span class="row-note">
                     <%= admin_time(full_update.finished_at) %>

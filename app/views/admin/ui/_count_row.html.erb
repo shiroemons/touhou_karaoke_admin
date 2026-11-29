@@ -1,7 +1,7 @@
 <%# 件数の 1 行（行ぜんぶが押せる）。行き先が PC 専用の画面なら、スマホでは同じ件数の一覧（mobile_path）へ移る %>
 <% content = capture do %>
   <span class="row-main">
-    <span class="row-label"><%= row.metric.label %></span>
+    <span><%= row.metric.label %></span>
     <% if row.note.present? %><span class="row-note"><%= row.note %></span><% end %>
   </span>
   <span class="row-value"><%= admin_count(row.count, row.metric.unit) %></span>

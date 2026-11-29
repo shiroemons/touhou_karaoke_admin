@@ -17,7 +17,7 @@ module Admin
         assert_select 'input[type="search"][name="q"][aria-keyshortcuts="/"]'
       end
       # 一覧の検索バーがあるので、ヘッダーの検索窓は出さない
-      assert_select '.header-search-area', 0
+      assert_select '[data-controller="global-search"]', 0
       # 配信曲は取り込みでだけ増えるので、追加の入口を出さない（権限が決める）
       assert_select '[data-admin-new-link]', 0
       # 配信URL編集へは Turbo で移る（表が広いので PC だけに出す）

@@ -7,7 +7,7 @@
   </nav>
   <%# 一覧ページでは一覧の検索バーがあるので、ヘッダーの窓は出さない（窓が 2 つ並ばないように） %>
   <% unless content_for?(:list_search) %>
-    <div class="header-search-area" data-controller="global-search" data-global-search-open-class="is-search-open" data-action="keydown@document->global-search#shortcut">
+    <div data-controller="global-search" data-global-search-open-class="is-search-open" data-action="keydown@document->global-search#shortcut">
       <%= form_with url: admin_songs_path, method: :get, class: "header-search", html: { role: "search" } do %>
         <label class="input input-sm header-search-field">
           <%= admin_icon("search") %>
