@@ -38,6 +38,16 @@ module Admin
       assert_equal '処理中にエラーが発生しました', progress.announcement
     end
 
+    test 'a workflow does not show its step record as the detail text' do
+      workflow_payload = payload(state: 'running', label: '全体更新を実行しています', steps: [step('dam', 'DAM', '候補一覧を取得', 'running')])
+      # フローの進捗は、detail の列に手順の記録（JSON）を持っている
+      workflow = RunProgress.new('run-1', workflow_payload.merge(detail: { workflow_key: 'full', steps: [] }.to_json))
+      operation = RunProgress.new('run-2', { state: 'completed', label: '完了しました', percentage: 100, detail: 'DB変更: 追加1件' })
+
+      assert_nil workflow.detail
+      assert_equal 'DB変更: 追加1件', operation.detail
+    end
+
     test 'an unknown run has no lanes and is not active' do
       progress = RunProgress.unknown('missing')
 

@@ -100,7 +100,10 @@ module Admin
         assert_select "turbo-frame#admin-progress-#{run_id}[target=\"_top\"] [data-admin-progress=\"queued\"]"
         assert_select 'progress[value="0"][max="100"][aria-labelledby]'
         assert_select '[data-admin-progress-lane="dam"]', text: %r{手順1/3：DAM候補一覧を取得}
+        # 手順の記録（JSON）を文として出さない
+        assert_select '[data-admin-progress-detail]', 0
       end
+      assert_not_includes response.body, '&quot;workflow_key&quot;'
       assert_select "form[action='#{admin_run_workflow_path('full')}'] button[disabled]"
       assert_select "form[action='#{admin_run_workflow_path('dam')}'] button[disabled]"
     end
@@ -189,7 +192,9 @@ module Admin
       assert_response :success
       assert_select "turbo-frame#admin-progress-#{run_id} [data-admin-progress=\"queued\"]" do
         assert_select '[data-admin-progress-lane]', 3
+        assert_select '[data-admin-progress-detail]', 0
       end
+      assert_not_includes response.body, '&quot;workflow_key&quot;', '読み直しでも手順の記録（JSON）を文として出さない'
       assert_not_includes response.body, '<body', 'frame の応答にはレイアウトを付けない'
       assert_empty statements.grep(/COUNT\(/i), '進捗の読み直しで件数を数えてはいけない'
       assert_operator statements.size, :<=, 3, statements.join("\n")

@@ -34,8 +34,10 @@ module Admin
       payload[:label]
     end
 
+    # 単発の操作の結果の文（「DB変更: 追加1件」など）。フローの進捗は同じ列に手順の記録（JSON）を持つので、
+    # 文としては出さない（手順の進み具合はレーンで出す）
     def detail
-      payload[:detail]
+      payload[:detail] unless payload.key?(:workflow)
     end
 
     def percentage
