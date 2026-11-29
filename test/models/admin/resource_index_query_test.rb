@@ -46,11 +46,13 @@ module Admin
       assert_equal [matched.third.id], query.records.map(&:id)
     end
 
+    # 最後のページへの丸めを確かめるので、ページを 2 つにする（1 ページだと最初と最後が同じで、丸めが壊れても落ちない）
     test 'invalid pagination parameters fall back to the first and last pages' do
-      Circle.create!(name: 'Pagination Circle')
+      per_page = ResourceRegistry.fetch(:circle).list.per_page
+      (per_page + 1).times { |index| Circle.create!(name: "Pagination Circle #{index}") }
 
       assert_equal 1, circle_query(page: -1).page
-      assert_equal 1, circle_query(page: 10**12).page
+      assert_equal 2, circle_query(page: 10**12).page
       assert_equal ResourceRegistry.fetch(:circle).list.per_page, circle_query(per_page: 999).per_page
     end
 
