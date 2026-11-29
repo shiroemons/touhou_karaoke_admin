@@ -48,7 +48,8 @@ module Admin
     delegate :page, :total_pages, to: :page_window
     delegate :per_page, to: :list
 
-    # 効いている絞り込み。知らない名前や、フィルターの種類に合わない値（1 つの値のところに配列など）は捨てる。
+    # 効いている絞り込み。知らない名前や、フィルターの種類に合わない値（選択肢にない値・Hash など）は捨てる。
+    # 配列で来た値は、どれも選択肢にあれば先頭の 1 つとして読む。
     # 画面のラベルや戻り先もこれを使うので、URL を書き換えられても 500 にならない
     def active_filters
       @active_filters ||= raw_filters.each_with_object({}) do |(name, value), result|
@@ -128,7 +129,7 @@ module Admin
       raw.is_a?(Hash) ? raw : {}
     end
 
-    # フィルターの種類ごとの値の形: presence_groups は { 列 => present/missing }、checkboxes は選択肢の配列、
+    # フィルターの種類ごとの値の形: presence_groups は { 列 => present/missing }、
     # reference は ID やコード 1 つ（形だけ確かめる）、ほかは選択肢 1 つ
     def normalized_filter_value(filter, value)
       return (value if valid_presence_group_filter?(filter, value)) if filter.type == :presence_groups
@@ -139,7 +140,7 @@ module Admin
       choices = filter.options.keys.map(&:to_s)
       return unless values.present? && values.all? { |item| choices.include?(item) }
 
-      filter.type == :checkboxes ? values : values.first
+      values.first
     end
 
     def sanitized_filter_value(value)
