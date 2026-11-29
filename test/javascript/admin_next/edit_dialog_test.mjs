@@ -8,7 +8,7 @@ const read = (path) => readFile(new URL(`../../../app/javascript/admin_next/${pa
 const toUrl = (source) => `data:text/javascript;base64,${Buffer.from(source).toString("base64")}`
 
 const libUrl = toUrl(await read("lib/edit_dialog.js"))
-const { closesOnEscape, changedSince, comparableValues, DISCARD_MESSAGE, DISCARD_LABEL } = await import(libUrl)
+const { closesOnEscape, composingEscape, changedSince, comparableValues, DISCARD_MESSAGE, DISCARD_LABEL } = await import(libUrl)
 
 const calls = { confirm: [], visit: [] }
 let answer = true
@@ -184,7 +184,7 @@ test("close は、変えていれば確認する。やめると開いたまま�
   assert.equal(element.open, false)
 })
 
-test("keydown は、Escape なら止めて閉じる要求を出す。変換中の Escape やほかのキーは触らない", async () => {
+test("keydown は、Escape なら止めて閉じる要求を出す。ほかのキーは触らない", async () => {
   reset()
   const { controller, frame, element } = build()
   element.open = true
@@ -199,11 +199,35 @@ test("keydown は、Escape なら止めて閉じる要求を出す。変換中�
   assert.equal(calls.confirm.length, 1)
   assert.equal(element.open, true)
 
-  for (const event of [keyEvent({ isComposing: true }), keyEvent({ keyCode: 229 }), keyEvent({ key: "a", keyCode: 65 })]) {
-    controller.keydown(event)
-    assert.equal(event.defaultPrevented, false)
-  }
+  const other = keyEvent({ key: "a", keyCode: 65 })
+  controller.keydown(other)
+  assert.equal(other.defaultPrevented, false)
   assert.equal(calls.confirm.length, 1)
+})
+
+// Chrome は keyCode 27 のまま届いた変換中の Esc を、変換を確定してから閉じる要求（cancel）にする。
+// 止めないと、確定した文字で「変えた」になり、変換を取り消したつもりが「閉じますか？」と聞かれる
+test("keydown は、変換中の Escape を止めてブラウザの閉じる要求にさせず、自分でも閉じない・確かめない", async () => {
+  reset()
+  const { controller, frame, element } = build()
+  element.open = true
+  controller.remember(rendered(controller.frameTarget))
+  frame.form.values = "変換中の値"
+
+  for (const event of [keyEvent({ isComposing: true }), keyEvent({ keyCode: 229 }), keyEvent({ isComposing: true, keyCode: 229 })]) {
+    controller.keydown(event)
+    assert.equal(event.defaultPrevented, true)
+  }
+  await new Promise((resolve) => setImmediate(resolve))
+  assert.equal(calls.confirm.length, 0)
+  assert.equal(element.open, true)
+})
+
+test("composingEscape は、変換中（isComposing・keyCode 229）の Escape だけ。ほかのキーや変換していない Escape は違う", () => {
+  assert.equal(composingEscape({ key: "Escape", isComposing: true, keyCode: 27 }), true)
+  assert.equal(composingEscape({ key: "Escape", isComposing: false, keyCode: 229 }), true)
+  assert.equal(composingEscape({ key: "Escape", isComposing: false, keyCode: 27 }), false)
+  assert.equal(composingEscape({ key: "Enter", isComposing: true, keyCode: 229 }), false)
 })
 
 test("cancel は、変えていて止められる要求のときだけ止めて確かめる。止められない要求はそのまま閉じさせる", async () => {

@@ -13,11 +13,12 @@ const UNCOMPARED_NAMES = new Set(["authenticity_token"])
 export const comparableValues = (entries) =>
   JSON.stringify(Array.from(entries, ([name, value]) => [name, String(value)]).filter(([name]) => !UNCOMPARED_NAMES.has(name)))
 
-// ダイアログを閉じる Esc か。日本語入力の変換中の Esc は変換の取り消しなので、閉じない
-// （isComposing は Chrome・Firefox。Safari は変換を終える keydown で isComposing を立てず、keyCode を 229 にする）。
-// 中の部品（候補の一覧など）が先に受けて止めた Esc も、閉じない
-export const closesOnEscape = (event) =>
-  event.key === "Escape" && !event.defaultPrevented && !event.isComposing && event.keyCode !== 229
+// 日本語入力の変換中の Esc か。変換の取り消しなので、IME のもの
+// （isComposing は Chrome・Firefox。Safari は変換を終える keydown で isComposing を立てず、keyCode を 229 にする）
+export const composingEscape = (event) => event.key === "Escape" && (event.isComposing || event.keyCode === 229)
+
+// ダイアログを閉じる Esc か。変換中の Esc と、中の部品（候補の一覧など）が先に受けて止めた Esc は、閉じない
+export const closesOnEscape = (event) => event.key === "Escape" && !event.defaultPrevented && !composingEscape(event)
 
 // 開いたときとフォームの値が違うか。開いたときの値（initial）がまだないとき（読み込み中）は、変えていないものとして扱う
 export const changedSince = (initial, current) => initial !== undefined && current !== initial

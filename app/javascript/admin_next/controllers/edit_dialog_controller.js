@@ -1,7 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 import { visit } from "@hotwired/turbo"
 import { confirmWithDialog } from "../lib/confirm"
-import { DISCARD_DETAIL, DISCARD_LABEL, DISCARD_MESSAGE, changedSince, closesOnEscape, comparableValues } from "../lib/edit_dialog"
+import { DISCARD_DETAIL, DISCARD_LABEL, DISCARD_MESSAGE, changedSince, closesOnEscape, comparableValues, composingEscape } from "../lib/edit_dialog"
 
 // 編集のダイアログ（admin/ui/_edit_dialog）。編集ボタン（data-turbo-frame で中の枠を指すリンク）が枠に編集ページを読み込ませ、
 // その読み込みが始まったら開く。開くのも閉じるのもブラウザの <dialog> に任せる（フォーカスを閉じ込める・閉じたら押したボタンへ戻すのも
@@ -41,8 +41,14 @@ export default class extends Controller {
 
   // Esc はここで受け、ブラウザには閉じさせない（keydown を止めると、ブラウザは閉じる要求を出さない）。
   // ブラウザの cancel に任せると、確認を出して止めたあとの 2 回目の Esc が止められず（ユーザーの操作が挟まらないと止められない決まり）、
-  // 入れた値が消える
+  // 入れた値が消える。
+  // 変換中の Esc は、閉じないうえに、ブラウザの閉じる要求にもさせない（Chrome は keyCode 27 のまま届いた変換中の Esc を、
+  // 変換を確定してから閉じる要求にする。確定した文字で「変えた」になり、変換を取り消したつもりが「閉じますか？」と聞かれる）
   keydown(event) {
+    if (composingEscape(event)) {
+      event.preventDefault()
+      return
+    }
     if (!closesOnEscape(event)) return
 
     event.preventDefault()
