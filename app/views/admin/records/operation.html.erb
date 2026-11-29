@@ -5,6 +5,8 @@
   <li aria-current="page"><%= title %></li>
 <% end %>
 <% download = @operation.response == :download %>
+<%# 「プレビューのみ」を外すと消す・書き換える操作は、結果を TSV で受け取っても「書き出す」とは呼ばない（押す前に、消えるのかが分からなくなる） %>
+<% export_only = download && @operation.inputs.none? { |input| input[:name] == :dry_run } %>
 <% file_input = @operation.inputs.any? { |input| input[:type] == :file } %>
 <div class="page-stack max-w-3xl">
   <section class="panel panel-section" aria-labelledby="admin-operation-heading" data-admin-operation="<%= @operation.key %>">
@@ -67,7 +69,7 @@
       <div class="flex flex-wrap items-center gap-3">
         <%= button_tag type: :submit, class: "btn btn-primary",
                        data: { turbo_confirm: @operation.confirmation, admin_confirm_detail: (@operation.description if @operation.confirmation) }.compact do %>
-          <%= admin_icon(download ? "download" : "play") %><%= download ? "書き出す" : "実行する" %>
+          <%= admin_icon(export_only ? "download" : "play") %><%= export_only ? "書き出す" : "実行する" %>
         <% end %>
         <%= link_to "一覧へ戻る", admin_index_return_path(@resource), class: "btn btn-ghost" %>
       </div>

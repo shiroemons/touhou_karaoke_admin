@@ -225,6 +225,8 @@ module Admin
       get admin_circle_path(empty)
       assert_confirmation_prompt "form[action='#{admin_circle_path(empty)}']",
                                  'サークル「削除するサークル」を削除します。この操作は取り消せません。削除してよろしいですか？'
+      # 確認の実行ボタンは「実行する」ではなく、動詞をそのまま出す
+      assert_select "form[action='#{admin_circle_path(empty)}'][data-admin-confirm-label='削除する']"
 
       assert_difference -> { Circle.count }, -1 do
         delete admin_circle_path(empty)
