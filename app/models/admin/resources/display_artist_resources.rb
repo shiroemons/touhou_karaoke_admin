@@ -54,6 +54,8 @@ module Admin
               group: '検証・削除',
               response: :download,
               confirmation: '楽曲が紐づいていないアーティストを削除します。実行しますか？',
+              # ホームの「孤立アーティスト」と同じ件数を、消す前に見せる
+              metric: :orphan_artists,
               inputs: [
                 { name: :dry_run, label: 'プレビューのみ', description: '削除せず対象を確認する', type: :checkbox, checked: true, required: false },
                 { name: :export_tsv, label: '削除結果TSV', description: '削除したアーティストをTSVで出力する', type: :checkbox, checked: true, required: false }

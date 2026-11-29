@@ -39,6 +39,15 @@
         </div>
       <% end %>
 
+      <% if @operation.metric %>
+        <% metric = Admin::Metrics.fetch(@operation.metric) %>
+        <% metric_count = admin_metric_counter.count(metric.key) %>
+        <p class="text-sm" data-admin-operation-metric="<%= metric_count %>">
+          対象：<%= metric.label %>（<%= admin_count(metric_count, metric.unit) %>）
+          <%= link_to "一覧で見る", admin_resources_path(metric.resource, metric.path_options), class: "link ms-2" %>
+        </p>
+      <% end %>
+
       <% @operation.inputs.each do |input| %>
         <% input_id = "admin-operation-#{input[:name]}" %>
         <% required = input.fetch(:required, true) %>

@@ -222,10 +222,19 @@ module Admin
     # --- 操作（外部サイトには触らない） ---
 
     test 'the orphan cleanup page offers the dry run and the TSV output, both on by default' do
+      orphan = create_display_artist(name: '曲のないアーティスト')
+      create_song(display_artist: create_display_artist(name: '曲のあるアーティスト'))
+
       get operation_admin_display_artists_path(operation: 'cleanup_orphan_display_artists')
 
       assert_response :success
       assert_select 'h1', text: '孤立アーティストを削除'
+      # 消す前に、ホームの「孤立アーティスト」と同じ件数と、その一覧への道を出す
+      count = DisplayArtist.where.missing(:songs).count
+      assert_includes DisplayArtist.where.missing(:songs), orphan
+      assert_select "[data-admin-operation-metric=\"#{count}\"]", text: /対象：孤立アーティスト（#{count}件）/ do
+        assert_select 'a[href=?]', admin_display_artists_path(filters: { songs: 'blank' }), text: '一覧で見る'
+      end
       assert_select 'input[type="checkbox"][name="operation_fields[dry_run]"][checked="checked"]'
       assert_select 'input[type="checkbox"][name="operation_fields[export_tsv]"][checked="checked"]'
       assert_select 'label', text: /削除せず対象を確認する/

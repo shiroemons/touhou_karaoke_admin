@@ -41,7 +41,8 @@ module Admin
         async: attributes.fetch(:async, false),
         repeat_while_created: attributes.fetch(:repeat_while_created, false),
         retry_strategy: attributes.fetch(:retry_strategy, default_retry_strategy(attributes)),
-        max_attempts: attributes.fetch(:max_attempts, 1)
+        max_attempts: attributes.fetch(:max_attempts, 1),
+        metric: attributes.fetch(:metric, nil)
       )
     end
 

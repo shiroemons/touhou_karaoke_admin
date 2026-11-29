@@ -177,6 +177,16 @@ module Admin
       end
     end
 
+    # 対象の件数の指標は、同じリソースの件数を数えるものだけ（名前の誤りや、別のものの件数を出さない）
+    test 'operation metrics exist and count the same resource' do
+      operations = ResourceRegistry.all.values.flat_map { |resource| resource.operations.select(&:metric).map { |operation| [resource, operation] } }
+
+      assert_not_empty operations
+      operations.each do |resource, operation|
+        assert_equal resource.key, Metrics.fetch(operation.metric).resource_key, "#{resource.key}.#{operation.key}"
+      end
+    end
+
     test 'repeatable operations declare repeat retry strategy' do
       ResourceRegistry.all.each_value do |resource|
         resource.operations.select(&:repeat_while_created).each do |operation|
