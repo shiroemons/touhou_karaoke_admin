@@ -42,6 +42,17 @@ module Admin
       )
     end
 
+    test 'rows with the same sort value and title are ordered by id so that pages do not overlap' do
+      artist = create_display_artist(name: 'Delivery Tie Artist')
+      created_at = 1.day.ago
+      songs = Array.new(3) { create_song(display_artist: artist, title: 'Delivery Tie Song', created_at:) }
+
+      query = KaraokeSongDeliveryUrlBulkEditQuery.new(scope: Song.all, params: { q: 'Delivery Tie', sort: 'created_at', direction: 'desc' }, karaoke_type_options: [])
+
+      assert_equal songs.map(&:id).sort, query.songs.map(&:id)
+      assert_match(/ORDER BY .*"songs"\."title" ASC, "songs"\."id" ASC/, query.songs.to_sql)
+    end
+
     test 'searches the same fields as the song list and not the url' do
       artist = create_display_artist(name: 'Query Search Artist', name_reading: 'くえりーあーてぃすと')
       matching_song = create_song(display_artist: artist, title: 'Query Search Song', url: 'https://example.com/query-url-only-needle')

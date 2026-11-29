@@ -109,9 +109,10 @@ module Admin
       scoped.where(karaoke_type:)
     end
 
+    # 並びの値と曲名が同じ行は id で決める（決めないと、ページの境目で行が重なったり抜けたりする）
     def apply_order(scoped)
       sort_expression = SORT_OPTIONS.fetch(sort)
-      scoped.reorder(Arel.sql("#{sort_expression} #{direction.upcase}"), title: :asc)
+      scoped.reorder(Arel.sql("#{sort_expression} #{direction.upcase}"), title: :asc, id: :asc)
     end
 
     def scalar_param(key)
