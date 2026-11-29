@@ -11,7 +11,7 @@
     <p class="min-w-0 break-all text-sm"><%= admin_external_link(record.url) %></p>
   <% end %>
   <% if policy(record).update? %>
-    <p><%= link_to safe_join([admin_icon("pencil"), "読み・URL を編集"]), edit_admin_resource_path(resource, record), class: "btn btn-sm" %></p>
+    <p><%= admin_edit_link(resource, record, "読み・URL を編集") %></p>
   <% end %>
 </section>
 

@@ -31,8 +31,12 @@ module Admin
       render 'admin/records/new'
     end
 
+    # 詳細ページの編集ボタン（admin_edit_link）からは、編集のダイアログの枠が読み込む。そのときは外枠を描かず、フォームだけを返す。
+    # 編集ページ（直に開いた・新しいタブで開いた・JS が動かない）は、これまでどおりページとして返す
     def edit
       authorize @record
+      return render_edit_dialog if edit_dialog_request?
+
       render 'admin/records/edit'
     end
 
@@ -53,8 +57,13 @@ module Admin
 
       if @record.update(resource_params)
         ChangeLog.record_update!(resource: @resource, record: @record, actor_name: current_user.name)
-        redirect_to admin_resource_path(@resource, @record), notice: I18n.t('admin.updated', resource: @resource.label)
+        notice = I18n.t('admin.updated', resource: @resource.label)
+        return refresh_after_edit_dialog(notice) if edit_dialog_request?
+
+        redirect_to admin_resource_path(@resource, @record), notice:
       else
+        return render_edit_dialog(status: :unprocessable_content) if edit_dialog_request?
+
         render 'admin/records/edit', status: :unprocessable_content
       end
     end
@@ -125,6 +134,23 @@ module Admin
     end
 
     private
+
+    def edit_dialog_request?
+      turbo_frame_request_id == Admin::RecordsHelper::EDIT_DIALOG_FRAME
+    end
+
+    # 枠の中身だけなので、レイアウトは使わない（履歴に積まないので、本体と同じ <head> も要らない）
+    def render_edit_dialog(status: :ok)
+      render 'admin/records/edit_dialog', layout: false, status:
+    end
+
+    # 保存できたら、開いていたページ（詳細）をその場で読み直す。スクロールの位置はそのままにする（外部リンクの欄は下のほうにある）。
+    # morph で差分だけを入れ替えるので、閉じたダイアログから戻ったフォーカス（編集ボタン）も残る。通知は読み直したページに出す。
+    # request-id は付けない（付けると、Turbo は自分が送った要求への refresh として無視する）
+    def refresh_after_edit_dialog(notice)
+      flash[:notice] = notice
+      render turbo_stream: turbo_stream.refresh(request_id: nil, method: :morph, scroll: :preserve)
+    end
 
     # 操作ページ。実行した直後はその進捗を、一覧の条件で絞る操作は対象の条件と件数を出す
     def prepare_operation_page

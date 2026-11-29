@@ -5,7 +5,7 @@
   <h1 id="admin-detail-title" class="text-xl font-bold break-words"><%= record.title %></h1>
   <p class="text-muted" data-admin-detail-artist><%= record.artist %></p>
   <% if policy(record).update? %>
-    <p><%= link_to safe_join([admin_icon("pencil"), "JOYSOUND URL を編集"]), edit_admin_resource_path(resource, record), class: "btn btn-sm" %></p>
+    <p><%= admin_edit_link(resource, record, "JOYSOUND URL を編集") %></p>
   <% end %>
 </section>
 

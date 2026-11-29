@@ -5,6 +5,8 @@ module Admin
   module RecordsHelper
     LIST_FRAME = 'admin-results'
     LIST_FORM = 'admin-search'
+    # 編集のダイアログ（admin/ui/_edit_dialog）の中の枠。編集ボタンはこの枠に編集ページを読み込ませる
+    EDIT_DIALOG_FRAME = 'admin-edit-dialog-frame'
     PRIORITY_CLASSES = { primary: nil, secondary: 'hidden md:table-cell', wide: 'hidden xl:table-cell' }.freeze
     # 列幅の種類（Admin::ListBuilder::COLUMN_WIDTHS）。表は md 以上で固定幅に組み、幅のない列が残りを等分する
     WIDTH_CLASSES = { main: 'md:w-2/5', code: 'md:w-28', date: 'md:w-32', icons: 'xl:w-40' }.freeze
@@ -53,6 +55,14 @@ module Admin
       html_options = options.merge(method: :get, params:, form: form_options)
       # button_to はブロックがあると、1 つ目の引数を行き先として読む
       block_given? ? button_to(path, html_options, &) : button_to(label, path, html_options)
+    end
+
+    # 詳細ページの編集ボタン。押すと編集のダイアログで開く（ページを移らないので、見ていた場所を見失わない）。
+    # 行き先は編集ページのままにする（新しいタブで開く・JS が動かないときは、編集ページとして開く）。
+    # 権限（policy(record).update?）は呼ぶ側で確かめる（ボタンを包む要素ごと出し分けるため）
+    def admin_edit_link(resource, record, label)
+      link_to safe_join([admin_icon('pencil'), label]), edit_admin_resource_path(resource, record),
+              class: 'btn btn-sm', data: { turbo_frame: EDIT_DIALOG_FRAME, admin_edit_link: true }
     end
 
     def admin_list_link(label, resource, params, **)

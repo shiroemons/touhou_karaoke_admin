@@ -372,10 +372,57 @@
     overscroll-behavior: contain;
   }
 
-  .confirm-dialog::backdrop {
+  .confirm-dialog::backdrop,
+  .edit-dialog::backdrop {
     background: color-mix(in oklab, var(--color-ink) 40%, transparent);
     overflow: hidden;
     overscroll-behavior: contain;
+  }
+
+  /* 編集のダイアログ（admin/ui/_edit_dialog）。PC は中央に、スマホは画面いっぱいに出す（下のスマホの指定）。
+     中身が長いときはダイアログの中だけが流れ、保存のボタンの行（edit-dialog-actions）は下に留める。
+     下の余白はその行が持つ（ダイアログが下の余白を持つと、留めた行と下の端の間から、流れる入力欄がのぞく）。
+     display は指定しない（閉じたときの display: none を消してしまう） */
+  .edit-dialog {
+    --edit-dialog-padding: 1.25rem;
+    background: var(--color-base-100);
+    border: 1px solid var(--color-base-300);
+    border-radius: var(--radius-box);
+    box-shadow: var(--shadow-raised);
+    color: var(--color-base-content);
+    margin: auto;
+    max-height: calc(100dvh - 2rem);
+    max-width: calc(100vw - 2rem);
+    padding: var(--edit-dialog-padding) var(--edit-dialog-padding) 0;
+    width: 36rem;
+  }
+
+  .edit-dialog:modal {
+    overscroll-behavior: contain;
+  }
+
+  /* 読み込み中は保存のボタンの行がないので、下の余白をここで取る（[aria-busy] では選ばない。Turbo は送信中の枠にも付ける） */
+  .edit-dialog-loading {
+    padding-block-end: var(--edit-dialog-padding);
+  }
+
+  .edit-dialog-close {
+    inset-block-start: 0.75rem;
+    inset-inline-end: 0.75rem;
+    position: absolute;
+  }
+
+  .edit-dialog-actions {
+    align-items: center;
+    background: var(--color-base-100);
+    border-block-start: 1px solid var(--color-base-300);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    inset-block-end: 0;
+    margin-inline: calc(-1 * var(--edit-dialog-padding));
+    padding: 0.75rem var(--edit-dialog-padding);
+    position: sticky;
   }
 
   /* スマホ: 押せるものは 44px 四方以上にする */
@@ -384,15 +431,29 @@
     .nav-group-toggle,
     .app-main .btn,
     .confirm-dialog .btn,
+    .edit-dialog .btn,
     .step-details > summary,
     .header-search-field {
       min-height: 2.75rem;
     }
 
     /* daisyUI の大きさ（btn-sm の width・height）は utilities の層にあってこの層より強いので、min-* で広げる */
-    .app-header .btn-square {
+    .app-header .btn-square,
+    .edit-dialog-close {
       min-height: 2.75rem;
       min-width: 2.75rem;
+    }
+
+    /* 画面いっぱいに出す（小さい画面で周りに余白を残しても、背後のページは押せないので狭くなるだけ）。
+       高さは dvh（アドレスバーの出入りに合わせる） */
+    .edit-dialog {
+      border: 0;
+      border-radius: 0;
+      height: 100dvh;
+      margin: 0;
+      max-height: none;
+      max-width: none;
+      width: 100%;
     }
   }
 
