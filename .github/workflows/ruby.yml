@@ -142,3 +142,19 @@ jobs:
       - name: Run test
         run: |
           bundle exec rails test
+
+      # rails test はシステムテストを回さない。画面の動き（確認ダイアログ・移動の確認・検索の枠の読み直しなど）は
+      # システムテストでしか確かめられないので、別に回す（CI では画面なしの Chrome で動く）
+      - name: Run system tests
+        run: |
+          bundle exec rails test:system
+
+      - name: Upload system test screenshots
+        if: failure()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: system-test-screenshots
+          path: |
+            tmp/screenshots
+            tmp/capybara
+          if-no-files-found: ignore

@@ -28,7 +28,8 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
     super
   end
 
-  driven_by :selenium, using: :chrome, screen_size: [1400, 1400]
+  # CI には画面がないので、画面なしの Chrome で動かす（手元では、動きを目で追えるように画面のある Chrome で動かす）
+  driven_by :selenium, using: ENV['CI'].present? ? :headless_chrome : :chrome, screen_size: [1400, 1400]
 
   setup do
     next unless page.driver.is_a?(Capybara::Selenium::Driver)
