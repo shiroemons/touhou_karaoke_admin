@@ -242,8 +242,9 @@ module Admin
     end
 
     test 'sorts songs by selected delivery url sort order' do
-      older_song = create_song(title: 'Older Registered Song', youtube_url: 'https://youtube.example/b', created_at: 2.days.ago)
-      newer_song = create_song(title: 'Newer Registered Song', youtube_url: 'https://youtube.example/a', created_at: 1.day.ago)
+      # 既定（追加日の新しい順）と YouTube の昇順で、並びが逆になるデータにする（同じ並びだと、並べ替えが壊れても落ちない）
+      older_song = create_song(title: 'Older Registered Song', youtube_url: 'https://youtube.example/a', created_at: 2.days.ago)
+      newer_song = create_song(title: 'Newer Registered Song', youtube_url: 'https://youtube.example/b', created_at: 1.day.ago)
 
       get admin_karaoke_song_delivery_url_bulk_edit_path
 
@@ -253,7 +254,7 @@ module Admin
       get admin_karaoke_song_delivery_url_bulk_edit_path, params: { sort: 'youtube_url', direction: 'asc' }
 
       assert_response :success
-      assert_operator response.body.index(newer_song.title), :<, response.body.index(older_song.title)
+      assert_operator response.body.index(older_song.title), :<, response.body.index(newer_song.title)
       assert_select 'select[name="sort"] option[selected][value="youtube_url"]'
       assert_select 'select[name="direction"] option[selected][value="asc"]'
     end
