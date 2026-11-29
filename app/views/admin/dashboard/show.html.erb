@@ -101,7 +101,7 @@
       </div>
       <% segments = @home.song_segments %>
       <% if segments.any? %>
-        <%# 種別の色は 3 つとも各社の公式の赤で、色では見分けられない。積み上げず、種別ごとに名前・棒・曲数・割合を 1 行で出す。
+        <%# JOYSOUND とうたスキは、どちらも公式の赤で色では見分けられない。積み上げず、種別ごとに名前・棒・曲数・割合を 1 行で出す。
             棒は全体に対する割合で、色は飾り（意味は文字が持つ） %>
         <ul class="mt-3 grid gap-2" aria-label="種別ごとの曲数">
           <% segments.each do |segment| %>

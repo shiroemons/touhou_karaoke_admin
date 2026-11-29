@@ -167,7 +167,7 @@ module Admin
       assert_select '[data-admin-home-link-rate=?]', (linked * 100.0 / total).floor(1).to_s
     end
 
-    # 種別の色は 3 つとも赤で見分けられないので、種別ごとの行に名前と曲数を文字で出す（色だけに頼らない）
+    # JOYSOUND とうたスキは色では見分けられないので、種別ごとの行に名前と曲数を文字で出す（色だけに頼らない）
     test 'song counts by kind show each kind with its name and count in its own row' do
       get admin_root_path
 
