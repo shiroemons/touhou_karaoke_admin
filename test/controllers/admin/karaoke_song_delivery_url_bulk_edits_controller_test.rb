@@ -221,6 +221,8 @@ module Admin
       # 「絞り込む」で送っても種別が外れないよう、ボタンがいまの種別を送る（隠し項目は置かない。置くと種別のボタンと二重に送る）
       assert_select 'form[role="search"] button[type="submit"][name="karaoke_type"][value="DAM"]:not([data-admin-kind-segment])', text: '絞り込む'
       assert_select 'form[role="search"] input[name="karaoke_type"]', 0
+      # 検索窓で Enter を押したときに送るのは、フォームで最初の送信ボタン。それが「絞り込む」でないと種別が変わってしまう
+      assert_equal '絞り込む', css_select('form[role="search"] button[type="submit"]').first.text.strip
     end
 
     test 'the kind switch sends the other conditions of the same form' do

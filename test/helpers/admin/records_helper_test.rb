@@ -28,6 +28,8 @@ module Admin
         assert_select 'span.sr-only', text: '（配信曲を見る）'
         assert_select 'span.inline-flex', 0
       end
+      # リンクだけでは行き先が読み上げられないので、行き先は省けない
+      assert_raises(ArgumentError) { admin_registered_mark('/admin/songs/1') }
     end
   end
 end

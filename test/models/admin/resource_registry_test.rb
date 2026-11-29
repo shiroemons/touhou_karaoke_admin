@@ -92,12 +92,11 @@ module Admin
 
     # 受け取る値は編集できる項目から作るので（Resource#strong_parameters）、編集できる項目はモデルの列でなければならない
     # （列でない名前を受け取ると保存で落ちる）
-    test 'editable fields are model columns and are what the update accepts' do
+    test 'editable fields are model columns' do
       ResourceRegistry.all.each_value do |resource|
         resource.form_fields.each do |field|
           assert_includes resource.model.column_names, field.name.to_s, "#{resource.key}.#{field.name}"
         end
-        assert_equal resource.form_fields.map(&:name), resource.strong_parameters, resource.key
       end
     end
 

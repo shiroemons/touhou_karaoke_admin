@@ -31,6 +31,8 @@ module Admin
       parts = [admin_icon('check'), '登録済み']
       return tag.span(safe_join(parts), class: REGISTERED_MARK_CLASS) unless path
 
+      raise ArgumentError, 'a link to the registered record needs its destination' if destination.blank?
+
       parts << tag.span("（#{destination}を見る）", class: 'sr-only')
       link_to safe_join(parts), path, class: ['row-action link', REGISTERED_MARK_CLASS], data: { admin_registered: true }
     end

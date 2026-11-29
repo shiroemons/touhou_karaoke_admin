@@ -4,8 +4,6 @@ module Admin
   module ResourceRegistryBuilder
     FIELD_DEFAULTS = { type: :text, readonly: false, options: nil }.freeze
     OPERATION_SELECTIONS = %i[none list].freeze
-    # resource に渡せるキー。知らないキーは止める（strong_parameters のように、ほかから作る値を書いても黙って無視されないように）
-    RESOURCE_KEYS = %i[key model label title includes order search filters fields operations list].freeze
 
     private
 
@@ -48,7 +46,8 @@ module Admin
     end
 
     def resource(**attributes)
-      unknown_keys = attributes.keys - RESOURCE_KEYS
+      # Resource にないキーは止める（strong_parameters のように、ほかから作る値を書いても黙って無視されないように）
+      unknown_keys = attributes.keys - Resource.members
       raise ArgumentError, "unknown resource attributes: #{unknown_keys.join(', ')}" if unknown_keys.any?
 
       Resource.new(
