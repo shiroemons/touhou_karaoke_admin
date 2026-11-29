@@ -38,7 +38,8 @@ module Admin
       assert_select '.alert-warning', text: /反映は配信URLを更新するため、先に変更チェックで内容を確認してください。/
       assert_select '#admin-delivery-url-bulk-update-note', text: '反映は配信URLを更新するため、先に変更チェックで内容を確認してください。'
       assert_select 'button[aria-label="配信URL変更チェックを実行"][name="mode"][value="preview"]'
-      assert_select 'button[aria-label="配信URL変更をDBに反映"][aria-describedby="admin-delivery-url-bulk-update-note"][name="mode"][value="update"][disabled]'
+      # 読み上げの名前は見えている文字のまま（別の aria-label にしない）。何をするかは注意書きで伝える
+      assert_select 'button:not([aria-label])[aria-describedby="admin-delivery-url-bulk-update-note"][name="mode"][value="update"][disabled]', text: 'チェック結果を反映'
       assert_select 'fieldset legend', text: '設定済みを非表示'
       assert_select 'fieldset input.checkbox.checkbox-sm[name="missing_url_columns[]"][value="youtube_url"]'
       missing_url_column_ids = css_select('input[name="missing_url_columns[]"]').filter_map { |element| element['id'] }
@@ -312,7 +313,7 @@ module Admin
       assert_select '[data-admin-delivery-url-preview-row] li span', text: /YouTube URL/
       assert_select '[data-admin-delivery-url-preview-row] strong', text: %r{https://youtube.example/preview}
       assert_select '#admin-delivery-url-bulk-update-note', text: '変更チェック結果を確認済みです。反映すると表示中の配信URLでDBを更新します。'
-      assert_select 'button[aria-label="配信URL変更をDBに反映"][name="mode"][value="update"][disabled]', false
+      assert_select 'button[name="mode"][value="update"][disabled]', false
       # チェック結果が反映待ちなので、移動の前に確かめる印を付ける
       assert_select 'form[data-controller~="bulk-edit"][data-admin-bulk-edit-pending]'
       assert_equal '', song.reload.youtube_url
@@ -334,6 +335,9 @@ module Admin
       assert_response :success
       assert_select '[data-admin-delivery-url-preview]', text: /変更対象の行はありません/
       assert_select 'form[data-controller~="bulk-edit"]:not([data-admin-bulk-edit-pending])'
+      # 変える行がなければ、反映は押せない。注意書きもそう言う
+      assert_select 'button[name="mode"][value="update"][disabled]'
+      assert_select '#admin-delivery-url-bulk-update-note', text: /反映する変更はありません/
     end
 
     test 'preview shows submitted youtube url instead of existing db value' do

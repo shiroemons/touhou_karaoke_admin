@@ -45,7 +45,9 @@
     <%= form_with url: admin_karaoke_song_bulk_edit_path(status: @status, q: @query.presence, page: @page), method: :post, class: "grid min-w-0 gap-4",
                   data: { turbo: false, controller: "bulk-edit confirm-submit", action: "submit->confirm-submit#submit",
                           admin_bulk_edit_pending: (true if bulk_edit_pending?) } do %>
-      <% update_disabled = @preview_result.blank? || @preview_result.errors.present? %>
+      <%# 反映できるのは、エラーがなく、変える行があるチェックのあとだけ（変える行がなければ、反映しても何も変わらない） %>
+      <% nothing_to_apply = @preview_result.present? && @preview_result.errors.blank? && @preview_result.rows.blank? %>
+      <% update_disabled = @preview_result.blank? || @preview_result.errors.present? || nothing_to_apply %>
       <%# チェックした入力の印。反映のときに、チェックのあとで入力が変わっていないかをサーバーが確かめる %>
       <%= hidden_field_tag :checked_input, @checked_input, id: nil if @checked_input %>
       <% if @preview_result.present? %>
@@ -116,7 +118,9 @@
         <div class="alert alert-warning alert-soft min-w-64 flex-1 py-2 text-sm">
           <%= admin_icon("triangle-alert") %>
           <span id="admin-karaoke-song-bulk-update-note">
-            <% if update_disabled %>
+            <% if nothing_to_apply %>
+              チェックの結果、反映する変更はありません。
+            <% elsif update_disabled %>
               反映はDBを更新するため、先に紐付けチェックで内容を確認してください。
             <% elsif @bulk_tsv %>
               TSVのチェック結果を確認済みです。反映するとTSVの内容でDBを更新します。
@@ -131,7 +135,7 @@
             <span>紐付けチェック</span>
           <% end %>
           <%= button_tag type: :submit, name: :mode, value: :update, class: "btn btn-warning", disabled: update_disabled,
-                         aria: { label: "原曲紐付けとURLをDBに反映", describedby: "admin-karaoke-song-bulk-update-note" },
+                         aria: { describedby: "admin-karaoke-song-bulk-update-note" },
                          data: { turbo_confirm: "配信曲の紐付けとURLをDBに反映します。チェック結果を確認済みですか？", admin_confirm_label: "反映する" } do %>
             <%= admin_icon("play") %>
             <span>チェック結果を反映</span>

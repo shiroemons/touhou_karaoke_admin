@@ -33,7 +33,8 @@ module Admin
       assert_select 'button[aria-label="原曲紐付けチェックを実行"][name="mode"][value="preview"]'
       assert_confirmation_prompt 'button.btn-warning', '配信曲の紐付けとURLをDBに反映します。チェック結果を確認済みですか？'
       assert_select 'form[data-turbo="false"][data-controller~="bulk-edit"] button.btn-primary[name="mode"][value="preview"]'
-      assert_select 'button[aria-label="原曲紐付けとURLをDBに反映"][aria-describedby="admin-karaoke-song-bulk-update-note"][name="mode"][value="update"][disabled]'
+      # 読み上げの名前は見えている文字のまま（別の aria-label にしない）。何をするかは注意書きで伝える
+      assert_select 'button:not([aria-label])[aria-describedby="admin-karaoke-song-bulk-update-note"][name="mode"][value="update"][disabled]', text: 'チェック結果を反映'
       assert_select "input[name=?]", "songs[#{missing_song.id}][original_songs]"
       assert_select "input[name=?][placeholder=?]", "songs[#{missing_song.id}][youtube_url]", 'https://www.youtube.com/watch?v=...'
       assert_select "input[name=?][placeholder=?]", "songs[#{missing_song.id}][spotify_url]", 'https://open.spotify.com/track/...'
@@ -240,6 +241,9 @@ module Admin
       assert_select '[data-admin-original-preview]', text: /変更または確認対象の行はありません/
       assert_select 'form[data-controller~="bulk-edit"]:not([data-admin-bulk-edit-pending])'
       assert_select 'details[data-admin-bulk-tsv]:not([open])'
+      # 変える行がなければ、反映は押せない。注意書きもそう言う
+      assert_select 'button[name="mode"][value="update"][disabled]'
+      assert_select '#admin-karaoke-song-bulk-update-note', text: /反映する変更はありません/
     end
 
     test 'a tsv check keeps the tsv so that applying it updates the songs in the tsv' do
@@ -487,7 +491,7 @@ module Admin
       assert_select '[data-admin-original-preview-row] li', text: /Controller Preview First/
       assert_select '[data-admin-original-preview-row] li', text: /Controller Preview Second/
       assert_select '#admin-karaoke-song-bulk-update-note', text: 'チェック結果を確認済みです。反映すると表示中の入力内容でDBを更新します。'
-      assert_select 'button[aria-label="原曲紐付けとURLをDBに反映"][name="mode"][value="update"][disabled]', false
+      assert_select 'button[name="mode"][value="update"][disabled]', false
       assert_empty song.reload.original_songs
       assert_equal '', song.youtube_url
     end
