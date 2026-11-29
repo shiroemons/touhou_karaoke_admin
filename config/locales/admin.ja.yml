@@ -3,7 +3,7 @@ ja:
     formats:
       admin_datetime: "%Y/%m/%d %H:%M"
   admin:
-    created: "%{resource}を作成しました。"
+    created: "%{resource}を追加しました。"
     updated: "%{resource}を更新しました。"
     destroyed: "%{resource}を削除しました。"
     not_authorized: "この操作を実行する権限がありません。"

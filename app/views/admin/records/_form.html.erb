@@ -24,7 +24,7 @@
   <% end %>
 
   <div class="flex flex-wrap items-center gap-3">
-    <button type="submit" class="btn btn-primary"><%= record.persisted? ? "保存" : "作成" %></button>
+    <button type="submit" class="btn btn-primary"><%= record.persisted? ? "保存" : "追加" %></button>
     <%= link_to "キャンセル", record.persisted? ? admin_resource_path(resource, record) : admin_index_return_path(resource), class: "btn btn-ghost" %>
   </div>
 <% end %>

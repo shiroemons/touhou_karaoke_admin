@@ -208,11 +208,14 @@ module Admin
       assert_response :success
       assert_select 'script[src*="/admin_next"]'
       assert_select 'h1', text: 'サークルを追加'
+      # 一覧のボタン・見出しと同じく「追加」と呼ぶ（「作成」と混ぜない）
+      assert_select 'button[type="submit"]', text: '追加'
 
       assert_difference -> { Circle.count }, 1 do
         post admin_circles_path, params: { circle: { name: '新しいサークル' } }
       end
       assert_redirected_to admin_circle_path(Circle.find_by!(name: '新しいサークル'))
+      assert_equal 'サークルを追加しました。', flash[:notice]
     end
 
     test 'a duplicate name is refused with the error summary on the new page' do
