@@ -27,6 +27,26 @@ class AdminBulkEditTest < ApplicationSystemTestCase
     assert_equal '', @song.reload.youtube_url
   end
 
+  # チェック → 反映 → 確認の「反映する」までを、実際のブラウザで通す（確認のあとの送り直し・離れる確認の止め方・
+  # checked_input の往復・2 回目の反映を止める仕組みが、正しい送信を止めていないこと）
+  test 'a checked input is applied through the confirmation without asking to leave' do
+    visit admin_karaoke_song_delivery_url_bulk_edit_path
+    find_field("songs[#{@song.id}][youtube_url]").set('https://youtube.example/applied')
+
+    click_on '変更チェック'
+    assert_selector '[data-admin-delivery-url-preview]', text: 'https://youtube.example/applied'
+
+    click_on 'チェック結果を反映'
+    within('dialog#admin-confirm') do
+      assert_text '配信URLの変更をDBに反映します。'
+      click_on '反映する'
+    end
+
+    assert_selector '[data-admin-flash="notice"]', text: '更新件数: 1件'
+    assert_no_selector 'dialog#admin-confirm[open]'
+    assert_equal 'https://youtube.example/applied', @song.reload.youtube_url
+  end
+
   test 'without a change, or after putting the value back, the page leaves without asking' do
     visit admin_karaoke_song_delivery_url_bulk_edit_path
     url_field = find_field("songs[#{@song.id}][youtube_url]")
