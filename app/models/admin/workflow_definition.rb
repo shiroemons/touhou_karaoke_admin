@@ -7,7 +7,7 @@ module Admin
     Step = Data.define(:key, :resource_key, :operation_key, :note)
     Branch = Data.define(:key, :label, :steps)
     Stage = Data.define(:key, :label, :parallel, :branches)
-    Definition = Data.define(:key, :label, :description, :stages) do
+    Definition = Data.define(:key, :label, :stages) do
       def branches = stages.flat_map(&:branches)
     end
 
@@ -38,11 +38,6 @@ module Admin
         @lanes.fetch(lane_key.to_s)
       end
 
-      # 更新で自動実行する操作か（一覧の操作の案内から外すのに使う）
-      def operation_pair?(resource_key, operation_key)
-        operation_pairs.include?([resource_key.to_s, operation_key.to_s])
-      end
-
       def definitions
         [
           full_workflow,
@@ -54,17 +49,10 @@ module Admin
 
       private
 
-      def operation_pairs
-        [music_post_branch, joysound_branch, dam_branch].flat_map do |branch|
-          branch.steps.map { |step| [step.resource_key, step.operation_key] }
-        end
-      end
-
       def full_workflow
         Definition.new(
           key: 'full',
           label: '全体更新',
-          description: 'うたスキを先に処理し、その後JOYSOUNDとDAMを並列実行します。',
           stages: [
             Stage.new(key: 'music_post', label: 'うたスキ', parallel: false, branches: [music_post_branch]),
             Stage.new(key: 'karaoke', label: 'JOYSOUND / DAM', parallel: true, branches: [joysound_branch, dam_branch])
@@ -73,22 +61,21 @@ module Admin
       end
 
       def music_post_workflow
-        lane_workflow(music_post_branch, 'ミュージックポストの取得、URL紐付け、配信曲登録、期限確認をまとめます。')
+        lane_workflow(music_post_branch)
       end
 
       def joysound_workflow
-        lane_workflow(joysound_branch, '候補一覧を作り、配信曲登録後にアーティスト読みを補完します。')
+        lane_workflow(joysound_branch)
       end
 
       def dam_workflow
-        lane_workflow(dam_branch, 'DAM候補一覧を作り、必要ならアーティスト読みを補完してから配信曲へ登録します。')
+        lane_workflow(dam_branch)
       end
 
-      def lane_workflow(branch, description)
+      def lane_workflow(branch)
         Definition.new(
           key: branch.key,
           label: branch.label,
-          description:,
           stages: [Stage.new(key: branch.key, label: branch.label, parallel: false, branches: [branch])]
         )
       end
