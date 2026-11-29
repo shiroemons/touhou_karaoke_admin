@@ -61,7 +61,8 @@ module Admin
           filters: [delivery_karaoke_type_filter],
           fields: [
             field(:name, label: '機種名'),
-            field(:karaoke_type, label: 'カラオケ種別', type: :select, options: %w[DAM JOYSOUND]),
+            # うたスキの機種もあるので、編集で種別が書き換わらないように選択肢に入れる
+            field(:karaoke_type, label: 'カラオケ種別', type: :select, options: %w[DAM JOYSOUND JOYSOUND(うたスキ)]),
             field(:order, label: '表示順', type: :number)
           ],
           list: karaoke_delivery_model_list,

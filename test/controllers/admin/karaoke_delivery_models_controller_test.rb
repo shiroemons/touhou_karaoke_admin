@@ -78,15 +78,19 @@ module Admin
     test 'the kind segment narrows the list to one karaoke type' do
       create_delivery_model(name: 'DAM の機種', karaoke_type: 'DAM')
       create_delivery_model(name: 'JOY の機種', karaoke_type: 'JOYSOUND')
+      create_delivery_model(name: 'うたスキの機種', karaoke_type: 'JOYSOUND(うたスキ)')
 
       get admin_karaoke_delivery_models_path, headers: RESULTS_FRAME
-      # 選択肢の名前は種別のバッジにそろえる
-      assert_equal(%w[全種別 DAM JOY], css_select('button[data-admin-segment]').map { |button| button.text.strip })
-      assert_select 'a.row-link', 2
+      # 選択肢の名前は種別のバッジにそろえる。うたスキの機種も絞り込める
+      assert_equal(%w[全種別 DAM JOY うたスキ], css_select('button[data-admin-segment]').map { |button| button.text.strip })
+      assert_select 'a.row-link', 3
 
       get admin_karaoke_delivery_models_path(filters: { karaoke_type: 'DAM' }), headers: RESULTS_FRAME
       assert_select 'a.row-link', count: 1, text: 'DAM の機種'
       assert_select 'a.row-link', text: 'JOY の機種', count: 0
+
+      get admin_karaoke_delivery_models_path(filters: { karaoke_type: 'JOYSOUND(うたスキ)' }), headers: RESULTS_FRAME
+      assert_equal ['うたスキの機種'], row_names
     end
 
     test 'the list stays within its query budget' do
@@ -214,6 +218,15 @@ module Admin
       patch admin_karaoke_delivery_model_path(model), params: { karaoke_delivery_model: { name: '改名後' } }
       assert_redirected_to admin_karaoke_delivery_model_path(model)
       assert_equal '改名後', model.reload.name
+    end
+
+    # 種別の選択肢にうたスキがないと、編集フォームが空欄を選び、保存すると種別が書き換わる
+    test 'the edit page keeps the utasuki kind selected' do
+      model = create_delivery_model(name: 'うたスキの機種', karaoke_type: 'JOYSOUND(うたスキ)')
+
+      get edit_admin_karaoke_delivery_model_path(model)
+
+      assert_select 'select[name="karaoke_delivery_model[karaoke_type]"] option[selected]', text: 'JOYSOUND(うたスキ)'
     end
 
     private

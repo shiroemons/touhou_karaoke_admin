@@ -39,8 +39,9 @@ module Admin
       ]
     end
 
+    # 配信機種の種別。うたスキの機種は JOYSOUND の機種とは別の行として持っているので、選択肢にも出す
     def delivery_karaoke_type_filter
-      exact_filter(:karaoke_type, label: 'カラオケ種別', options: { DAM: 'DAM', JOYSOUND: 'JOYSOUND' })
+      exact_filter(:karaoke_type, label: 'カラオケ種別', options: { DAM: 'DAM', JOYSOUND: 'JOYSOUND', 'JOYSOUND(うたスキ)': 'うたスキ' })
     end
 
     def karaoke_type_filter
