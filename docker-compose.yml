@@ -1,8 +1,8 @@
 services:
-  postgres-18:
-    image: postgres:18.4-alpine3.24
+  postgres-19:
+    image: postgres:19.0-alpine3.24
     volumes:
-      - postgres-18:/var/lib/postgresql
+      - postgres-19:/var/lib/postgresql
     ports:
       - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     environment:
@@ -33,13 +33,13 @@ services:
       WD_INSTALL_DIR: "/usr/local/bin"
       HISTFILE: "/app/log/.bash_history"
       EDITOR: "vi"
-      PGHOST: "postgres-18"
+      PGHOST: "postgres-19"
       PGPORT: "5432"
       PGUSER: "postgres"
       PGPASSWORD: "${POSTGRES_PASSWORD:-postgres}"
       RAILS_MASTER_KEY:
     depends_on:
-      postgres-18:
+      postgres-19:
         condition: service_healthy
     command: bash -c "bundle install --jobs=4 && yarn install --immutable && rm -f tmp/pids/server.pid && bin/rails server -b 0.0.0.0"
     expose: ["3000"]
@@ -48,7 +48,7 @@ services:
     working_dir: /app
 
 volumes:
-  postgres-18:
+  postgres-19:
   bundle:
   node_modules:
   rails_cache:

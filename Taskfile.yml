@@ -50,7 +50,7 @@ tasks:
         if [ "$DEVBOX_PORTS_EXISTING" = "1" ]; then
           echo "サービスは既に起動しています (http://localhost:${RAILS_PORT}/admin)"
         else
-          pid_file=".devbox/virtenv/postgresql_18/data/postmaster.pid"
+          pid_file=".devbox/virtenv/postgresql_19/data/postmaster.pid"
           if [ -f "$pid_file" ]; then
             pid=$(head -1 "$pid_file")
             if ! kill -0 "$pid" 2>/dev/null; then
@@ -137,7 +137,7 @@ tasks:
         echo "PostgreSQLを修復します..."
         curl -fsS -X POST "$devbox_pc_url/project/stop" >/dev/null 2>&1 || devbox services stop --env "DEVBOX_PC_PORT_NUM=$DEVBOX_PC_PORT_NUM" 2>/dev/null || true
         {{.DEVBOX_PORTS}} clear
-        rm -f .devbox/virtenv/postgresql_18/data/postmaster.pid
+        rm -f .devbox/virtenv/postgresql_19/data/postmaster.pid
         echo "postmaster.pidを削除しました。再起動します..."
         eval "$({{.DEVBOX_PORTS}} select)"
         devbox services up \
