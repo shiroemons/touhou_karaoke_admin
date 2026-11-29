@@ -14,7 +14,7 @@ ja:
       song_with_dam_ouchikaraoke: 配信曲 - おうちカラオケ(DAM)
       dam_artist_url: DAMアーティストURL
       display_artists_circle: アーティスト - サークル
-      songs_original_song: 配信曲 - 原作
+      songs_original_song: 配信曲 - 原曲
       songs_karaoke_delivery_model: 配信曲 - 配信機種
     attributes:
       song:
