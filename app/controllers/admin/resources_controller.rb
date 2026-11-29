@@ -134,8 +134,10 @@ module Admin
 
       # 一覧に残した条件を、件数と条件の文で見せる（一覧で打った直後に開くと 1 つ前の条件のことがあるので、中身を出す）
       scope = policy_scope(model)
-      query = resource_index_query(scope, ActionController::Parameters.new(stored_index_params(@resource).slice('q', 'filters')))
-      @list_params = { 'q' => query.search_query, 'filters' => query.active_filters.presence }.compact
+      query = resource_index_query(scope, ActionController::Parameters.new(stored_index_params(@resource).slice('q', 'filters', 'sort', 'direction')))
+      # 並びも渡す（書き出しの行の並びを、一覧で見ていた並びにそろえる）。並べられない列の名前は捨てる
+      sort, direction = query.sort
+      @list_params = { 'q' => query.search_query, 'filters' => query.active_filters.presence, 'sort' => sort&.to_s, 'direction' => direction&.to_s }.compact
       @target_count = query.filtered_count
       @target_conditions = RecordList.new(resource: @resource, query:, scope:, counter: nil).condition_labels
     end

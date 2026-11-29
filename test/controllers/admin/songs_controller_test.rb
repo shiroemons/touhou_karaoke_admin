@@ -425,6 +425,31 @@ module Admin
       end
     end
 
+    test 'the export page keeps the list order, and the export follows it' do
+      create_song(title: 'エクスポートB', created_at: 2.days.ago)
+      create_song(title: 'エクスポートA', created_at: 1.day.ago)
+      get admin_songs_path(q: 'エクスポート', sort: 'title', direction: 'asc')
+
+      get operation_admin_songs_path(operation: 'export_songs')
+
+      assert_select 'input[type="hidden"][name="sort"][value="title"]'
+      assert_select 'input[type="hidden"][name="direction"][value="asc"]'
+
+      # 既定（追加日の新しい順）ではなく、タイトルの昇順で書き出す
+      post operation_admin_songs_path(operation: 'export_songs'), params: { q: 'エクスポート', sort: 'title', direction: 'asc' }
+
+      assert_operator response.body.index('エクスポートA'), :<, response.body.index('エクスポートB')
+    end
+
+    test 'an unknown sort in the list is not carried to the export page' do
+      get admin_songs_path(sort: 'url', direction: 'asc')
+
+      get operation_admin_songs_path(operation: 'export_songs')
+
+      assert_select 'input[type="hidden"][name="sort"]', 0
+      assert_select 'input[type="hidden"][name="direction"]', 0
+    end
+
     test 'exporting with the list conditions downloads only the matching songs' do
       create_song(title: 'エクスポート対象')
       create_song(title: '対象外')
