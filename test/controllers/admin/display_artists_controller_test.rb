@@ -206,7 +206,11 @@ module Admin
       get admin_display_artist_path(artist)
 
       assert_select '[data-admin-detail-circles="0"] [data-admin-status="partial"]', text: /未設定/
-      assert_select '[data-admin-circles-form][open] [data-circle-picker-target="chips"] [data-circle-picker-chip]', 0
+      # 未設定なら開閉のボタンを出さず、フォームをそのまま出す。検索語が空のときのために、アーティスト名を near で渡す
+      assert_select 'details[data-admin-circles-form], [data-admin-circles-form] summary', 0
+      assert_select 'div[data-admin-circles-form] form[data-circle-picker-near-value=?]', artist.name do
+        assert_select '[data-circle-picker-target="chips"] [data-circle-picker-chip]', 0
+      end
       assert_select '[data-admin-detail-songs="0"] a', 0
     end
 

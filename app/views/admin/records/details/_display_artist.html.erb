@@ -27,13 +27,14 @@
     <p><%= admin_status_badge(:partial, label: "未設定") %></p>
   <% end %>
   <%# サークルは登録済みから検索して選び（フォーカスしただけで名前順の候補が出る）、なければその場で新しく足せる（circle-picker）。
-      新しいサークルは保存のときに作る。いちばん多い仕事は未設定のアーティストに付けることなので、未設定なら最初から開いておく。
+      新しいサークルは保存のときに作る。いちばん多い仕事は未設定のアーティストに付けることなので、未設定なら開閉のボタンを出さずにフォームをそのまま出す
+      （開いた状態で「サークルを変更」を出すと、押して始めるつもりがフォームを閉じてしまう）。
+      検索語が空のときは、アーティスト名に含まれるサークルを先に出してもらう（near）。
       値はチップの中の隠し値で送る：登録済みは circles[ids][]、新しいサークルは circles[new_names][]。全部外したときのために、空の ids を 1 つ必ず送る %>
   <% if policy(record).update? %>
-    <details data-admin-circles-form<%= " open" if circles.empty? %>>
-      <summary class="btn btn-sm w-fit [&::-webkit-details-marker]:hidden"><%= admin_icon("pencil") %>サークルを変更</summary>
-      <%= form_with url: circles_admin_display_artist_path(record), method: :patch, class: "mt-3 grid max-w-xl gap-2",
-                    data: { controller: "circle-picker", circle_picker_options_url_value: options_admin_circles_path } do %>
+    <% circles_form = capture do %>
+      <%= form_with url: circles_admin_display_artist_path(record), method: :patch, class: "grid max-w-xl gap-2#{' mt-3' if circles.any?}",
+                    data: { controller: "circle-picker", circle_picker_options_url_value: options_admin_circles_path, circle_picker_near_value: record.name } do %>
         <%= hidden_field_tag "circles[ids][]", "", id: nil %>
         <ul class="flex flex-wrap gap-1.5 empty:hidden" aria-label="選んだサークル" data-circle-picker-target="chips"><% circles.each do |circle| %><%= render "admin/records/details/circle_chip", id: circle.id, name: circle.name %><% end %></ul>
         <label class="text-sm font-medium" for="admin-circle-search">サークルを検索して追加（見つからなければ、新しく追加できます）</label>
@@ -49,7 +50,15 @@
         <p id="admin-circle-status" class="min-h-4 text-xs text-muted" role="status" aria-live="polite" data-circle-picker-target="status"></p>
         <p><button type="submit" class="btn btn-sm btn-primary" data-circle-picker-target="submit">サークルを保存</button></p>
       <% end %>
-    </details>
+    <% end %>
+    <% if circles.any? %>
+      <details data-admin-circles-form>
+        <summary class="btn btn-sm w-fit [&::-webkit-details-marker]:hidden"><%= admin_icon("pencil") %>サークルを変更</summary>
+        <%= circles_form %>
+      </details>
+    <% else %>
+      <div data-admin-circles-form><%= circles_form %></div>
+    <% end %>
   <% end %>
 </section>
 

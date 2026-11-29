@@ -328,6 +328,15 @@ module Admin
       assert_equal [{ 'id' => circle.id, 'name' => circle.name, 'artists_count' => 1 }, { 'new' => true, 'name' => '岸田' }], response.parsed_body
     end
 
+    test 'options with an empty query and near puts the circles inside the artist name first' do
+      Circle.create!(name: 'A サークル')
+      near = Circle.create!(name: '幽閉サテライト')
+
+      get options_admin_circles_path(near: '漢の幽閉サテライト')
+
+      assert_equal [near.id, true], response.parsed_body.first.values_at('id', 'near')
+    end
+
     test 'options does not offer a new circle for the same name in another spelling' do
       Circle.create!(name: '発熱巫女～ず')
 

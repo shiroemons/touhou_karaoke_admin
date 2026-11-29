@@ -44,6 +44,16 @@ class AdminDetailPickersTest < ApplicationSystemTestCase
       assert_no_selector '[data-circle-picker-chip][data-name="その場のサークル"]'
       search.send_keys(:down, :enter)
       assert_selector '[data-circle-picker-chip][data-name="その場のサークル"]', text: '新規'
+      # チップの × で検索欄に戻っても、一覧は開かない（スマホで保存ボタンを隠さない）
+      search.fill_in(with: '')
+      find('[data-circle-picker-chip][data-name="YEKproject"] button').click
+      assert_no_selector '[data-circle-picker-chip][data-name="YEKproject"]'
+      assert_selector '#admin-circle-search:focus'
+      assert_selector '#admin-circle-options', visible: :hidden
+      search.send_keys('yekproject')
+      assert_selector '#admin-circle-options [role=option]', text: 'YEKproject'
+      search.send_keys(:enter)
+      assert_selector '[data-circle-picker-chip][data-name="YEKproject"]'
       click_on 'サークルを保存（新しいサークル 1 件を作成）'
     end
 

@@ -34,6 +34,33 @@ module Admin
       assert_equal [{ id: circle.id, name: 'YEKproject', artists_count: 0 }], options
     end
 
+    # アーティスト名を貼ったとき、その中に含まれるサークルを出す（新規だけにしない）。短い名前は含まれやすいので使わない
+    test 'circles whose name is inside the query come right after the same name' do
+      inside = Circle.create!(name: '幽閉サテライト')
+      partial = Circle.create!(name: '漢の幽閉サテライト研究会')
+      Circle.create!(name: 'の幽')
+
+      options = CircleOptions.new('漢の幽閉サテライト', allow_create: true).to_a
+
+      assert_equal [inside.id, partial.id], options.reject { |option| option[:new] }.pluck(:id)
+      assert_equal({ new: true, name: '漢の幽閉サテライト' }, options.last)
+    end
+
+    test 'an empty query puts circles inside the artist name first, marked as near' do
+      Circle.create!(name: 'A サークル')
+      near = Circle.create!(name: 'RD-Sounds')
+
+      options = CircleOptions.new('', allow_create: true, near: 'RD-Sounds feat.めらみぽっぷ').to_a
+
+      assert_equal [{ id: near.id, name: 'RD-Sounds', artists_count: 0, near: true }, { id: Circle.find_by!(name: 'A サークル').id, name: 'A サークル', artists_count: 0 }], options
+    end
+
+    test 'near is ignored once something is typed' do
+      Circle.create!(name: 'RD-Sounds')
+
+      assert(CircleOptions.new('RD', allow_create: true, near: 'RD-Sounds feat.めらみぽっぷ').to_a.none? { |option| option[:near] })
+    end
+
     test 'a name nobody has gets one new option at the end' do
       Circle.create!(name: '岸田教団')
 

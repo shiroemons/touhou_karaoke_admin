@@ -14,7 +14,8 @@ const CHIP_CLASS = "badge badge-outline h-auto min-h-8 gap-1 py-1 pe-1"
 // - IME の変換中のキーは扱わない。Enter でフォームが送られないようにする
 export default class extends Controller {
   static targets = ["input", "options", "chips", "status", "submit"]
-  static values = { optionsUrl: String }
+  // near はアーティスト名。検索語が空のとき、名前が近いサークルを先に出してもらう
+  static values = { optionsUrl: String, near: String }
 
   connect() {
     this.items = []
@@ -34,8 +35,11 @@ export default class extends Controller {
     this.abortController?.abort()
   }
 
-  // フォーカスしたとき（空なら名前順の先頭）と、打ったときに候補を取り直す
-  search() {
+  // フォーカスしたとき（空ならアーティスト名に近いサークルと名前順の先頭）と、打ったときに候補を取り直す。
+  // チップの × から検索欄に戻ったときは開かない（スマホで鍵盤と一覧が保存ボタンを隠す）
+  search(event) {
+    if (event?.type === "focus" && this.returningFocus) return
+
     clearTimeout(this.searchTimer)
     this.searchTimer = setTimeout(() => this.fetchOptions(), SEARCH_DELAY_MS)
   }
@@ -49,6 +53,7 @@ export default class extends Controller {
     const query = this.inputTarget.value.trim()
     const url = new URL(this.optionsUrlValue, window.location.origin)
     if (query) url.searchParams.set("q", query)
+    else if (this.nearValue) url.searchParams.set("near", this.nearValue)
 
     try {
       const response = await fetch(url, {
@@ -91,7 +96,10 @@ export default class extends Controller {
     const existingCount = this.items.filter((item) => !item.new).length
     const hasNew = this.items.some((item) => item.new)
     if (!query) {
-      this.announce("名前順に出しています。入力すると絞り込めます。")
+      const nearCount = this.items.filter((item) => item.near).length
+      this.announce(nearCount > 0
+        ? `アーティスト名に近いサークル${nearCount.toLocaleString()}件を先に、残りを名前順に出しています。入力すると絞り込めます。`
+        : "名前順に出しています。入力すると絞り込めます。")
     } else if (existingCount === 0) {
       this.announce("一致するサークルはありません。新しいサークルとして追加できます。")
     } else {
@@ -116,6 +124,8 @@ export default class extends Controller {
     }
 
     option.append(this.span(item.name, "min-w-0 flex-1 break-words"))
+    // 先頭に出した理由を見せる（アーティスト名にサークル名が含まれている）
+    if (item.near) option.append(this.span("名前が近い", "badge badge-ghost badge-sm shrink-0"))
     // 似た名前を見分けやすいように、付いているアーティストの数を添える
     option.append(this.span(`アーティスト ${Number(item.artists_count || 0).toLocaleString()}`, "shrink-0 text-xs text-muted tabular-nums"))
     return option
@@ -234,7 +244,10 @@ export default class extends Controller {
     chip.remove()
     // チップがなくなったら、改行などの空白だけを残さない（:empty で欄を隠す）
     if (this.chips().length === 0) this.chipsTarget.replaceChildren()
+    // ボタンが消えてフォーカスが迷子にならないよう検索欄に戻す。focus は同期で走るので、その間だけ一覧を開かない
+    this.returningFocus = true
     this.inputTarget.focus()
+    this.returningFocus = false
     this.updateSubmitLabel()
     this.announce(`「${name}」を外しました。`)
   }
@@ -245,6 +258,10 @@ export default class extends Controller {
   }
 
   close() {
+    // 待っている取得も止める（打ってすぐ離れたとき、遅れて返った候補で一覧が開き直さないように）
+    clearTimeout(this.searchTimer)
+    this.requestSequence += 1
+    this.abortController?.abort()
     this.optionsTarget.hidden = true
     this.activeIndex = -1
     this.inputTarget.setAttribute("aria-expanded", "false")
