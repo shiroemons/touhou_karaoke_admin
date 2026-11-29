@@ -11,6 +11,9 @@ class Circle < ApplicationRecord
   normalizes :name, with: ->(name) { name.squish }
 
   validates :name, presence: true, uniqueness: true, length: { maximum: NAME_MAX_LENGTH }
+  # 表記だけが違う同じ名前（「IOSYS」と「ｉｏｓｙｓ」など）も止める。ピッカーだけでなく、サークルの追加・名前の変更でも効かせる。
+  # 名前を変えない保存は止めない（もし既存のデータに重なりがあっても、ほかの列の更新はできる）
+  validate :name_must_differ_from_same_name, if: :will_save_change_to_name?
 
   scope :deletion_candidates, -> { where.missing(:display_artists).where.missing(:songs) }
 
@@ -24,17 +27,30 @@ class Circle < ApplicationRecord
       name.to_s.unicode_normalize(:nfkc).downcase.gsub(WAVE_DASHES, '~').gsub(/[[:space:]]+/, '')
     end
 
-    # キーが同じ既存のサークル。サークルは数百件なので、名前だけを読んで比べる
-    def find_same_name(name)
+    # キーが同じ既存のサークル（except_id は除く）。サークルは数百件なので、名前だけを読んで Ruby で比べる。
+    # 数千件を超えて遅くなったら、キーを列に持って SQL で比べる
+    def find_same_name(name, except_id: nil)
       key = same_name_key(name)
       return if key.empty?
 
-      id = pluck(:id, :name).find { |(_id, existing_name)| same_name_key(existing_name) == key }&.first
+      scope = except_id ? where.not(id: except_id) : all
+      id = scope.pluck(:id, :name).find { |(_id, existing_name)| same_name_key(existing_name) == key }&.first
       find(id) if id
     end
   end
 
   def deletion_candidate?
     display_artists.empty? && songs.empty?
+  end
+
+  private
+
+  def name_must_differ_from_same_name
+    # 保存 1 件ごとの確かめなので、まとめて作ると同じ問い合わせが並ぶ（取り込み・新しいサークルを 2 つ以上足すとき）。N+1 ではない
+    same = NPlusOneDetection.pause { self.class.find_same_name(name, except_id: id) }
+    # 綴りまで同じなら uniqueness の「すでに存在します」に任せる
+    return if same.nil? || same.name == name
+
+    errors.add(:name, :same_name, existing: same.name)
   end
 end

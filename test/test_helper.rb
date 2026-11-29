@@ -18,6 +18,16 @@ module ActiveSupport
     teardown { Prosopite.finish }
 
     # Add more helper methods to be used by all tests here...
+    # minitest 6 には stub がないので、特異メソッドを差し替えて、終わったら元に戻す
+    def with_singleton_method(klass, name, implementation)
+      owned = klass.singleton_class.method_defined?(name, false) || klass.singleton_class.private_method_defined?(name, false)
+      original = klass.method(name)
+      klass.define_singleton_method(name, &implementation)
+      yield
+    ensure
+      owned ? klass.define_singleton_method(name, original) : klass.singleton_class.remove_method(name)
+    end
+
     def assert_policy_permits(policy, *actions)
       actions.each do |action|
         assert policy.public_send(action), "Expected #{policy.class} to permit #{action}"

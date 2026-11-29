@@ -18,21 +18,42 @@ module Admin
 
         dry_run = dry_run?
         export_tsv = ActiveModel::Type::Boolean.new.cast(@params.dig(:operation_fields, :export_tsv))
-        deleted_records = records.map { |record| { id: record.id, name: record.name } }
         reporter = progress_reporter(progress, dry_run)
         reporter&.start(total: records.size)
-        records.each.with_index(1) do |record, index|
-          record.destroy! unless dry_run
+        deleted = records.each.with_index(1).select do |record, index|
+          kept = dry_run || destroy_if_still_empty(record)
           reporter&.advance(current: index, total: records.size, force: true) if (index % 10).zero? || index == records.size
-        end
+          kept
+        end.map(&:first)
+        deleted_records = deleted.map { |record| { id: record.id, name: record.name } }
 
         return download(generate_circles_tsv(deleted_records), dry_run ? 'preview_deleted_empty_circles.tsv' : 'deleted_empty_circles.tsv') if export_tsv
 
         action = dry_run ? 'プレビューのみ実行しました。DBは変更していません。削除対象を確認しました' : '空のサークルを削除しました'
-        message("#{action}。#{dry_run ? '削除予定件数' : '削除件数'}: #{deleted_records.size}件。TSVは出力していません。")
+        skipped = records.size - deleted.size
+        skipped_note = skipped.positive? ? "#{skipped}件は、消す直前にアーティストが付いたか、すでになかったので、そのままにしました。" : ''
+        message("#{action}。#{dry_run ? '削除予定件数' : '削除件数'}: #{deleted_records.size}件。#{skipped_note}TSVは出力していません。")
       end
 
       private
+
+      # 読んでから消すまでの間に、アーティストに付けられたサークルは消さない（消すと、付けたばかりの紐付けごと消える）。
+      # FOR UPDATE は、付けるときの外部キーの確かめ（FOR KEY SHARE）と待ち合うので、付けるのが先なら残し、消すのが先なら付けるほうが断られる
+      # 1 件ずつ押さえて確かめ直すのは本質的に逐次なので、N+1 検知の対象外にする
+      def destroy_if_still_empty(record)
+        NPlusOneDetection.pause { lock_and_destroy_if_empty(record) }
+      end
+
+      def lock_and_destroy_if_empty(record)
+        record.with_lock do
+          next false unless record.deletion_candidate?
+
+          record.destroy!
+          true
+        end
+      rescue ActiveRecord::RecordNotFound
+        false
+      end
 
       def progress_reporter(progress, dry_run)
         return unless progress

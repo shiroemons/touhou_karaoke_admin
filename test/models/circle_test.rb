@@ -79,4 +79,26 @@ class CircleTest < ActiveSupport::TestCase
     assert_nil Circle.find_same_name('発熱巫女ず')
     assert_nil Circle.find_same_name('　')
   end
+
+  # ピッカーだけでなく、サークルの追加・名前の変更でも、表記だけが違う同じ名前を止める
+  test 'refuses a name that differs from an existing one only in width, case or spaces' do
+    Circle.create!(name: 'IOSYS')
+    other = Circle.create!(name: '別のサークル')
+
+    added = Circle.new(name: 'ｉｏｓｙｓ')
+    assert_not added.valid?
+    assert_equal ['サークル名 は、もうある「IOSYS」と同じ名前です（全角半角・大文字小文字・空白の違いは同じとみなします）'], added.errors.full_messages
+    assert_not other.update(name: 'I O S Y S')
+    # 綴りまで同じなら、いつもの「すでに存在します」だけ
+    assert_equal ['サークル名 はすでに存在します'], Circle.new(name: 'IOSYS').tap(&:valid?).errors.full_messages
+  end
+
+  test 'a circle can change its own spelling, and saves without a name change are not blocked' do
+    circle = Circle.create!(name: 'YEK Project')
+    assert circle.update(name: 'YEKproject')
+
+    overlapping = Circle.new(name: 'yekproject')
+    overlapping.save!(validate: false)
+    assert overlapping.update(updated_at: 1.minute.from_now)
+  end
 end

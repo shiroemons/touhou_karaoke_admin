@@ -7,7 +7,12 @@ module Admin
   # - 同じ名前（Circle.same_name_key が一致）のサークルがあれば作らずに断る。候補から選び直してもらう
   # - 見つからない ID が 1 つでもあれば、何も変えずに断る（開いている間に消された、など）
   # - 履歴：作ったサークルには「作成」、アーティストには前後のサークル名と「新しく作ったサークル」
+  # - 同時に保存されたとき：アーティストを押さえてから今のサークルを読むので、履歴の「前」はずれない。
+  #   選んだサークルが保存の直前に消された（空のサークルの削除など）ときや、ほかの保存と重なったときは、全部戻して開き直してもらう
   class DisplayArtistCircles
+    NOT_FOUND_MESSAGE = '選んだサークルが見つかりません（消された可能性があります）。開き直してください。'
+    CONFLICT_MESSAGE = 'ほかの保存と重なりました。開き直して、もう一度選んでください。'
+
     Result = Data.define(:errors, :changed, :created_names) do
       def ok? = errors.empty?
     end
@@ -25,14 +30,11 @@ module Admin
       errors = id_errors(ids, circles_by_id) + new_name_errors(new_names)
       return Result.new(errors:, changed: false, created_names: []) if errors.any?
 
-      existing = circles_by_id.values_at(*ids)
-      before = artist.circles.to_a
-      return Result.new(errors: [], changed: false, created_names: []) if new_names.empty? && before.map(&:id).sort == existing.map(&:id).sort
-
-      created = save(before, existing, new_names)
-      Result.new(errors: [], changed: true, created_names: created.map(&:name))
+      save(circles_by_id.values_at(*ids), new_names)
+    rescue ActiveRecord::InvalidForeignKey
+      Result.new(errors: [NOT_FOUND_MESSAGE], changed: false, created_names: [])
     rescue ActiveRecord::RecordNotUnique
-      Result.new(errors: ['同じ名前のサークルが同時に作られました。開き直して、候補から選んでください。'], changed: false, created_names: [])
+      Result.new(errors: [CONFLICT_MESSAGE], changed: false, created_names: [])
     rescue ActiveRecord::RecordInvalid => e
       Result.new(errors: e.record.errors.full_messages.presence || ['サークルを保存できませんでした。'], changed: false, created_names: [])
     end
@@ -44,7 +46,7 @@ module Admin
     def id_errors(ids, circles_by_id)
       return [] if (ids - circles_by_id.keys).empty?
 
-      ['選んだサークルが見つかりません（消された可能性があります）。開き直してください。']
+      [NOT_FOUND_MESSAGE]
     end
 
     def new_name_errors(new_names)
@@ -56,13 +58,18 @@ module Admin
       end
     end
 
-    def save(before, existing, new_names)
+    def save(existing, new_names)
       DisplayArtist.transaction do
+        # 2 つのタブで保存したとき、あとの保存が前の保存の結果を「前」として残すよう、押さえてから読む（lock! は読み直す）
+        artist.lock!
+        before = artist.circles.to_a
+        next Result.new(errors: [], changed: false, created_names: []) if new_names.empty? && before.map(&:id).sort == existing.map(&:id).sort
+
         created = new_names.map { |name| Circle.create!(name:) }
         created.each { |circle| ChangeLog.record_create!(resource: circle_resource, record: circle, actor_name:) }
         artist.circles = existing + created
         ChangeLog.record_update!(resource: artist_resource, record: artist, actor_name:, extra_changed_fields: changed_fields(before, existing + created, created))
-        created
+        Result.new(errors: [], changed: true, created_names: created.map(&:name))
       end
     end
 

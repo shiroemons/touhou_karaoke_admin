@@ -231,6 +231,17 @@ module Admin
       assert_select 'input[name="circle[name]"][aria-invalid="true"]'
     end
 
+    test 'the new page refuses a name that only differs in width or case' do
+      Circle.create!(name: 'IOSYS')
+
+      assert_no_difference -> { Circle.count } do
+        post admin_circles_path, params: { circle: { name: 'ｉｏｓｙｓ' } }
+      end
+
+      assert_response :unprocessable_content
+      assert_select '[data-admin-form-error-summary]', text: /もうある「IOSYS」と同じ名前です/
+    end
+
     # --- 削除 ---
 
     test 'only an empty circle offers a delete that names it, and deleting returns to the list' do

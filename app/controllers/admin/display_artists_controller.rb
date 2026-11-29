@@ -14,6 +14,9 @@ module Admin
     def circles
       authorize @record, :update?
       input = params.expect(circles: [{ ids: [], new_names: [] }])
+      # 新しい名前だけの要求で、今のサークルを全部外さない（フォームは番兵で ids を必ず送る）
+      raise ActionController::ParameterMissing, 'circles[ids]' unless input.key?(:ids)
+
       new_names = Array(input[:new_names]).map { |name| name.to_s.squish }.compact_blank
       authorize Circle, :create? if new_names.any?
 

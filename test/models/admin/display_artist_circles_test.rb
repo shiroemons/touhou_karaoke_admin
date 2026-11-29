@@ -92,19 +92,32 @@ module Admin
         @result = @editor.replace(ids: [], new_names: ['同時のサークル'])
       end
 
-      assert_equal ['同じ名前のサークルが同時に作られました。開き直して、候補から選んでください。'], @result.errors
+      assert_equal ['ほかの保存と重なりました。開き直して、もう一度選んでください。'], @result.errors
     end
 
-    private
+    # 確かめてから付けるまでの間に、選んだサークルが消された（空のサークルの削除と重なった）
+    test 'a circle deleted just before the save is reported as not found, not raised' do
+      chosen = Circle.create!(name: '直前に消されるサークル')
+      @artist.define_singleton_method(:circles=) { |_circles| raise ActiveRecord::InvalidForeignKey }
 
-    # minitest 6 には stub がないので、特異メソッドを差し替えて、終わったら元に戻す
-    def with_singleton_method(klass, name, implementation)
-      owned = klass.singleton_class.method_defined?(name, false) || klass.singleton_class.private_method_defined?(name, false)
-      original = klass.method(name)
-      klass.define_singleton_method(name, &implementation)
-      yield
-    ensure
-      owned ? klass.define_singleton_method(name, original) : klass.singleton_class.remove_method(name)
+      result = @editor.replace(ids: [@old.id, chosen.id], new_names: [])
+
+      assert_equal ['選んだサークルが見つかりません（消された可能性があります）。開き直してください。'], result.errors
+    end
+
+    # 2 つのタブで保存したとき、あとの保存の履歴の「前」は、前の保存の結果になる
+    test 'the log keeps what another tab saved in the meantime as before' do
+      @artist.circles.load
+      other_tab = Circle.create!(name: '別のタブで足したサークル')
+      DisplayArtist.find(@artist.id).circles << other_tab
+      this_tab = Circle.create!(name: 'このタブで足すサークル')
+
+      result = @editor.replace(ids: [@old.id, this_tab.id], new_names: [])
+
+      assert result.changed
+      log = ChangeLog.recent_first.first
+      assert_equal '古いサークル/別のタブで足したサークル', log.changed_fields['circles']['before']
+      assert_equal '古いサークル/このタブで足すサークル', log.changed_fields['circles']['after']
     end
   end
 end

@@ -418,6 +418,19 @@ module Admin
       assert_equal 1, artist.reload.circles.count
     end
 
+    # 新しい名前だけの要求で、今のサークルを全部外さない（フォームは番兵で ids を必ず送る）
+    test 'circles action without ids is a bad request and keeps the circles' do
+      artist = create_display_artist
+      Circle.create!(name: '残るサークル').display_artists << artist
+
+      assert_no_difference -> { Circle.count } do
+        patch circles_admin_display_artist_path(artist), params: { circles: { new_names: ['新しい名前だけ'] } }
+      end
+
+      assert_response :bad_request
+      assert_equal ['残るサークル'], artist.reload.circles.map(&:name)
+    end
+
     test 'circles action with the same circles says nothing changed and logs nothing' do
       artist = create_display_artist
       circle = Circle.create!(name: '同じサークル')
