@@ -6,7 +6,8 @@ import { confirmWithDialog } from "../lib/confirm"
 // または フォームに data-admin-bulk-edit-pending がある（反映を待つチェック結果があるときと、チェックがエラーで送った値のまま
 // 表を描き直したとき。どちらも表の値はチェックで送ったものなので、比べても差が出ない）
 export const LEAVE_MESSAGE = "反映していない入力があります。移動しますか？"
-export const LEAVE_DETAIL = "移動すると、表に入れた値とチェック結果は消えます。"
+// 表と TSV のどちらに入れた値にも当てはまるように「表に」とは書かない
+export const LEAVE_DETAIL = "移動すると、入れた値とチェック結果は消えます。"
 
 export const formValues = (form) => JSON.stringify(Array.from(new FormData(form), ([name, value]) => [name, String(value)]))
 

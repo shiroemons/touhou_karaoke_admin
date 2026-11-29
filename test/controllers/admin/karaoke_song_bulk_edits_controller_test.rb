@@ -24,7 +24,7 @@ module Admin
         assert_equal 'admin-karaoke-song-bulk-tsv-help', elements.first['aria-describedby']
       end
       # TSV の反映は TSV の楽曲 ID の行が対象で、表の入力は使わない（「表示中の入力欄へ反映」と書いていたが、そうは動かない）
-      assert_select '#admin-karaoke-song-bulk-tsv-help', text: /表に出ていない楽曲も.*TSVがあるときは、表の入力ではなくTSVの内容で反映します。/
+      assert_select '#admin-karaoke-song-bulk-tsv-help', text: /表に出ていない楽曲も.*TSVがあるときは、チェックも反映もTSVの内容で行い、表の入力は使いません/
       assert_select '#admin-karaoke-song-bulk-tsv-help', text: /Shiftキーを押しながら貼り付けると、各レコードへ展開します。/
       assert_select 'form[role="search"][method="get"] label.input input[type="search"][name="q"][aria-label]'
       assert_select 'select[name="per_page"]', count: 0
@@ -229,6 +229,7 @@ module Admin
       # 反映で同じ TSV を送るよう、欄に残して開いておく（空に戻していたので、反映は表の値＝DB の値で 0 件になっていた）
       assert_select 'details[data-admin-bulk-tsv][open] textarea[name="bulk_tsv"]', text: /TSV Check Apply Original/
       assert_select '#admin-karaoke-song-bulk-update-note', text: /TSVの内容でDBを更新します/
+      assert_select '[data-admin-original-preview] p', text: /\ATSVの1件の楽曲を確認しました/
       assert_select 'form[data-controller~="bulk-edit"][data-admin-bulk-edit-pending]'
 
       post admin_karaoke_song_bulk_edit_path, params: { mode: 'update', bulk_tsv: css_select('textarea[name="bulk_tsv"]').first.text,

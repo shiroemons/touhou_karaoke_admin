@@ -86,7 +86,7 @@
         <section class="panel panel-section grid gap-3" aria-labelledby="admin-delivery-url-bulk-preview-heading" data-admin-delivery-url-preview>
           <div>
             <h2 id="admin-delivery-url-bulk-preview-heading" class="section-title">配信URL更新チェック結果</h2>
-            <p class="text-sm text-muted"><%= @preview_result.checked_count %>件の楽曲を確認しました。DBは更新していません。</p>
+            <p class="text-sm text-muted"><%= "TSVの" if @bulk_tsv %><%= @preview_result.checked_count %>件の楽曲を確認しました。DBは更新していません。</p>
           </div>
           <% if @preview_result.errors.present? %>
             <div class="alert alert-error alert-soft grid gap-1 text-sm" data-admin-delivery-url-preview-errors>
@@ -132,7 +132,7 @@
       <details class="panel panel-section" data-admin-bulk-tsv<%= " open" if @bulk_tsv %>>
         <summary class="flex cursor-pointer items-center gap-2 font-semibold"><%= admin_icon("upload") %>TSV貼り付け</summary>
         <div class="mt-3 grid gap-2">
-          <p id="admin-delivery-url-bulk-tsv-help" class="text-sm text-muted">TSVのヘッダー行とデータ行を貼り付けて変更チェックを押すと、TSVの楽曲（表に出ていない楽曲も）の配信URLを確かめてから反映できます。TSVがあるときは、表の入力ではなくTSVの内容で反映します。</p>
+          <p id="admin-delivery-url-bulk-tsv-help" class="text-sm text-muted">TSVのヘッダー行とデータ行を貼り付けて変更チェックを押すと、TSVの楽曲（表に出ていない楽曲も）の配信URLを確かめてから反映できます。TSVがあるときは、チェックも反映もTSVの内容で行い、表の入力は使いません（表で直すときは、TSVを空にしてからチェックしてください）。</p>
           <%= text_area_tag :bulk_tsv, @bulk_tsv, class: "textarea w-full font-mono text-xs", rows: 5, placeholder: karaoke_song_delivery_url_bulk_edit_column_labels.join("\t"),
                                             aria: { label: "配信URL TSV", describedby: "admin-delivery-url-bulk-tsv-help" } %>
         </div>
