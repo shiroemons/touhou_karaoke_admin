@@ -248,8 +248,9 @@ module Admin
       }
     end
 
+    # 保存のときと同じ形にそろえてから比べる（確認画面に「list= 付き」のまま出て、保存すると消えている、ということがないように）
     def normalized_url_attributes(row)
-      URL_COLUMNS.index_with { |column| row[column].to_s.strip }
+      URL_COLUMNS.index_with { |column| Song.normalize_value_for(column, row[column].to_s) }
     end
 
     def resolve_original_songs(text, row_number, errors)

@@ -14,6 +14,12 @@ class Song < ApplicationRecord
 
   validates :url, uniqueness: { scope: %i[karaoke_type title] }, allow_blank: true
 
+  # 外部リンクは、どこから保存しても（編集画面・一括編集・TSV 取り込み）同じ形にそろえる。形は SongServiceUrl を参照
+  SERVICE_URL_COLUMNS = %i[youtube_url nicovideo_url apple_music_url youtube_music_url spotify_url line_music_url].freeze
+  SERVICE_URL_COLUMNS.each do |column|
+    normalizes column, with: ->(url) { SongServiceUrl.normalize(column, url) }
+  end
+
   ORIGINAL_OR_OTHER_TITLES = %w[オリジナル その他].freeze
 
   scope :missing_original_songs, -> { where.missing(:songs_original_songs) }

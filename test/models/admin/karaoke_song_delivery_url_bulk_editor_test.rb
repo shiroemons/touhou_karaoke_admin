@@ -48,6 +48,22 @@ module Admin
       assert_equal '', song.reload.youtube_url
     end
 
+    # 確認画面には保存される形（list などを落とした形）を出す。保存済みと同じ動画なら変更なしにする
+    test 'previews delivery urls in the shape they will be saved in' do
+      changed = create_song(title: 'Delivery URL Normalize Song', youtube_url: '')
+      unchanged = create_song(title: 'Delivery URL Same Video Song', youtube_url: 'https://www.youtube.com/watch?v=tUkc2dcWSNo')
+      blank_row = { 'nicovideo_url' => '', 'apple_music_url' => '', 'youtube_music_url' => '', 'spotify_url' => '', 'line_music_url' => '' }
+
+      result = KaraokeSongDeliveryUrlBulkEditor.new(actor_name: '管理者').preview_from_form_rows(
+        changed.id => blank_row.merge('youtube_url' => 'https://www.youtube.com/watch?v=tUkc2dcWSNo&list=RDtUkc2dcWSNo&start_radio=1'),
+        unchanged.id => blank_row.merge('youtube_url' => 'https://youtu.be/tUkc2dcWSNo?si=abc')
+      )
+
+      assert_empty result.errors
+      assert_equal([changed], result.rows.map { |row| row.fetch(:song) })
+      assert_equal 'https://www.youtube.com/watch?v=tUkc2dcWSNo', result.rows.first.dig(:url_changes, 'youtube_url', :after)
+    end
+
     test 'updates delivery urls from tsv columns' do
       song = create_song(title: 'Delivery URL TSV Song')
       tsv = [

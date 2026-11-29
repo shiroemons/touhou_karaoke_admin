@@ -37,6 +37,22 @@ class SongTest < ActiveSupport::TestCase
     end
   end
 
+  test 'normalizes service urls when they are assigned' do
+    song = create_song
+    song.update!(
+      youtube_url: 'https://www.youtube.com/watch?v=tUkc2dcWSNo&list=RDtUkc2dcWSNo&start_radio=1',
+      nicovideo_url: 'https://nico.ms/sm12345678?from=share',
+      spotify_url: 'https://open.spotify.com/intl-ja/track/4uLU6hMCjMI75M1A2tKUQC?si=abc'
+    )
+
+    song.reload
+    assert_equal 'https://www.youtube.com/watch?v=tUkc2dcWSNo', song.youtube_url
+    assert_equal 'https://www.nicovideo.jp/watch/sm12345678', song.nicovideo_url
+    assert_equal 'https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC', song.spotify_url
+    # 検索の条件も同じ形にそろうので、余計な値が付いた URL でも見つかる
+    assert_equal song, Song.find_by(youtube_url: 'https://youtu.be/tUkc2dcWSNo?si=abc')
+  end
+
   test 'filters by karaoke and service scopes' do
     dam = create_song(karaoke_type: 'DAM', youtube_url: 'https://youtube.example/watch')
     joysound = create_song(display_artist: create_display_artist(karaoke_type: 'JOYSOUND'), karaoke_type: 'JOYSOUND', spotify_url: 'https://spotify.example/track')
