@@ -9,9 +9,6 @@
   <p>
     <%= link_to record.display_artist.name, admin_resource_path(Admin::ResourceRegistry.fetch(:display_artist), record.display_artist), class: "link" %>
   </p>
-  <% if policy(record).update? %>
-    <p><%= link_to safe_join([admin_icon("pencil"), "URL を編集"]), edit_admin_resource_path(resource, record), class: "btn btn-sm" %></p>
-  <% end %>
 </section>
 
 <section class="panel panel-section grid gap-3" aria-labelledby="admin-detail-originals" data-admin-detail-originals="<%= original_songs.size %>">
@@ -82,10 +79,17 @@
   </dl>
 </section>
 
-<%# 外部リンクは設定済みのものだけ（一覧の「外部」列と同じ考え方）。設定は「URL を編集」から %>
+<%# 外部リンクは設定済みのものだけ（一覧の「外部」列と同じ考え方）。
+    編集ボタンはこの欄の見出しに置く（見出しの下に置くと、すぐ下の読み取り専用の「配信ページ」URL を直すボタンに見え、
+    未設定の欄からは設定の入口が見つからない） %>
 <% services = Admin::RecordsHelper::SONG_SERVICES.to_h { |column, (_short, label)| [label, record.public_send(column)] }.compact_blank %>
 <section class="panel panel-section" aria-labelledby="admin-detail-services" data-admin-detail-services="<%= services.size %>">
-  <h2 id="admin-detail-services" class="font-semibold">外部リンク</h2>
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <h2 id="admin-detail-services" class="font-semibold">外部リンク</h2>
+    <% if policy(record).update? %>
+      <%= link_to safe_join([admin_icon("pencil"), "外部リンクを編集"]), edit_admin_resource_path(resource, record), class: "btn btn-sm" %>
+    <% end %>
+  </div>
   <% if services.any? %>
     <dl class="mt-3 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[8rem_1fr]">
       <% services.each do |label, url| %>
