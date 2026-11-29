@@ -123,21 +123,6 @@ module Admin
       row&.key?('original_songs') ? row['original_songs'].to_s : song.original_songs.map(&:title).join('/')
     end
 
-    def song_rows
-      rows = params[:songs]
-      return {} unless rows.respond_to?(:to_unsafe_h)
-
-      rows.to_unsafe_h
-    end
-
-    def bulk_tsv
-      params[:bulk_tsv].to_s.strip
-    end
-
-    def preview_request?
-      params[:mode] == 'preview'
-    end
-
     def editor
       KaraokeSongBulkEditor.new(actor_name: current_user.name)
     end

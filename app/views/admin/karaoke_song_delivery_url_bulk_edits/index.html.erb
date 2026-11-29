@@ -76,12 +76,9 @@
 
     <%# チェックは POST に 200 で画面を描き直す。Turbo のフォーム送信はそれを描けないので、Turbo を切る（確認は confirm-submit コントローラーが出す）。
     反映していない入力やチェック結果があるまま画面を移るときは、bulk-edit コントローラーが確かめる %>
-    <%# 移る前に確かめる印。チェックがエラーのとき（送った表の値や TSV をそのまま描き直す）と、反映を待つチェック結果が
-        あるときに付ける（変更がないチェックには付けない） %>
-    <% pending = @preview_result.present? && (@preview_result.errors.present? || @preview_result.rows.present?) %>
     <%= form_with url: admin_karaoke_song_delivery_url_bulk_edit_path(list_params.merge(page: @page)), method: :post, class: "grid min-w-0 gap-4",
                   data: { turbo: false, controller: "bulk-edit confirm-submit", action: "submit->confirm-submit#submit",
-                          admin_bulk_edit_pending: (true if pending) } do %>
+                          admin_bulk_edit_pending: (true if bulk_edit_pending?) } do %>
       <% update_disabled = @preview_result.blank? || @preview_result.errors.present? %>
       <%# チェックした入力の印。反映のときに、チェックのあとで入力が変わっていないかをサーバーが確かめる %>
       <%= hidden_field_tag :checked_input, @checked_input, id: nil if @checked_input %>

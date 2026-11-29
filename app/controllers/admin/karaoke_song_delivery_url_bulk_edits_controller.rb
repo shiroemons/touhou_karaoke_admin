@@ -97,21 +97,6 @@ module Admin
       row&.key?(column) ? row[column].to_s : song.public_send(column).to_s
     end
 
-    def song_rows
-      rows = params[:songs]
-      return {} unless rows.respond_to?(:to_unsafe_h)
-
-      rows.to_unsafe_h
-    end
-
-    def bulk_tsv
-      params[:bulk_tsv].to_s.strip
-    end
-
-    def preview_request?
-      params[:mode] == 'preview'
-    end
-
     def editor
       KaraokeSongDeliveryUrlBulkEditor.new(actor_name: current_user.name)
     end
