@@ -29,5 +29,5 @@
 
 <section class="panel panel-section grid gap-1" aria-labelledby="admin-detail-songs" data-admin-detail-songs="<%= songs_count %>">
   <h2 id="admin-detail-songs" class="font-semibold">曲</h2>
-  <p class="text-sm"><span class="tabular-nums"><%= number_with_delimiter(songs_count) %></span> 曲</p>
+  <p class="text-sm tabular-nums"><%= admin_count(songs_count, "曲") %></p>
 </section>

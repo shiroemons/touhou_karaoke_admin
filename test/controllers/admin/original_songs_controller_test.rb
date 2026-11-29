@@ -171,7 +171,7 @@ module Admin
         assert_select '[data-admin-detail-duplicate="false"]', text: 'なし'
       end
       assert_select '[data-admin-detail-songs="6"]' do
-        assert_select 'a[href=?]', admin_songs_path(filters: { original_song_code: original_song.code }), text: /配信曲で見る（6 曲）/
+        assert_select 'a[href=?]', admin_songs_path(filters: { original_song_code: original_song.code }), text: /配信曲で見る（6曲）/
         assert_select 'li', 5
         assert_select 'a[href=?]', admin_song_path(songs.last)
         assert_select 'a[href=?]', admin_song_path(songs.first), count: 0

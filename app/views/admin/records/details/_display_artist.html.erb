@@ -42,7 +42,7 @@
   <div class="flex flex-wrap items-center justify-between gap-2">
     <h2 id="admin-detail-songs" class="font-semibold">曲</h2>
     <% if songs_count.positive? %>
-      <%= link_to "配信曲で見る（#{number_with_delimiter(songs_count)} 曲）", admin_resources_path(song_resource, filters: { display_artist_id: record.id }), class: "link text-sm" %>
+      <%= link_to "配信曲で見る（#{number_with_delimiter(songs_count)}曲）", admin_resources_path(song_resource, filters: { display_artist_id: record.id }), class: "link text-sm" %>
     <% end %>
   </div>
   <% if recent_songs.any? %>
