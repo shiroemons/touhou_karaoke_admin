@@ -34,23 +34,23 @@
           <%= form.search_field :q, value: @query, id: "admin-search-q", placeholder: "曲名・アーティスト・曲番号など", autocomplete: "off", data: { search_input_target: "input" },
                                     aria: { label: "配信URL編集をキーワード検索（曲名・アーティスト・曲番号・読み・原曲名）" } %>
         </label>
-        <button type="submit" class="btn btn-primary">絞り込む</button>
+        <%# 「絞り込む」はいまの種別を送る（検索窓で Enter を押したときも、このボタンで送る） %>
+        <%= button_tag "絞り込む", type: :submit, name: :karaoke_type, value: @karaoke_type.to_s, class: "btn btn-primary" %>
         <%= link_to safe_join([admin_icon("x"), "クリア"]), admin_karaoke_song_delivery_url_bulk_edit_path, class: "btn btn-ghost" %>
       </div>
       <div class="flex flex-wrap items-end gap-x-6 gap-y-3">
-        <%# 種別は一覧・原曲紐付けと同じ切り替えボタン。押すとすぐ切り替わり、ほかの条件はいまの絞り込みのまま。
-            「絞り込む」で送るときは、隠し項目で種別を引き継ぐ %>
+        <%# 種別は一覧・原曲紐付けと同じ見た目の切り替えボタン。このフォームの送信ボタンなので、押すとすぐ切り替わり、
+            まだ送っていない検索語・並び替え・チェックも一緒に送る %>
         <div class="grid gap-1 text-sm">
           <span id="admin-delivery-url-kind-label" class="text-muted">種別</span>
           <div class="join" role="group" aria-labelledby="admin-delivery-url-kind-label">
             <% ([[nil, "全種別"]] + karaoke_song_delivery_url_karaoke_type_options.map { |type| [type, Admin::Badges.kind(type).label] }).each do |value, label| %>
               <% active = value == @karaoke_type %>
-              <%= link_to label, admin_karaoke_song_delivery_url_bulk_edit_path(list_params.merge(karaoke_type: value).compact),
-                          class: ["btn btn-sm join-item", (active ? "btn-primary" : "border-base-300 bg-base-100")],
-                          aria: { current: ("true" if active) }, data: { admin_kind_segment: value.to_s } %>
+              <%= button_tag label, type: :submit, name: :karaoke_type, value: value.to_s,
+                                    class: ["btn btn-sm join-item", (active ? "btn-primary" : "border-base-300 bg-base-100")],
+                                    aria: { pressed: active }, data: { admin_kind_segment: value.to_s } %>
             <% end %>
           </div>
-          <%= form.hidden_field :karaoke_type, value: @karaoke_type, id: nil %>
         </div>
         <label class="grid gap-1 text-sm">
           <span class="text-muted">並び替え</span>

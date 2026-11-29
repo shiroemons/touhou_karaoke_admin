@@ -42,9 +42,10 @@ module Admin
       assert_select 'fieldset input.checkbox.checkbox-sm[name="missing_url_columns[]"][value="youtube_url"]'
       missing_url_column_ids = css_select('input[name="missing_url_columns[]"]').filter_map { |element| element['id'] }
       assert_equal missing_url_column_ids.uniq, missing_url_column_ids
-      # 種別は一覧と同じ切り替えボタン（リンク）。選ばれているものは aria-current で伝える
-      assert_select '[role="group"][aria-labelledby="admin-delivery-url-kind-label"] a.join-item', minimum: 2
-      assert_select 'a[data-admin-kind-segment=""][aria-current="true"]', text: '全種別'
+      # 種別は一覧と同じ見た目の切り替えボタン（絞り込みフォームの送信ボタン）。選ばれているものは aria-pressed で伝える
+      assert_select 'form[role="search"] [role="group"][aria-labelledby="admin-delivery-url-kind-label"] button.join-item[type="submit"][name="karaoke_type"]', minimum: 2
+      assert_select 'button[data-admin-kind-segment=""][aria-pressed="true"]', text: '全種別'
+      assert_select 'button[data-admin-kind-segment="DAM"][aria-pressed="false"]', text: 'DAM'
       assert_select 'select[name="karaoke_type"]', count: 0
       assert_select 'select[name="sort"][aria-label="並び替え項目"] option[selected][value="created_at"]'
       assert_select 'select[name="direction"][aria-label="並び順"] option[selected][value="desc"]'
@@ -214,20 +215,27 @@ module Admin
       assert_response :success
       assert_includes response.body, dam_song.title
       assert_not_includes response.body, joysound_song.title
-      assert_select 'a[data-admin-kind-segment="DAM"][aria-current="true"]', text: 'DAM'
-      assert_select 'a[data-admin-kind-segment=""]:not([aria-current])'
-      # 「絞り込む」で送っても種別が外れないよう、隠し項目で引き継ぐ
-      assert_select 'form[role="search"] input[type="hidden"][name="karaoke_type"][value="DAM"]'
+      assert_select 'button[data-admin-kind-segment="DAM"][aria-pressed="true"]', text: 'DAM'
+      assert_select 'button[data-admin-kind-segment=""][aria-pressed="false"]'
+      # 「絞り込む」で送っても種別が外れないよう、ボタンがいまの種別を送る（隠し項目は置かない。置くと種別のボタンと二重に送る）
+      assert_select 'form[role="search"] button[type="submit"][name="karaoke_type"][value="DAM"]:not([data-admin-kind-segment])', text: '絞り込む'
+      assert_select 'form[role="search"] input[name="karaoke_type"]', 0
     end
 
-    test 'the kind switch keeps the other conditions as they are' do
+    test 'the kind switch sends the other conditions of the same form' do
       create_song(title: 'Kind Switch Song', youtube_url: '')
 
       get admin_karaoke_song_delivery_url_bulk_edit_path, params: { q: 'Kind', sort: 'title', direction: 'asc', missing_url_columns: ['youtube_url'] }
 
-      href = admin_karaoke_song_delivery_url_bulk_edit_path(q: 'Kind', missing_url_columns: ['youtube_url'], karaoke_type: 'DAM', sort: 'title', direction: 'asc')
-      assert_select 'a[data-admin-kind-segment="DAM"][href=?]', href
-      assert_select 'a[data-admin-kind-segment=""][href=?]', admin_karaoke_song_delivery_url_bulk_edit_path(q: 'Kind', missing_url_columns: ['youtube_url'], sort: 'title', direction: 'asc')
+      # 種別のボタンは検索語・並び替え・チェックと同じ GET のフォームにあるので、まだ送っていない変更も一緒に送る
+      assert_select 'form[role="search"][method="get"]' do
+        assert_select 'button[type="submit"][name="karaoke_type"][value="DAM"][data-admin-kind-segment="DAM"]'
+        assert_select 'input[name="q"][value="Kind"]'
+        assert_select 'select[name="sort"] option[selected][value="title"]'
+        assert_select 'select[name="direction"] option[selected][value="asc"]'
+        assert_select 'input[name="missing_url_columns[]"][value="youtube_url"][checked]'
+      end
+      assert_select 'a[data-admin-kind-segment]', 0
     end
 
     test 'sorts songs by selected delivery url sort order' do
