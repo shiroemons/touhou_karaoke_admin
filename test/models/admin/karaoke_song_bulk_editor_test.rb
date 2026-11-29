@@ -132,6 +132,24 @@ module Admin
       assert_equal 2, preview.errors.size
     end
 
+    # 見つからない原曲の候補（原曲を全件読んで探す）は、ピッカーのときだけ作る。チェックでは見つからない数だけ読み直さない
+    test 'a check with unknown original songs does not search candidates for each of them' do
+      song = create_song(title: 'Candidate Free Song')
+      statements = []
+      count_original_song_reads = lambda do |*, payload|
+        statements << payload[:sql] if payload[:sql].include?('FROM "original_songs"')
+      end
+
+      ActiveSupport::Notifications.subscribed(count_original_song_reads, 'sql.active_record') do
+        result = KaraokeSongBulkEditor.new(actor_name: '管理者').preview_from_form_rows(
+          { song.id => { 'original_songs' => '見つからない原曲A/見つからない原曲B/見つからない原曲C' } }
+        )
+        assert_equal 3, result.errors.size
+      end
+
+      assert_operator statements.size, :<=, 1, statements.join("\n")
+    end
+
     test 'deduplicates repeated original song titles in tsv import' do
       song = create_song(title: 'TSV Duplicate Original Song')
       original_song = create_original_song(title: 'TSV Duplicate Original')

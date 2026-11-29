@@ -78,7 +78,7 @@ module Admin
 
     def resolve_original_song_titles(text)
       errors = []
-      entries = resolve_original_song_entries(text.to_s, 1, errors)
+      entries = resolve_original_song_entries(text.to_s, 1, errors, with_candidates: true)
       original_songs = entries.filter_map { |entry| entry.fetch(:original_song) }
 
       {
@@ -258,7 +258,8 @@ module Admin
         .uniq(&:code)
     end
 
-    def resolve_original_song_entries(text, row_number, errors)
+    # 見つからない原曲の候補（原曲を全件読んで探す）は、ピッカーに返すときだけ作る。チェックと反映では捨てるだけなので作らない
+    def resolve_original_song_entries(text, row_number, errors, with_candidates: false)
       queries = original_song_queries(text)
       return [] if queries.blank?
 
@@ -267,7 +268,7 @@ module Admin
         if candidates.blank?
           error = "#{row_number}行目: 原曲「#{query}」が見つかりません。"
           errors << error
-          next({ query:, original_song: nil, error:, candidates: candidate_original_songs_for_query(query) })
+          next({ query:, original_song: nil, error:, candidates: with_candidates ? candidate_original_songs_for_query(query) : [] })
         end
         if candidates.many?
           error = "#{row_number}行目: 原曲「#{query}」が複数候補に一致しました。"
