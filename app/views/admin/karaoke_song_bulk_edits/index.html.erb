@@ -49,6 +49,8 @@
                   data: { turbo: false, controller: "bulk-edit confirm-submit", action: "submit->confirm-submit#submit",
                           admin_bulk_edit_pending: (true if pending) } do %>
       <% update_disabled = @preview_result.blank? || @preview_result.errors.present? %>
+      <%# チェックした入力の印。反映のときに、チェックのあとで入力が変わっていないかをサーバーが確かめる %>
+      <%= hidden_field_tag :checked_input, @checked_input, id: nil if @checked_input %>
       <% if @preview_result.present? %>
         <section class="panel panel-section grid gap-3" aria-labelledby="admin-karaoke-song-bulk-preview-heading" data-admin-original-preview>
           <div>

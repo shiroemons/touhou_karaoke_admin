@@ -1,5 +1,7 @@
 module Admin
   class KaraokeSongBulkEditsController < BaseController
+    include BulkEditCheck
+
     # 呼び名は配信曲の一覧のチップ（原曲未紐付け）とそろえる
     STATUSES = {
       'missing' => '未紐付け',
@@ -27,7 +29,7 @@ module Admin
     def resolve_original_songs
       authorize Song, :index?
 
-      result = KaraokeSongBulkEditor.new(actor_name: current_user.name).resolve_original_song_titles(params[:text])
+      result = editor.resolve_original_song_titles(params[:text])
 
       render json: result
     end
@@ -35,26 +37,10 @@ module Admin
     def update
       authorize Song, preview_request? ? :index? : :update?
 
-      if preview_request?
-        # TSV は描き直した欄に残す（チェックのあとの「反映」で同じ TSV を送る。エラーのときは直して送り直せる）
-        @bulk_tsv = bulk_tsv.presence
-        @submitted_rows = bulk_tsv.present? ? {} : song_rows
-        @preview_result = if bulk_tsv.present?
-                            KaraokeSongBulkEditor.new(actor_name: current_user.name).preview_from_tsv(bulk_tsv)
-                          else
-                            KaraokeSongBulkEditor.new(actor_name: current_user.name).preview_from_form_rows(@submitted_rows)
-                          end
-        load_index
-        flash.now[:alert] = @preview_result.errors.join("\n") if @preview_result.errors.present?
-        render :index, status: @preview_result.errors.present? ? :unprocessable_content : :ok
-        return
-      end
+      return render_check if preview_request?
+      return render_check(alert: CHANGED_SINCE_CHECK, status: :conflict) if changed_since_check?
 
-      result = if bulk_tsv.present?
-                 KaraokeSongBulkEditor.new(actor_name: current_user.name).update_from_tsv(bulk_tsv)
-               else
-                 KaraokeSongBulkEditor.new(actor_name: current_user.name).update_from_form_rows(song_rows)
-               end
+      result = bulk_tsv.present? ? editor.update_from_tsv(bulk_tsv) : editor.update_from_form_rows(song_rows)
 
       if result.errors.present?
         redirect_to admin_karaoke_song_bulk_edit_path(index_params), alert: result.errors.join("\n")
@@ -150,6 +136,10 @@ module Admin
 
     def preview_request?
       params[:mode] == 'preview'
+    end
+
+    def editor
+      KaraokeSongBulkEditor.new(actor_name: current_user.name)
     end
 
     def original_song_option(original_song)

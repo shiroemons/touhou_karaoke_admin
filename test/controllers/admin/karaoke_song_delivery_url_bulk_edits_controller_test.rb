@@ -355,6 +355,22 @@ module Admin
       assert_equal 'https://youtube.example/existing-db-value', song.reload.youtube_url
     end
 
+    test 'changing the tsv after the check checks it again instead of applying it' do
+      song = create_song(title: 'Delivery Changed After Check Song', spotify_url: '')
+      tsv_with = ->(url) { [KaraokeSongDeliveryUrlBulkEditor::COLUMNS.join("\t"), [song.id, song.karaoke_type, song.display_artist.name, song.title, '', '', '', '', '', url, ''].join("\t")].join("\n") }
+
+      post admin_karaoke_song_delivery_url_bulk_edit_path, params: { mode: 'preview', bulk_tsv: tsv_with.call('https://open.spotify.example/checked') }
+      checked_input = css_select('input[type="hidden"][name="checked_input"]').first['value']
+
+      # チェックのあとで TSV を書き換えてから反映すると、反映せずにチェックし直す
+      post admin_karaoke_song_delivery_url_bulk_edit_path, params: { mode: 'update', checked_input:, bulk_tsv: tsv_with.call('https://open.spotify.example/changed') }
+
+      assert_response :conflict
+      assert_equal '', song.reload.spotify_url
+      assert_select '[data-admin-flash="alert"]', text: /チェックのあとで入力が変わったので、反映せずにチェックし直しました/
+      assert_select 'details[data-admin-bulk-tsv][open] textarea[name="bulk_tsv"]', text: %r{https://open\.spotify\.example/changed}
+    end
+
     test 'a tsv check keeps the tsv so that applying it updates the songs in the tsv' do
       song = create_song(title: 'Delivery TSV Check Apply Song', spotify_url: '')
       tsv = [KaraokeSongDeliveryUrlBulkEditor::COLUMNS.join("\t"),
@@ -369,7 +385,8 @@ module Admin
       assert_select '#admin-delivery-url-bulk-update-note', text: /TSVの配信URLでDBを更新します/
       assert_select 'form[data-controller~="bulk-edit"][data-admin-bulk-edit-pending]'
 
-      post admin_karaoke_song_delivery_url_bulk_edit_path, params: { mode: 'update', bulk_tsv: css_select('textarea[name="bulk_tsv"]').first.text }
+      post admin_karaoke_song_delivery_url_bulk_edit_path, params: { mode: 'update', bulk_tsv: css_select('textarea[name="bulk_tsv"]').first.text,
+                                                                     checked_input: css_select('input[name="checked_input"]').first['value'] }
 
       assert_redirected_to admin_karaoke_song_delivery_url_bulk_edit_path
       assert_equal 'https://open.spotify.example/tsv-check', song.reload.spotify_url

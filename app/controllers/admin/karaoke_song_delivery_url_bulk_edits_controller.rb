@@ -1,5 +1,7 @@
 module Admin
   class KaraokeSongDeliveryUrlBulkEditsController < BaseController
+    include BulkEditCheck
+
     helper_method :karaoke_song_delivery_url_bulk_edit_columns,
                   :karaoke_song_delivery_url_bulk_edit_column_labels,
                   :karaoke_song_delivery_url_column_label,
@@ -17,26 +19,10 @@ module Admin
     def update
       authorize Song, preview_request? ? :index? : :update?
 
-      if preview_request?
-        # TSV は描き直した欄に残す（チェックのあとの「反映」で同じ TSV を送る。エラーのときは直して送り直せる）
-        @bulk_tsv = bulk_tsv.presence
-        @submitted_rows = bulk_tsv.present? ? {} : song_rows
-        @preview_result = if bulk_tsv.present?
-                            editor.preview_from_tsv(bulk_tsv)
-                          else
-                            editor.preview_from_form_rows(@submitted_rows)
-                          end
-        load_index
-        flash.now[:alert] = @preview_result.errors.join("\n") if @preview_result.errors.present?
-        render :index, status: @preview_result.errors.present? ? :unprocessable_content : :ok
-        return
-      end
+      return render_check if preview_request?
+      return render_check(alert: CHANGED_SINCE_CHECK, status: :conflict) if changed_since_check?
 
-      result = if bulk_tsv.present?
-                 editor.update_from_tsv(bulk_tsv)
-               else
-                 editor.update_from_form_rows(song_rows)
-               end
+      result = bulk_tsv.present? ? editor.update_from_tsv(bulk_tsv) : editor.update_from_form_rows(song_rows)
 
       if result.errors.present?
         redirect_to admin_karaoke_song_delivery_url_bulk_edit_path(index_params), alert: result.errors.join("\n")

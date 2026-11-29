@@ -155,8 +155,35 @@ module Admin
       assert_response :unprocessable_content
       assert_select '[data-admin-original-preview-errors]', text: /Preview Unknown Original/
       assert_select 'button.btn-warning[name="mode"][value="update"][disabled]'
+      # 反映できないチェックには、チェックした入力の印を付けない
+      assert_select 'input[name="checked_input"]', 0
       # エラーでも表は送った値のまま描き直す（開いたときの値と比べても差が出ない）ので、移動の前に確かめる印を付ける
       assert_select 'form[data-controller~="bulk-edit"][data-admin-bulk-edit-pending]'
+    end
+
+    test 'changing the input after the check checks it again instead of applying it' do
+      song = create_song(title: 'Changed After Check Song')
+      checked_original = create_original_song(title: 'Changed After Check Checked')
+      changed_original = create_original_song(title: 'Changed After Check Changed')
+
+      post admin_karaoke_song_bulk_edit_path, params: { mode: 'preview', songs: { song.id => { original_songs: checked_original.title } } }
+      checked_input = css_select('form[data-controller~="bulk-edit"] input[type="hidden"][name="checked_input"]').first['value']
+
+      # チェックのあとで原曲を書き換えてから反映すると、確かめていない入力なので反映せずにチェックし直す
+      post admin_karaoke_song_bulk_edit_path, params: { mode: 'update', checked_input:, songs: { song.id => { original_songs: changed_original.title } } }
+
+      assert_response :conflict
+      assert_empty song.reload.original_songs
+      assert_select '[data-admin-flash="alert"]', text: /チェックのあとで入力が変わったので、反映せずにチェックし直しました/
+      assert_select '[data-admin-original-preview-row] li', text: /Changed After Check Changed/
+      rechecked_input = css_select('input[type="hidden"][name="checked_input"]').first['value']
+      assert_not_equal checked_input, rechecked_input
+
+      # チェックし直した入力のままなら反映する
+      post admin_karaoke_song_bulk_edit_path, params: { mode: 'update', checked_input: rechecked_input, songs: { song.id => { original_songs: changed_original.title } } }
+
+      assert_redirected_to admin_karaoke_song_bulk_edit_path(status: 'missing')
+      assert_equal [changed_original], song.reload.original_songs.to_a
     end
 
     test 'a check with nothing to apply does not ask before leaving' do
@@ -185,7 +212,8 @@ module Admin
       assert_select '#admin-karaoke-song-bulk-update-note', text: /TSVの内容でDBを更新します/
       assert_select 'form[data-controller~="bulk-edit"][data-admin-bulk-edit-pending]'
 
-      post admin_karaoke_song_bulk_edit_path, params: { mode: 'update', bulk_tsv: css_select('textarea[name="bulk_tsv"]').first.text }
+      post admin_karaoke_song_bulk_edit_path, params: { mode: 'update', bulk_tsv: css_select('textarea[name="bulk_tsv"]').first.text,
+                                                        checked_input: css_select('input[name="checked_input"]').first['value'] }
 
       assert_redirected_to admin_karaoke_song_bulk_edit_path(status: 'missing')
       assert_equal [original_song], song.reload.original_songs.to_a
