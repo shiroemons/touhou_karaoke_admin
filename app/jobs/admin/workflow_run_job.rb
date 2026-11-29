@@ -4,19 +4,24 @@ module Admin
   class WorkflowRunJob < ApplicationJob
     queue_as :admin_operations
 
+    # 実行中の目印として、実行の行の更新時刻を進める間隔（テストでは短くする）
+    class_attribute :heartbeat_interval, default: 1.minute
+
     def perform(workflow_key:, progress_id:, actor_name: nil)
       workflow = WorkflowDefinition.fetch(workflow_key)
       actor = OperationLogContext.actor_name(actor_name)
       Rails.logger.info("Admin::WorkflowRunJob started workflow=#{workflow.key} progress_id=#{progress_id} actor=#{actor}")
       WorkflowRunProgress.start!(progress_id, workflow:)
 
-      workflow.stages.each do |stage|
-        # 段ごとに進捗の行を書き換える。段の数だけ順に起きる独立した書き込みで、N+1 の是正対象ではない（下の手順と同じ）
-        NPlusOneDetection.pause { WorkflowRunProgress.update_stage!(progress_id, label: "#{stage.label}を実行しています") }
-        if stage.parallel
-          run_stage_in_parallel(progress_id, stage, actor)
-        else
-          stage.branches.each { |branch| run_branch(progress_id, stage, branch, actor) }
+      with_heartbeat(progress_id) do
+        workflow.stages.each do |stage|
+          # 段ごとに進捗の行を書き換える。段の数だけ順に起きる独立した書き込みで、N+1 の是正対象ではない（下の手順と同じ）
+          NPlusOneDetection.pause { WorkflowRunProgress.update_stage!(progress_id, label: "#{stage.label}を実行しています") }
+          if stage.parallel
+            run_stage_in_parallel(progress_id, stage, actor)
+          else
+            stage.branches.each { |branch| run_branch(progress_id, stage, branch, actor) }
+          end
         end
       end
 
@@ -29,6 +34,30 @@ module Admin
     end
 
     private
+
+    # 動いている間は、実行の行の更新時刻だけを一定の間隔で進める。手順の途中の進捗は手順の行にしか書かないので、
+    # 1 つの手順が進捗の保持時間（2 時間）を超えると、実行中なのに「中断」と出て、2 本目の実行も通ってしまう。
+    # 更新時刻のほかの列は書かない（並列のレーンが書く手順の記録を戻さない）。ワーカーが落ちれば止まるので、
+    # 本当に止まった実行は、これまでどおり保持時間のあとに「中断」になる
+    def with_heartbeat(progress_id)
+      stopped = Concurrent::Event.new
+      heartbeat = Thread.new do
+        until stopped.wait(heartbeat_interval)
+          Rails.application.executor.wrap do
+            ActiveRecord::Base.connection_pool.with_connection do
+              OperationProgress::Record.where(id: progress_id, state: OperationProgress::ACTIVE_STATES)
+                                       .update_all(updated_at: Time.current) # rubocop:disable Rails/SkipsModelValidations
+            end
+          end
+        end
+      rescue StandardError => e
+        Rails.logger.warn("Admin::WorkflowRunJob heartbeat stopped progress_id=#{progress_id} error=#{e.message}")
+      end
+      yield
+    ensure
+      stopped&.set
+      heartbeat&.join
+    end
 
     # 片方のレーンが落ちても、もう片方が終わるまで待ってから失敗にする（待たずに終えると、残ったレーンが動いたまま
     # 「失敗」と出て再実行でき、同じレーンが 2 本走る）

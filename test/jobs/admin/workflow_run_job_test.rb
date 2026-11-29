@@ -198,6 +198,35 @@ module Admin
       assert_equal 'completed', lanes.dig('dam', 'state'), 'DAM のレーンが終わる前にジョブが失敗した'
     end
 
+    # 1 つの手順が長くても、動いている間は実行の行の更新時刻が進み、保持時間を過ぎて「中断」にならない
+    test 'a long step keeps the run marked as active' do
+      run_id = SecureRandom.uuid
+      WorkflowRunProgress.create!(run_id, workflow: WorkflowDefinition.fetch('dam'))
+      seen = []
+
+      fake_runner = lambda do |operation_key, progress_id|
+        if operation_key == 'fetch_dam_songs'
+          # 手順が始まった時刻より前に戻しておき、手順の途中で進むかを見る
+          OperationProgress::Record.where(id: run_id).update_all(updated_at: 3.hours.ago) # rubocop:disable Rails/SkipsModelValidations
+          seen << OperationHistory.active_workflow_run&.id
+          sleep 0.3
+          seen << OperationHistory.active_workflow_run&.id
+        end
+        OperationProgress.complete!(progress_id, label: "#{operation_key}完了", detail: '変更なし（追加・更新・削除はありません）')
+        FakeRunnerResult.new("#{operation_key}完了", nil, nil, nil, { change_summary: { created_count: 0 } })
+      end
+
+      interval = WorkflowRunJob.heartbeat_interval
+      WorkflowRunJob.heartbeat_interval = 0.05
+      begin
+        Prosopite.pause { stub_operation_runner(fake_runner) { WorkflowRunJob.perform_now(workflow_key: 'dam', progress_id: run_id) } }
+      ensure
+        WorkflowRunJob.heartbeat_interval = interval
+      end
+
+      assert_equal [nil, run_id], seen, '手順の途中で更新時刻が進んでいない'
+    end
+
     def stub_operation_runner(fake_runner)
       original_new = OperationRunner.method(:new)
       OperationRunner.define_singleton_method(:new) do |operation:, params:, **_unused|
