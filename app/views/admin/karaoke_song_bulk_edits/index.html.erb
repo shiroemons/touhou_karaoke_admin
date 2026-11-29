@@ -140,86 +140,90 @@
         <% end %>
       </datalist>
 
-      <div class="panel scroll-shadow overflow-x-auto" role="region" tabindex="0" aria-label="原曲紐付けの表">
-        <table class="table table-sm" data-admin-bulk-edit-table>
-          <caption class="sr-only">原曲紐付けの表</caption>
-          <thead>
-            <tr>
-              <% karaoke_song_bulk_edit_columns.each do |column| %>
-                <th scope="col" class="whitespace-nowrap" title="<%= column %>"><%= karaoke_song_bulk_edit_column_label(column) %></th>
-              <% end %>
-            </tr>
-          </thead>
-          <tbody>
-            <% @songs.each_with_index do |song, row_index| %>
+      <%# 影の包み（scroll-shadow）の中身は表 1 つだけ。0 件の案内は包みの外に置く（包みは横に並べる flex なので、中に入れると表の横の画面外に押し出される）。
+          パネルはグリッドの項目なので min-w-0 で縮める（付けないと表の幅まで広がり、包みが横に流れない） %>
+      <div class="panel min-w-0">
+        <div class="scroll-shadow overflow-x-auto rounded-box" role="region" tabindex="0" aria-label="原曲紐付けの表">
+          <table class="table table-sm" data-admin-bulk-edit-table>
+            <caption class="sr-only">原曲紐付けの表</caption>
+            <thead>
               <tr>
-                <td><code class="block max-w-20 truncate text-xs" title="<%= song.id %>"><%= song.id %></code></td>
-                <td class="whitespace-nowrap"><%= admin_kind_badge(song.karaoke_type) %></td>
-                <td>
-                  <button type="button" class="btn btn-ghost btn-xs h-auto min-h-6 w-max max-w-48 gap-1 py-1 text-left text-sm font-normal" data-admin-copy-text="<%= song.display_artist.name %>"
-                          aria-label="<%= song.display_artist.name %>をコピー" title="アーティスト名をコピー">
-                    <span class="break-words"><%= song.display_artist.name %></span>
-                    <%= admin_icon("copy") %>
-                  </button>
-                </td>
-                <td title="<%= song.title %>">
-                  <div class="flex min-w-48 items-center gap-1">
-                    <%= link_to song.title, admin_song_path(song), class: "link link-hover break-words text-sm" %>
-                    <button type="button" class="btn btn-ghost btn-xs btn-square shrink-0" data-admin-copy-text="<%= song.title %>" aria-label="<%= song.title %>をコピー" title="タイトルをコピー">
-                      <%= admin_icon("copy") %>
-                      <span class="sr-only">コピー</span>
-                    </button>
-                  </div>
-                </td>
-                <td>
-                  <% original_song_picker_id = "admin-original-song-picker-song-#{song.id}" %>
-                  <div
-                    class="relative grid min-w-72 gap-2"
-                    data-admin-original-song-picker
-                    data-options-url="<%= admin_karaoke_song_bulk_edit_original_song_options_path %>"
-                    data-resolve-url="<%= admin_karaoke_song_bulk_edit_resolve_original_songs_path %>">
-                    <%= hidden_field_tag "songs[#{song.id}][original_songs]",
-                                         karaoke_song_bulk_edit_original_song_field(song),
-                                         data: { admin_original_song_value: true } %>
-                    <div class="flex flex-wrap gap-1.5" data-admin-original-song-chips></div>
-                    <div class="relative">
-                      <%= text_field_tag nil,
-                                         nil,
-                                         class: "input input-sm w-full",
-                                         id: nil,
-                                         autocomplete: "off",
-                                         placeholder: "原曲を検索",
-                                         role: "combobox",
-                                         aria: {
-                                           label: "#{song.title}の原曲を検索",
-                                           controls: "#{original_song_picker_id}-options",
-                                           expanded: false,
-                                           haspopup: "listbox",
-                                           autocomplete: "list",
-                                           describedby: "#{original_song_picker_id}-status"
-                                         },
-                                         data: { admin_original_song_search: true, admin_bulk_cell: true, admin_bulk_row: row_index, admin_bulk_column_index: 0 } %>
-                      <p id="<%= original_song_picker_id %>-status" class="mt-1 min-h-4 text-xs text-muted empty:hidden data-[admin-original-song-status-level=error]:text-error"
-                         role="status" aria-live="polite" aria-atomic="true" data-admin-original-song-picker-status></p>
-                      <div id="<%= original_song_picker_id %>-options" class="fixed z-50 grid max-h-60 overflow-y-auto rounded-lg border border-base-300 bg-base-100 p-1.5 shadow-lg"
-                           role="listbox" aria-label="<%= song.title %>の原曲候補" data-admin-original-song-options hidden></div>
-                    </div>
-                  </div>
-                </td>
-                <% Admin::KaraokeSongBulkEditor::URL_COLUMNS.each_with_index do |column, column_index| %>
-                  <td>
-                    <%= url_field_tag "songs[#{song.id}][#{column}]",
-                                      karaoke_song_bulk_edit_submitted_field(song, column),
-                                      class: "input input-sm w-full min-w-56",
-                                      placeholder: karaoke_song_url_placeholder(column),
-                                      aria: { label: "#{song.title}の#{karaoke_song_bulk_edit_column_label(column)}" },
-                                      data: { admin_bulk_cell: true, admin_bulk_row: row_index, admin_bulk_column_index: column_index + 1 } %>
-                  </td>
+                <% karaoke_song_bulk_edit_columns.each do |column| %>
+                  <th scope="col" class="whitespace-nowrap" title="<%= column %>"><%= karaoke_song_bulk_edit_column_label(column) %></th>
                 <% end %>
               </tr>
-            <% end %>
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              <% @songs.each_with_index do |song, row_index| %>
+                <tr>
+                  <td><code class="block max-w-20 truncate text-xs" title="<%= song.id %>"><%= song.id %></code></td>
+                  <td class="whitespace-nowrap"><%= admin_kind_badge(song.karaoke_type) %></td>
+                  <td>
+                    <button type="button" class="btn btn-ghost btn-xs h-auto min-h-6 w-max max-w-48 gap-1 py-1 text-left text-sm font-normal" data-admin-copy-text="<%= song.display_artist.name %>"
+                            aria-label="<%= song.display_artist.name %>をコピー" title="アーティスト名をコピー">
+                      <span class="break-words"><%= song.display_artist.name %></span>
+                      <%= admin_icon("copy") %>
+                    </button>
+                  </td>
+                  <td title="<%= song.title %>">
+                    <div class="flex min-w-48 items-center gap-1">
+                      <%= link_to song.title, admin_song_path(song), class: "link link-hover break-words text-sm" %>
+                      <button type="button" class="btn btn-ghost btn-xs btn-square shrink-0" data-admin-copy-text="<%= song.title %>" aria-label="<%= song.title %>をコピー" title="タイトルをコピー">
+                        <%= admin_icon("copy") %>
+                        <span class="sr-only">コピー</span>
+                      </button>
+                    </div>
+                  </td>
+                  <td>
+                    <% original_song_picker_id = "admin-original-song-picker-song-#{song.id}" %>
+                    <div
+                      class="relative grid min-w-72 gap-2"
+                      data-admin-original-song-picker
+                      data-options-url="<%= admin_karaoke_song_bulk_edit_original_song_options_path %>"
+                      data-resolve-url="<%= admin_karaoke_song_bulk_edit_resolve_original_songs_path %>">
+                      <%= hidden_field_tag "songs[#{song.id}][original_songs]",
+                                           karaoke_song_bulk_edit_original_song_field(song),
+                                           data: { admin_original_song_value: true } %>
+                      <div class="flex flex-wrap gap-1.5" data-admin-original-song-chips></div>
+                      <div class="relative">
+                        <%= text_field_tag nil,
+                                           nil,
+                                           class: "input input-sm w-full",
+                                           id: nil,
+                                           autocomplete: "off",
+                                           placeholder: "原曲を検索",
+                                           role: "combobox",
+                                           aria: {
+                                             label: "#{song.title}の原曲を検索",
+                                             controls: "#{original_song_picker_id}-options",
+                                             expanded: false,
+                                             haspopup: "listbox",
+                                             autocomplete: "list",
+                                             describedby: "#{original_song_picker_id}-status"
+                                           },
+                                           data: { admin_original_song_search: true, admin_bulk_cell: true, admin_bulk_row: row_index, admin_bulk_column_index: 0 } %>
+                        <p id="<%= original_song_picker_id %>-status" class="mt-1 min-h-4 text-xs text-muted empty:hidden data-[admin-original-song-status-level=error]:text-error"
+                           role="status" aria-live="polite" aria-atomic="true" data-admin-original-song-picker-status></p>
+                        <div id="<%= original_song_picker_id %>-options" class="fixed z-50 grid max-h-60 overflow-y-auto rounded-lg border border-base-300 bg-base-100 p-1.5 shadow-lg"
+                             role="listbox" aria-label="<%= song.title %>の原曲候補" data-admin-original-song-options hidden></div>
+                      </div>
+                    </div>
+                  </td>
+                  <% Admin::KaraokeSongBulkEditor::URL_COLUMNS.each_with_index do |column, column_index| %>
+                    <td>
+                      <%= url_field_tag "songs[#{song.id}][#{column}]",
+                                        karaoke_song_bulk_edit_submitted_field(song, column),
+                                        class: "input input-sm w-full min-w-56",
+                                        placeholder: karaoke_song_url_placeholder(column),
+                                        aria: { label: "#{song.title}の#{karaoke_song_bulk_edit_column_label(column)}" },
+                                        data: { admin_bulk_cell: true, admin_bulk_row: row_index, admin_bulk_column_index: column_index + 1 } %>
+                    </td>
+                  <% end %>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
         <% if @songs.empty? %>
           <%# 0 件の出口は一覧と同じ考え方: 検索語があれば語だけを外す（表示対象は残す）。紐付け待ちが 0 件なら片付いたことを伝えてホームへ %>
           <div class="alert alert-soft m-4" role="status" data-admin-empty>

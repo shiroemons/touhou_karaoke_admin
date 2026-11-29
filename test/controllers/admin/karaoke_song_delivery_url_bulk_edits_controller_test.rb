@@ -50,6 +50,8 @@ module Admin
       assert_select 'select[name="direction"][aria-label="並び順"] option[selected][value="desc"]'
       assert_select 'select[name="per_page"]', count: 0
       assert_select '[data-admin-auto-submit]', count: 0
+      # 横に流れる表の包み: パネル（グリッドの中で縮める min-w-0）の直下に影の包み、その中身は表だけ
+      assert_select '.panel.min-w-0 > .scroll-shadow.overflow-x-auto[role="region"][tabindex="0"] > table[data-admin-bulk-edit-table]:only-child'
       assert_includes response.body, linked_song.title
       assert_includes response.body, missing_song.title
       assert_includes response.body, 'Delivery URL Linked Original'
@@ -150,6 +152,9 @@ module Admin
       assert_select 'tbody tr', 0
       assert_select 'div[tabindex="0"][role="region"]'
       assert_select '[data-admin-empty][role="status"] p', text: '「一致しないURL編集検索語」に一致する楽曲がありません'
+      # 0 件の案内は影の包みの外（パネルの直下）。包みは flex なので、中にあると表の横の画面外に押し出される
+      assert_select '.scroll-shadow [data-admin-empty]', 0
+      assert_select '.panel > [data-admin-empty]'
       assert_select '[data-admin-empty] a[data-admin-clear="query"][href=?]', admin_karaoke_song_delivery_url_bulk_edit_path(sort: 'title', direction: 'desc'), text: /検索語を外す/
       assert_select '[data-admin-empty] a[data-admin-clear="filters"]', 0
 

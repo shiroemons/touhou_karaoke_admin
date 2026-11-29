@@ -464,10 +464,10 @@
   .row-link:focus-visible::after { outline: 2px solid var(--color-primary); outline-offset: -2px; }
   .row-action { position: relative; z-index: 1; }
 
-  /* 横に流れる表。端の向こうに列が続くときだけ、その端に影を出す（表は入力が端まで続くので、薄くする fade ではなく影）。
-     影は両端に置いた疑似要素で、sticky で表示域の端に留め、スクロールの位置に合わせて濃くする。
-     はみ出さないときはタイムラインが働かず影は出ない。スクロールで動くアニメーションに対応していないブラウザでは出さない
-     （スクロールバーは隠していないので、影がなくても横に流れることは分かる） */
+  /* 横に流れる表の包み。中身は表 1 つだけにする（flex なので、ほかの要素は表の横に並ぶ）。端の向こうに列が続くときだけ、
+     その端に影を出す（入力が端まで続くので fade ではなく影）。影は両端の疑似要素を sticky で表示域の端に留め、スクロールの
+     位置で濃くする。スクロールで動くアニメーションに対応していないブラウザでは出さない（付けると一瞬で終わって出たままになる。
+     スクロールバーは隠していないので、影がなくても流れることは分かる） */
   .scroll-shadow {
     --scroll-shadow: color-mix(in oklab, var(--color-ink) 15%, transparent);
     display: flex;
@@ -496,7 +496,6 @@
     margin-inline-start: -0.75rem;
   }
 
-  /* 対応していないブラウザでは、アニメーションが一瞬で終わって影が出たままになるので、対応しているときだけ付ける */
   @supports (animation-timeline: scroll()) {
     .scroll-shadow::before,
     .scroll-shadow::after {

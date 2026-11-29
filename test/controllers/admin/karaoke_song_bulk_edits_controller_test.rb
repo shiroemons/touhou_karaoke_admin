@@ -138,6 +138,8 @@ module Admin
 
       assert_response :success
       assert_select 'form[method="post"][data-turbo="false"][data-action~="submit->confirm-submit#submit"]'
+      # 横に流れる表の包み: パネル（グリッドの中で縮める min-w-0）の直下に影の包み、その中身は表だけ
+      assert_select '.panel.min-w-0 > .scroll-shadow.overflow-x-auto[role="region"][tabindex="0"] > table[data-admin-bulk-edit-table]:only-child'
       assert_confirmation_prompt 'button.btn-warning[name="mode"][value="update"]', '配信曲の紐付けとURLをDBに反映します。チェック結果を確認済みですか？'
       assert_select 'button.btn-warning[name="mode"][value="update"][disabled]', false
       # チェック結果が反映待ちなので、移動の前に確かめる印を付ける
@@ -188,6 +190,9 @@ module Admin
       assert_select 'tbody tr', 0
       assert_select 'div[tabindex="0"][role="region"]'
       assert_select '[data-admin-empty][role="status"] p', text: '「一致しない紐付け検索語」に一致する楽曲がありません'
+      # 0 件の案内は影の包みの外（パネルの直下）。包みは flex なので、中にあると表の横の画面外に押し出される
+      assert_select '.scroll-shadow [data-admin-empty]', 0
+      assert_select '.panel > [data-admin-empty]'
       assert_select '[data-admin-empty] a[data-admin-clear="query"][href=?]', admin_karaoke_song_bulk_edit_path(status: 'all'), text: /検索語を外す/
     end
 
@@ -200,6 +205,9 @@ module Admin
       assert_response :success
       assert_select 'tbody tr', 0
       assert_select '[data-admin-empty] [data-admin-original-linking-done]', text: '原曲の紐付け待ちはありません'
+      # 0 件の案内は影の包みの外（パネルの直下）。包みは flex なので、中にあると表の横の画面外に押し出される
+      assert_select '.scroll-shadow [data-admin-empty]', 0
+      assert_select '.panel > [data-admin-empty]'
       assert_select '[data-admin-empty] a[href=?]', admin_root_path, text: /ホームへ/
       assert_select '[data-admin-empty] [data-admin-clear]', 0
 
