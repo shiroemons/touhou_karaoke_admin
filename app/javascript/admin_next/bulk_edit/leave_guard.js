@@ -18,6 +18,9 @@ export const leavesPage = (link, event) => Boolean(link) &&
   !link.hasAttribute("download") && [null, "", "_self"].includes(link.getAttribute("target")) &&
   !(link.getAttribute("href") ?? "").startsWith("#")
 
+// 反映のボタンでの送信か（チェックは DB を変えないので、2 回送られても困らない）
+export const appliesChanges = (submitter) => submitter?.getAttribute?.("name") === "mode" && submitter?.getAttribute?.("value") === "update"
+
 export class LeaveGuard {
   constructor(form, dialog, { confirm = confirmWithDialog, snapshot = formValues, target = window } = {}) {
     this.form = form
@@ -43,7 +46,10 @@ export class LeaveGuard {
       // 再読み込み・タブを閉じる・アドレスの打ち込みは、ブラウザの確認にまかせる。ブラウザの「戻る」「進む」は Turbo の履歴の
       // 移動になり、リンクの押下も beforeunload も通らないので止められない（表の上の横スワイプで戻らないように、表の包みの
       // .scroll-shadow は overscroll-behavior-x: contain）
-      ["beforeunload", (event) => { if (this.dirty) { event.preventDefault(); event.returnValue = "" } }, false]
+      ["beforeunload", (event) => { if (this.dirty) { event.preventDefault(); event.returnValue = "" } }, false],
+      // 送ったあとにブラウザの「戻る」で bfcache から戻ると、leaving が true のまま残り、確認が出なくなる。戻ったら確かめ直す。
+      // 開いたときの値は取り直さない（戻った画面の入力は、まだ反映していないものとして確かめる）
+      ["pageshow", (event) => { if (event.persisted) this.leaving = false }, false]
     ]
     this.listeners.forEach(([type, listener, capture]) => this.target.addEventListener(type, listener, capture))
   }
@@ -65,6 +71,16 @@ export class LeaveGuard {
 
   async submit(event) {
     const form = event.target
+    // 反映を送っている間の、2 回目の反映（確認の「反映する」のダブルクリックなど）は止める。フォームは Turbo を切っているので
+    // 送信中もボタンが止まらず、2 本目が中間の表の一意の制約にぶつかって、反映は済んでいるのに 500 になる。
+    // ボタンを disabled にはしない（mode が送られず、チェックなしの反映になる）。チェックは止めない（ブラウザで送信を止めたときに、
+    // チェックからやり直せるように）。フォームの中の確認（confirm-submit）にも届けないので、ここで止める
+    if (form === this.form && this.leaving && appliesChanges(event.submitter)) {
+      event.preventDefault()
+      event.stopPropagation()
+      return
+    }
+
     // 自分のフォームと、確認ダイアログの中のフォーム（method="dialog"）は止めない
     if (form === this.form || form?.getAttribute?.("method") === "dialog" || !this.dirty) return
 

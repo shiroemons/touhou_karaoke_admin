@@ -108,6 +108,52 @@ test("画面の検索など別のフォームの送信は確かめてから送�
   assert.deepEqual(search.submitted, ["検索"])
 })
 
+const submitEvent = (form, submitter = null) => {
+  const event = new Event("submit", { cancelable: true })
+  Object.defineProperty(event, "target", { value: form })
+  Object.defineProperty(event, "submitter", { value: submitter })
+  return event
+}
+const button = (name, value) => element({ name, value })
+
+test("反映を送っている間の 2 回目の反映は止め、フォームの確認にも届けない。チェックは止めない", () => {
+  const { form, guard } = build()
+  guard.start()
+
+  // 1 回目の反映（確認のあとの送り直し）は通り、ここから離れる
+  const first = submitEvent(form, button("mode", "update"))
+  guard.target.dispatchEvent(first)
+  assert.equal(first.defaultPrevented, false)
+
+  const second = submitEvent(form, button("mode", "update"))
+  let stopped = false
+  second.stopPropagation = () => { stopped = true }
+  guard.target.dispatchEvent(second)
+  assert.equal(second.defaultPrevented, true)
+  assert.equal(stopped, true, "フォームの確認（confirm-submit）に届けない")
+
+  const check = submitEvent(form, button("mode", "preview"))
+  guard.target.dispatchEvent(check)
+  assert.equal(check.defaultPrevented, false, "ブラウザで送信を止めても、チェックからやり直せる")
+  guard.stop()
+})
+
+test("送ったあとに bfcache から戻ったら、また確かめる。普通の表示では変えない", () => {
+  const { form, guard } = build()
+  guard.start()
+  form.values = "原曲を入れた"
+  guard.target.dispatchEvent(submitEvent(form, button("mode", "preview")))
+  assert.equal(guard.dirty, false)
+
+  const shown = (persisted) => { const event = new Event("pageshow"); Object.defineProperty(event, "persisted", { value: persisted }); return event }
+  guard.target.dispatchEvent(shown(false))
+  assert.equal(guard.dirty, false)
+
+  guard.target.dispatchEvent(shown(true))
+  assert.equal(guard.dirty, true, "戻った画面の入力は、まだ反映していない")
+  guard.stop()
+})
+
 test("自分のフォームが実際に送られるとき（チェック・反映）は、ページを離れる確認を出さない", () => {
   const { form, guard } = build()
   guard.start()
