@@ -404,6 +404,17 @@ module Admin
       assert_empty song.reload.original_songs
     end
 
+    # 見つからない原曲名は flash に入る。極端に長い入力でも、cookie の上限（4KB）を超えて 500 にしない
+    test 'original_songs action with a very long unknown input still redirects with a shortened alert' do
+      song = create_song
+
+      patch original_songs_admin_song_path(song), params: { original_songs: Array.new(300) { |index| "存在しない原曲#{index}" }.join('/') }
+
+      assert_redirected_to admin_song_path(song)
+      follow_redirect!
+      assert_select '[data-admin-flash="alert"]', text: /存在しない原曲0.*…/m
+    end
+
     # --- 操作ページ ---
 
     test 'the export page targets the list conditions it came from' do

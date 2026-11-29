@@ -105,10 +105,10 @@ module Admin
 
       redirect_back_or_to admin_resources_path(@resource), notice: result.message
     rescue OperationRunner::InputError, ArgumentError => e
-      redirect_back_or_to admin_resources_path(@resource), alert: Admin::ErrorMessage.user_facing(e.message, preserve_unknown: true)
+      redirect_back_or_to admin_resources_path(@resource), alert: flash_text(Admin::ErrorMessage.user_facing(e.message, preserve_unknown: true))
     rescue StandardError => e
       Rails.logger.error(e)
-      redirect_back_or_to admin_resources_path(@resource), alert: Admin::ErrorMessage.user_facing(e.message)
+      redirect_back_or_to admin_resources_path(@resource), alert: flash_text(Admin::ErrorMessage.user_facing(e.message))
     end
 
     # 進捗の部分 HTML。操作ページの Turbo Frame が読み直す。知らない実行は「状態不明」として返し、読み直しを止める

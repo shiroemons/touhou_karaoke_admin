@@ -17,7 +17,7 @@ module Admin
       missing = names - found.keys
 
       if missing.present?
-        redirect_to admin_resource_path(@resource, @record), alert: "サークルが見つかりません: #{missing.join('、')}"
+        redirect_to admin_resource_path(@resource, @record), alert: flash_text("サークルが見つかりません: #{missing.join('、')}")
       else
         new_circles = found.values_at(*names)
         changed = @record.circles.map(&:name).sort != new_circles.map(&:name).sort

@@ -347,6 +347,17 @@ module Admin
       assert_equal [circle], artist.reload.circles.to_a
     end
 
+    # 見つからない名前は flash に入る。極端に長い入力でも、cookie の上限（4KB）を超えて 500 にしない
+    test 'circles action with a very long unknown input still redirects with a shortened alert' do
+      artist = create_display_artist
+
+      patch circles_admin_display_artist_path(artist), params: { circles: Array.new(400) { |index| "存在しないサークル#{index}" }.join('/') }
+
+      assert_redirected_to admin_display_artist_path(artist)
+      follow_redirect!
+      assert_select '[data-admin-flash="alert"]', text: /存在しないサークル0.*…/m
+    end
+
     test 'circles action with an empty input removes every circle' do
       artist = create_display_artist
       Circle.create!(name: '外すサークル').display_artists << artist

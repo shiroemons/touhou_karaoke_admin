@@ -8,6 +8,8 @@ module Admin
     AdminUser = Struct.new(:name, keyword_init: true)
     BASIC_AUTH_USERNAME_ENV = 'TOUHOU_KARAOKE_ADMIN_BASIC_AUTH_USERNAME'.freeze
     BASIC_AUTH_PASSWORD_ENV = 'TOUHOU_KARAOKE_ADMIN_BASIC_AUTH_PASSWORD'.freeze
+    # 日本語は 1 文字 3 バイトで、暗号化と base64 でさらに増える。300 文字ならほかのセッションの値と合わせても 4KB に収まる
+    FLASH_MESSAGE_LIMIT = 300
 
     layout 'admin_next'
 
@@ -75,6 +77,12 @@ module Admin
       return nil if value.is_a?(Array) || value.is_a?(Hash) || value.is_a?(ActionController::Parameters)
 
       value
+    end
+
+    # flash は cookie のセッションに入る。打った語や TSV のエラーをそのまま入れると、長いときに上限（4KB）を超えて
+    # 500 になるので、FLASH_MESSAGE_LIMIT で切ってから入れる
+    def flash_text(message)
+      message.to_s.truncate(FLASH_MESSAGE_LIMIT, omission: '…')
     end
 
     def user_not_authorized
