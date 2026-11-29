@@ -22,7 +22,8 @@ module Admin
         assert_equal '配信URL TSV', elements.first['aria-label']
         assert_equal 'admin-delivery-url-bulk-tsv-help', elements.first['aria-describedby']
       end
-      assert_select '#admin-delivery-url-bulk-tsv-help', text: 'TSVのヘッダー行とデータ行を貼り付けると、表示中の配信URL入力欄へ反映できます。'
+      # TSV の反映は TSV の楽曲 ID の行が対象で、表の入力は使わない（「表示中の入力欄へ反映」と書いていたが、そうは動かない）
+      assert_select '#admin-delivery-url-bulk-tsv-help', text: /表に出ていない楽曲も.*TSVがあるときは、表の入力ではなくTSVの内容で反映します。/
       assert_select "input[name=?]", "songs[#{linked_song.id}][youtube_url]"
       assert_select "input[name=?]", "songs[#{linked_song.id}][line_music_url]"
       assert_select "input[name=?][placeholder=?]", "songs[#{linked_song.id}][youtube_url]", 'https://www.youtube.com/watch?v=...'
@@ -352,6 +353,26 @@ module Admin
       assert_response :success
       assert_select 'input[name=?][value=?]', "songs[#{song.id}][youtube_url]", 'https://youtube.example/preview-submitted'
       assert_equal 'https://youtube.example/existing-db-value', song.reload.youtube_url
+    end
+
+    test 'a tsv check keeps the tsv so that applying it updates the songs in the tsv' do
+      song = create_song(title: 'Delivery TSV Check Apply Song', spotify_url: '')
+      tsv = [KaraokeSongDeliveryUrlBulkEditor::COLUMNS.join("\t"),
+             [song.id, song.karaoke_type, song.display_artist.name, song.title, '', '', '', '', '', 'https://open.spotify.example/tsv-check', ''].join("\t")].join("\n")
+
+      post admin_karaoke_song_delivery_url_bulk_edit_path, params: { mode: 'preview', bulk_tsv: tsv }
+
+      assert_response :success
+      assert_equal '', song.reload.spotify_url
+      # 反映で同じ TSV を送るよう、欄に残して開いておく（空に戻していたので、反映は表の値＝DB の値で 0 件になっていた）
+      assert_select 'details[data-admin-bulk-tsv][open] textarea[name="bulk_tsv"]', text: %r{https://open\.spotify\.example/tsv-check}
+      assert_select '#admin-delivery-url-bulk-update-note', text: /TSVの配信URLでDBを更新します/
+      assert_select 'form[data-controller~="bulk-edit"][data-admin-bulk-edit-pending]'
+
+      post admin_karaoke_song_delivery_url_bulk_edit_path, params: { mode: 'update', bulk_tsv: css_select('textarea[name="bulk_tsv"]').first.text }
+
+      assert_redirected_to admin_karaoke_song_delivery_url_bulk_edit_path
+      assert_equal 'https://open.spotify.example/tsv-check', song.reload.spotify_url
     end
 
     test 'updates from pasted delivery url tsv' do

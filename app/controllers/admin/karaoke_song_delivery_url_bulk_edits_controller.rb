@@ -18,6 +18,8 @@ module Admin
       authorize Song, preview_request? ? :index? : :update?
 
       if preview_request?
+        # TSV は描き直した欄に残す（チェックのあとの「反映」で同じ TSV を送る。エラーのときは直して送り直せる）
+        @bulk_tsv = bulk_tsv.presence
         @submitted_rows = bulk_tsv.present? ? {} : song_rows
         @preview_result = if bulk_tsv.present?
                             editor.preview_from_tsv(bulk_tsv)

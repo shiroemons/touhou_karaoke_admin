@@ -42,9 +42,9 @@
 
     <%# 紐付けチェックは POST に 200 で画面を描き直す。Turbo のフォーム送信はそれを描けないので、Turbo を切る（確認は confirm-submit コントローラーが出す）。
     反映していない入力やチェック結果があるまま画面を移るときは、bulk-edit コントローラーが確かめる %>
-    <%# 移る前に確かめる印。チェックがエラーのときは、送った値のまま表を描き直したときだけ（TSV のエラーでは表は DB の値）。
-        エラーがないときは、反映を待つチェック結果があるときだけ（変更がないチェックには付けない） %>
-    <% pending = @preview_result.present? && (@preview_result.errors.present? ? @submitted_rows.present? : @preview_result.rows.present?) %>
+    <%# 移る前に確かめる印。チェックがエラーのとき（送った表の値や TSV をそのまま描き直す）と、反映を待つチェック結果が
+        あるときに付ける（変更がないチェックには付けない） %>
+    <% pending = @preview_result.present? && (@preview_result.errors.present? || @preview_result.rows.present?) %>
     <%= form_with url: admin_karaoke_song_bulk_edit_path(status: @status, q: @query.presence, page: @page), method: :post, class: "grid min-w-0 gap-4",
                   data: { turbo: false, controller: "bulk-edit confirm-submit", action: "submit->confirm-submit#submit",
                           admin_bulk_edit_pending: (true if pending) } do %>
@@ -101,11 +101,12 @@
         </section>
       <% end %>
 
-      <details class="panel panel-section" data-admin-bulk-tsv>
+      <%# TSV でチェックしたあとは、反映で送る TSV が見えるように開いておく %>
+      <details class="panel panel-section" data-admin-bulk-tsv<%= " open" if @bulk_tsv %>>
         <summary class="flex cursor-pointer items-center gap-2 font-semibold"><%= admin_icon("upload") %>TSV貼り付け</summary>
         <div class="mt-3 grid gap-2">
-          <p id="admin-karaoke-song-bulk-tsv-help" class="text-sm text-muted">TSVのヘッダー行とデータ行を貼り付けると、表示中の入力欄へ反映できます。原曲欄への通常貼り付けは、改行ごとの原曲をフォーカス中の1曲へ追加します。Shiftキーを押しながら貼り付けると、各レコードへ展開します。</p>
-          <%= text_area_tag :bulk_tsv, nil, class: "textarea w-full font-mono text-xs", rows: 5, placeholder: karaoke_song_bulk_edit_column_labels.join("\t"),
+          <p id="admin-karaoke-song-bulk-tsv-help" class="text-sm text-muted">TSVのヘッダー行とデータ行を貼り付けて紐付けチェックを押すと、TSVの楽曲（表に出ていない楽曲も）の原曲とURLを確かめてから反映できます。TSVがあるときは、表の入力ではなくTSVの内容で反映します。原曲欄への通常貼り付けは、改行ごとの原曲をフォーカス中の1曲へ追加します。Shiftキーを押しながら貼り付けると、各レコードへ展開します。</p>
+          <%= text_area_tag :bulk_tsv, @bulk_tsv, class: "textarea w-full font-mono text-xs", rows: 5, placeholder: karaoke_song_bulk_edit_column_labels.join("\t"),
                                             aria: { label: "原曲紐付けTSV", describedby: "admin-karaoke-song-bulk-tsv-help" } %>
         </div>
       </details>
@@ -118,6 +119,8 @@
           <span id="admin-karaoke-song-bulk-update-note">
             <% if update_disabled %>
               反映はDBを更新するため、先に紐付けチェックで内容を確認してください。
+            <% elsif @bulk_tsv %>
+              TSVのチェック結果を確認済みです。反映するとTSVの内容でDBを更新します。
             <% else %>
               チェック結果を確認済みです。反映すると表示中の入力内容でDBを更新します。
             <% end %>

@@ -23,7 +23,8 @@ module Admin
         assert_equal '原曲紐付けTSV', elements.first['aria-label']
         assert_equal 'admin-karaoke-song-bulk-tsv-help', elements.first['aria-describedby']
       end
-      assert_select '#admin-karaoke-song-bulk-tsv-help', text: /TSVのヘッダー行とデータ行を貼り付けると、表示中の入力欄へ反映できます。/
+      # TSV の反映は TSV の楽曲 ID の行が対象で、表の入力は使わない（「表示中の入力欄へ反映」と書いていたが、そうは動かない）
+      assert_select '#admin-karaoke-song-bulk-tsv-help', text: /表に出ていない楽曲も.*TSVがあるときは、表の入力ではなくTSVの内容で反映します。/
       assert_select '#admin-karaoke-song-bulk-tsv-help', text: /Shiftキーを押しながら貼り付けると、各レコードへ展開します。/
       assert_select 'form[role="search"][method="get"] label.input input[type="search"][name="q"][aria-label]'
       assert_select 'select[name="per_page"]', count: 0
@@ -158,7 +159,7 @@ module Admin
       assert_select 'form[data-controller~="bulk-edit"][data-admin-bulk-edit-pending]'
     end
 
-    test 'a check with nothing to apply and a tsv check that fails do not ask before leaving' do
+    test 'a check with nothing to apply does not ask before leaving' do
       song = create_song(title: 'Pending Nothing Song')
 
       post admin_karaoke_song_bulk_edit_path, params: { mode: 'preview', songs: { song.id => { original_songs: '' } } }
@@ -166,14 +167,41 @@ module Admin
       assert_response :success
       assert_select '[data-admin-original-preview]', text: /変更または確認対象の行はありません/
       assert_select 'form[data-controller~="bulk-edit"]:not([data-admin-bulk-edit-pending])'
+      assert_select 'details[data-admin-bulk-tsv]:not([open])'
+    end
 
-      # TSV のエラーでは、表は DB の値のまま（失う入力がない）
+    test 'a tsv check keeps the tsv so that applying it updates the songs in the tsv' do
+      song = create_song(title: 'TSV Check Apply Song')
+      original_song = create_original_song(title: 'TSV Check Apply Original')
+      tsv = [KaraokeSongBulkEditor::COLUMNS.join("\t"),
+             [song.id, song.karaoke_type, song.display_artist.name, song.title, original_song.title, 'https://youtube.example/tsv-check', '', '', '', '', ''].join("\t")].join("\n")
+
+      post admin_karaoke_song_bulk_edit_path, params: { mode: 'preview', bulk_tsv: tsv }
+
+      assert_response :success
+      assert_empty song.reload.original_songs
+      # 反映で同じ TSV を送るよう、欄に残して開いておく（空に戻していたので、反映は表の値＝DB の値で 0 件になっていた）
+      assert_select 'details[data-admin-bulk-tsv][open] textarea[name="bulk_tsv"]', text: /TSV Check Apply Original/
+      assert_select '#admin-karaoke-song-bulk-update-note', text: /TSVの内容でDBを更新します/
+      assert_select 'form[data-controller~="bulk-edit"][data-admin-bulk-edit-pending]'
+
+      post admin_karaoke_song_bulk_edit_path, params: { mode: 'update', bulk_tsv: css_select('textarea[name="bulk_tsv"]').first.text }
+
+      assert_redirected_to admin_karaoke_song_bulk_edit_path(status: 'missing')
+      assert_equal [original_song], song.reload.original_songs.to_a
+      assert_equal 'https://youtube.example/tsv-check', song.youtube_url
+    end
+
+    test 'a tsv check that fails keeps the tsv to fix and asks before leaving' do
+      song = create_song(title: 'TSV Check Error Song')
       tsv = [KaraokeSongBulkEditor::COLUMNS.join("\t"),
              [song.id, song.karaoke_type, song.display_artist.name, song.title, 'Pending Unknown Original', '', '', '', '', '', ''].join("\t")].join("\n")
+
       post admin_karaoke_song_bulk_edit_path, params: { mode: 'preview', bulk_tsv: tsv }
 
       assert_response :unprocessable_content
-      assert_select 'form[data-controller~="bulk-edit"]:not([data-admin-bulk-edit-pending])'
+      assert_select 'details[data-admin-bulk-tsv][open] textarea[name="bulk_tsv"]', text: /Pending Unknown Original/
+      assert_select 'form[data-controller~="bulk-edit"][data-admin-bulk-edit-pending]'
     end
 
     test 'orders rows by artist name and then title' do
