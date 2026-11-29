@@ -17,11 +17,12 @@ module Admin
             column(:created_at, label: '追加日', sort: :created_at, format: :date, priority: :wide, width: :date)
           ],
           segment: segment(:karaoke_type, label: '種別', all_label: '全種別', labels: { joysound: 'JOY' }),
+          # 曲のないアーティストは、ホームの件数・削除の操作と同じ「孤立アーティスト」の名前のチップにする（押した先で同じものだと分かるように）
           chips: [
             chip(metric: :circle_missing, label: 'サークル未設定'),
-            chip(:name_reading, :blank, label: '読みなし')
+            chip(:name_reading, :blank, label: '読みなし'),
+            chip(metric: :orphan_artists, label: '孤立アーティスト')
           ],
-          more: { songs: %w[blank] },
           # 曲数とサークル名は、相関サブクエリで 1 回の SELECT に入れる（先読みのクエリを増やさない）。
           # サークル名は名前に出てこない区切り文字（chr(31)）でつないで、セルで分ける。並びは詳細と同じ紐付けた順
           select: {

@@ -132,9 +132,8 @@ module Admin
 
       assert_select 'a.row-link', text: '孤立'
       assert_select 'a.row-link', text: '曲あり', count: 0
-      # 選択肢の名前がフィルターの名前を含むので「曲: 曲なし」とは重ねない
-      assert_select '[data-admin-active-condition="曲なし"]', 1
-      assert_select '[data-admin-more-filters] button[aria-pressed="true"]', text: '曲なし'
+      # ホームの「孤立アーティスト」と同じ名前のチップが押された状態になる
+      assert_select 'button[aria-pressed="true"][data-admin-chip="孤立アーティスト"]'
     end
 
     test 'a search matches the name and the reading' do
