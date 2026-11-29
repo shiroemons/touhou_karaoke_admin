@@ -51,6 +51,16 @@ module Admin
       assert_select 'time[datetime="2026-11-29T03:30:00+09:00"]', text: '2026-11-29'
     end
 
+    # 外へのリンクは http・https のときだけ。javascript: などは押せる形にしない
+    test 'external links are made only for http and https' do
+      render html: admin_external_link('https://www.joysound.com/web/search/song/1')
+      assert_select 'a[href="https://www.joysound.com/web/search/song/1"][target="_blank"][rel="noopener"]'
+
+      render html: admin_external_link('javascript:alert(1)')
+      assert_select 'a', false
+      assert_includes rendered, 'javascript:alert(1)'
+    end
+
     test 'counts keep the number and the unit together' do
       render html: admin_count(1234, '曲')
 

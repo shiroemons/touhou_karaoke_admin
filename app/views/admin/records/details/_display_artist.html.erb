@@ -8,7 +8,7 @@
   <h1 id="admin-detail-title" class="text-xl font-bold break-words"><%= record.name %></h1>
   <% if record.name_reading.present? %><p class="text-sm text-muted"><%= record.name_reading %></p><% end %>
   <% if record.url.present? %>
-    <p class="min-w-0 break-all text-sm"><%= link_to record.url, record.url, class: "link", target: "_blank", rel: "noopener" %></p>
+    <p class="min-w-0 break-all text-sm"><%= admin_external_link(record.url) %></p>
   <% end %>
   <% if policy(record).update? %>
     <p><%= link_to safe_join([admin_icon("pencil"), "読み・URL を編集"]), edit_admin_resource_path(resource, record), class: "btn btn-sm" %></p>

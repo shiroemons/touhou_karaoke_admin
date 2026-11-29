@@ -17,11 +17,11 @@
     <dt class="text-muted">プロデューサー</dt>
     <dd class="min-w-0 break-words"><%= record.producer %></dd>
     <dt class="text-muted">URL</dt>
-    <dd class="min-w-0 break-all"><%= link_to record.url, record.url, class: "link", target: "_blank", rel: "noopener" %></dd>
+    <dd class="min-w-0 break-all"><%= admin_external_link(record.url) %></dd>
     <dt class="text-muted">JOYSOUND URL</dt>
     <dd class="min-w-0 break-all" data-admin-detail-joysound-url>
       <% if record.joysound_url.present? %>
-        <%= link_to record.joysound_url, record.joysound_url, class: "link", target: "_blank", rel: "noopener" %>
+        <%= admin_external_link(record.joysound_url) %>
       <% else %>
         <span class="text-muted">未設定</span>
       <% end %>
