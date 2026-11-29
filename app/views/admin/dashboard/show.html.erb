@@ -101,15 +101,18 @@
       </div>
       <% segments = @home.song_segments %>
       <% if segments.any? %>
-        <%# 種別の色は 3 つとも各社の公式の赤で、色では見分けられない。積み上げず、種別ごとに名前・棒・曲数・割合を 1 行で出す %>
-        <ul class="kind-bars" aria-label="種別ごとの曲数">
+        <%# 種別の色は 3 つとも各社の公式の赤で、色では見分けられない。積み上げず、種別ごとに名前・棒・曲数・割合を 1 行で出す。
+            棒は全体に対する割合で、色は飾り（意味は文字が持つ） %>
+        <ul class="mt-3 grid gap-2" aria-label="種別ごとの曲数">
           <% segments.each do |segment| %>
             <% kind = Admin::Badges.kind(segment.karaoke_type) %>
-            <li class="kind-bar-row" data-admin-home-kind="<%= kind.tone %>">
+            <li class="grid grid-cols-[5rem_minmax(0,1fr)_auto_2.5rem] items-center gap-3" data-admin-home-kind="<%= kind.tone %>">
               <span><%= admin_kind_badge(segment.karaoke_type) %></span>
-              <span class="kind-bar-track" aria-hidden="true"><span class="kind-bar-fill tone-<%= kind.tone %>" style="width: <%= segment.ratio.round(2) %>%"></span></span>
-              <span class="kind-bar-count" data-admin-home-kind-count><%= admin_count(segment.count, "曲") %></span>
-              <span class="kind-bar-ratio text-muted"><%= segment.ratio.round %>%</span>
+              <span class="block h-2 overflow-hidden rounded-full bg-base-200 forced-color-adjust-none" aria-hidden="true">
+                <span class="tone-<%= kind.tone %> block h-full rounded-full bg-(--tone)" style="width: <%= segment.ratio.round(2) %>%"></span>
+              </span>
+              <span class="text-end font-semibold tabular-nums" data-admin-home-kind-count><%= admin_count(segment.count, "曲") %></span>
+              <span class="text-end tabular-nums text-muted"><%= segment.ratio.round %>%</span>
             </li>
           <% end %>
         </ul>

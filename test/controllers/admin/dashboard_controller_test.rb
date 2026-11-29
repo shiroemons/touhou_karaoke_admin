@@ -180,7 +180,8 @@ module Admin
         assert_select "[data-admin-home-songs] [data-admin-home-kind=#{kind.tone}]" do
           assert_select "[data-admin-kind=#{kind.tone}]", text: kind.label
           assert_select '[data-admin-home-kind-count]', text: "#{count.to_fs(:delimited)}曲"
-          assert_select '.kind-bar-track[aria-hidden="true"]'
+          # 棒は飾りなので読み上げない（曲数と割合は文字で出している）
+          assert_select "[aria-hidden=\"true\"] .tone-#{kind.tone}"
         end
       end
     end
