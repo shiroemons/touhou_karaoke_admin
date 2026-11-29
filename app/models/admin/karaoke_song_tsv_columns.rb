@@ -39,6 +39,27 @@ module Admin
       required_columns - normalized_headers
     end
 
+    # 行を楽曲 ID で拾い、[行, 行番号（見出しの次が 2）, 楽曲ID] にする。値のある行で ID が空のものと、前の行と同じ ID のものは
+    # 「N行目: …」のエラーにして拾わない（黙って飛ばしたり、同じ曲を 2 回書いて後の行が勝ち、履歴が 2 件になったりしないように）。
+    # 値のまったくない行（貼り付けの最後の改行など）は黙って飛ばす
+    def identified_rows(rows, errors)
+      first_row_numbers = {}
+      rows.each.with_index(2).filter_map do |row, row_number|
+        song_id = row['id'].to_s
+        if song_id.blank?
+          errors << "#{row_number}行目: 楽曲IDがありません。" if row.values.any?(&:present?)
+          next
+        end
+        if first_row_numbers.key?(song_id)
+          errors << "#{row_number}行目: 楽曲ID #{song_id} が#{first_row_numbers[song_id]}行目と重なっています。"
+          next
+        end
+
+        first_row_numbers[song_id] = row_number
+        [row, row_number, song_id]
+      end
+    end
+
     def normalized_row(row, required_columns)
       headers_by_key = row.headers.compact.index_by { |header| key(header) }
       required_columns.index_with do |column|

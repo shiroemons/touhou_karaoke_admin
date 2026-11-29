@@ -162,10 +162,7 @@ module Admin
     def build_updates(rows)
       errors = []
       songs_by_id = fetch_songs_by_id(rows)
-      updates = rows.filter_map.with_index(2) do |row, row_number|
-        song_id = row['id'].to_s
-        next if song_id.blank?
-
+      updates = KaraokeSongTsvColumns.identified_rows(rows, errors).filter_map do |row, row_number, song_id|
         song = songs_by_id[song_id]
         unless song
           errors << "#{row_number}行目: 楽曲ID #{song_id} が見つかりません。"

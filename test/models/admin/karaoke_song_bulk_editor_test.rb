@@ -113,6 +113,25 @@ module Admin
       assert_equal '', song.youtube_url
     end
 
+    # 同じ曲の 2 行は後の行が勝ち、履歴も 2 件になっていた。ID が空の行は黙って飛ばしていた。どちらも行番号つきで断る。
+    # 値のまったくない行（貼り付けの最後の改行など）は、これまでどおり黙って飛ばす
+    test 'rejects tsv rows with a repeated or blank song id, and skips empty rows' do
+      song = create_song(title: 'TSV Repeated ID Song', youtube_url: '')
+      row = ->(id, youtube) { [id, song.karaoke_type, song.display_artist.name, song.title, '', youtube, '', '', '', '', ''].join("\t") }
+      tsv = [KaraokeSongBulkEditor::COLUMNS.join("\t"), row.call(song.id, 'https://youtube.example/first'),
+             row.call(song.id, 'https://youtube.example/second'), row.call('', 'https://youtube.example/no-id'), "\t" * 10, ''].join("\n")
+
+      assert_no_difference -> { Admin::ChangeLog.count } do
+        result = KaraokeSongBulkEditor.new(actor_name: '管理者').update_from_tsv(tsv)
+
+        assert_equal ["3行目: 楽曲ID #{song.id} が2行目と重なっています。", '4行目: 楽曲IDがありません。'], result.errors
+      end
+      assert_equal '', song.reload.youtube_url
+
+      preview = KaraokeSongBulkEditor.new(actor_name: '管理者').preview_from_tsv(tsv)
+      assert_equal 2, preview.errors.size
+    end
+
     test 'deduplicates repeated original song titles in tsv import' do
       song = create_song(title: 'TSV Duplicate Original Song')
       original_song = create_original_song(title: 'TSV Duplicate Original')
