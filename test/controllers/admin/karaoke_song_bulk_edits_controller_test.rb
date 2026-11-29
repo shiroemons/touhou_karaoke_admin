@@ -147,6 +147,17 @@ module Admin
       assert_select 'form[data-controller~="bulk-edit"][data-admin-bulk-edit-pending]'
     end
 
+    # プレビューの行はアーティスト名を出すので、アーティストはまとめて読む（行の数だけ読まない。N+1 は Prosopite が落とす）
+    test 'a preview of songs by different artists reads the artists at once' do
+      songs = Array.new(2) { |index| create_song(title: "先読みの曲#{index}", display_artist: create_display_artist(name: "先読みのアーティスト#{index}")) }
+      original_song = create_original_song(title: 'Preload Original')
+
+      post admin_karaoke_song_bulk_edit_path, params: { mode: 'preview', songs: songs.to_h { |song| [song.id, { original_songs: original_song.title }] } }
+
+      assert_response :success
+      assert_select '[data-admin-original-preview-row]', 2
+    end
+
     test 'shows preview errors as alerts and keeps the page rendered with 422' do
       song = create_song(title: 'Preview Error Song')
 

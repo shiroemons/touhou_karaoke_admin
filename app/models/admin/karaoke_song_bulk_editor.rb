@@ -185,7 +185,8 @@ module Admin
 
     def fetch_songs_by_id(rows)
       ids = rows.filter_map { |row| row['id'].to_s.presence }
-      Song.where(id: ids).includes(:original_songs).index_by { |song| song.id.to_s }
+      # プレビューの行はアーティスト名も出すので、一緒に読む
+      Song.where(id: ids).includes(:display_artist, :original_songs).index_by { |song| song.id.to_s }
     end
 
     def preview_item(update)
