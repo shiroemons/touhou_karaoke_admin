@@ -160,7 +160,8 @@ module Admin
         assert_select 'a[href=?]', admin_display_artist_path(artist), text: '詳細のアーティスト'
         assert_select '[data-admin-kind="dam"]'
       end
-      assert_select '[data-admin-detail-songs="2"]'
+      # 数字と単位の間は空けない（admin_count の決まり）
+      assert_select '[data-admin-detail-songs="2"] p', text: '2曲'
       assert_select '[data-admin-circle-empty]', 0
       assert_select 'a[href=?]', edit_admin_circle_path(circle)
       assert_select 'form[data-admin-delete-confirmation]', 0
