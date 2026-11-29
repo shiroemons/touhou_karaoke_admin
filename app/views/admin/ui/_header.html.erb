@@ -1,5 +1,6 @@
 <header class="app-header">
-  <label for="admin-drawer" class="btn btn-ghost btn-square btn-sm md:hidden" aria-label="メニューを開く"><%= admin_icon("menu") %></label>
+  <%# Tab でフォーカスが乗るのは見えないチェックボックス。daisyUI はその印を label.drawer-button に出すので、クラスを付ける %>
+  <label for="admin-drawer" class="drawer-button btn btn-ghost btn-square btn-sm md:hidden" aria-label="メニューを開く"><%= admin_icon("menu") %></label>
   <nav class="breadcrumbs min-w-0 flex-1 py-0 text-sm" aria-label="現在地">
     <%# 最後の項目（いまのページ）には aria-current="page" を付ける %>
     <ol><%= content_for?(:breadcrumbs) ? yield(:breadcrumbs) : tag.li(yield(:title), aria: { current: "page" }) %></ol>
