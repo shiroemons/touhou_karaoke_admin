@@ -267,6 +267,62 @@ test("setOriginalSongPickerText appends to existing selection when append is tru
   assert.deepEqual(fixture.chips.children.map((chip) => chip.dataset.adminOriginalSongStatus), ["valid", "valid"])
 })
 
+test("setOriginalSongPickerText keeps the candidate list closed when showCandidates is false", async () => {
+  const fixture = buildPicker({ initialValue: "置き換えられる曲" })
+  globalThis.fetch = async () => ({
+    ok: true,
+    json: async () => ({
+      items: [
+        { exists: true, title: "赤より紅い夢" },
+        { candidates: [{ label: "[東方紅魔郷] 紅楼", title: "紅楼" }], exists: false, title: "紅楼?" },
+      ],
+    }),
+  })
+
+  await setOriginalSongPickerText(fixture.search, "赤より紅い夢/紅楼?", { showCandidates: false })
+
+  assert.equal(fixture.valueInput.value, "赤より紅い夢/紅楼?")
+  assert.deepEqual(fixture.chips.children.map((chip) => chip.dataset.adminOriginalSongStatus), ["valid", "invalid"])
+  assert.equal(fixture.options.hidden, true)
+  assert.equal(fixture.search.attributes["aria-expanded"], "false")
+  assert.match(fixture.status.textContent, /（未一致）のチップを押すと候補を探せます/)
+  assert.equal(fixture.status.dataset.adminOriginalSongStatusLevel, "error")
+})
+
+test("setOriginalSongPickerText clears the songs for an empty line without asking the server", async () => {
+  const fixture = buildPicker({ initialValue: "外される曲" })
+  globalThis.document.querySelectorAll = (selector) => (
+    selector === "[data-admin-original-song-picker]" ? [fixture.picker] : []
+  )
+  setupAdminOriginalSongPickers()
+  let fetched = false
+  globalThis.fetch = async () => {
+    fetched = true
+    return { ok: true, json: async () => ({ items: [] }) }
+  }
+
+  await setOriginalSongPickerText(fixture.search, "  ")
+
+  assert.equal(fetched, false)
+  assert.equal(fixture.valueInput.value, "")
+  assert.equal(fixture.chips.children.length, 0)
+  assert.equal(fixture.status.textContent, "原曲を外しました。")
+})
+
+test("setupAdminOriginalSongPickers only sets up pickers inside the given root", () => {
+  const inside = buildPicker({ initialValue: "中の曲" })
+  const outside = buildPicker({ initialValue: "外の曲" })
+  const root = { querySelectorAll: (selector) => (selector === "[data-admin-original-song-picker]" ? [inside.picker] : []) }
+  globalThis.document.querySelectorAll = (selector) => (
+    selector === "[data-admin-original-song-picker]" ? [inside.picker, outside.picker] : []
+  )
+
+  setupAdminOriginalSongPickers(root)
+
+  assert.equal(inside.picker.dataset.adminOriginalSongPickerInitialized, "true")
+  assert.equal(outside.picker.dataset.adminOriginalSongPickerInitialized, undefined)
+})
+
 test("setOriginalSongPickerText serializes concurrent appends", async () => {
   const fixture = buildPicker()
   const requests = []

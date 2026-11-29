@@ -25,8 +25,12 @@ module Admin
       end
       # TSV の反映は TSV の楽曲 ID の行が対象で、表の入力は使わない（「表示中の入力欄へ反映」と書いていたが、そうは動かない）
       assert_select '#admin-karaoke-song-bulk-tsv-help', text: /表に出ていない楽曲も.*TSVがあるときは、チェックも反映もTSVの内容で行い、表の入力は使いません/
-      # 原曲欄への貼り付けは 1 曲へ足すだけ（Shift で各行へ展開する、と書いていたが、貼り付けのイベントは Shift を持たず動かなかった）
-      assert_select '#admin-karaoke-song-bulk-tsv-help', text: /原曲欄への貼り付けは、改行ごとの原曲をフォーカス中の1曲へ追加します。\z/
+      # 原曲欄の貼り付けの説明は表の上に置く（TSV の欄の説明には入れない）。ふつうの貼り付けは 1 曲へ足し、
+      # Cmd/Ctrl+Shift+V は 1 行ずつ下の曲へ配る（貼り付けのイベントは Shift を持たないので、キーで見分ける）
+      assert_select '#admin-karaoke-song-bulk-tsv-help', text: /原曲欄/, count: 0
+      assert_select '#admin-karaoke-song-bulk-paste-help', text: /改行ごとの原曲をその1曲へ追加します。.*（Windowsは CtrlShiftV）で貼り付けると、1行ずつ下の曲へ分けて入れます/
+      assert_select '#admin-karaoke-song-bulk-paste-help kbd', 6
+      assert_select '[data-admin-bulk-paste-status][role="status"]'
       assert_select 'form[role="search"][method="get"] label.input input[type="search"][name="q"][aria-label]'
       assert_select 'select[name="per_page"]', count: 0
       assert_select '.alert-warning', text: /反映はDBを更新するため、先に紐付けチェックで内容を確認してください。/

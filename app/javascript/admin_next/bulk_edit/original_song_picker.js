@@ -231,10 +231,22 @@ const enqueueOriginalSongResolve = (picker, text) => {
   })
 }
 
-export const setOriginalSongPickerText = async (searchInput, text, { append = false } = {}) => {
+// showCandidates: false は、表の Shift の貼り付けで多くの行へ配るとき。行ごとに候補の一覧を開くと、
+// 一覧が行の数だけ重なって開き、外を押しても 1 つしか閉じない。未一致は、チップと状態の文だけで知らせる
+export const setOriginalSongPickerText = async (searchInput, text, { append = false, showCandidates = true } = {}) => {
   const picker = searchInput.closest("[data-admin-original-song-picker]")
   if (!picker) {
     searchInput.value = text
+    return
+  }
+
+  // 空の行を配ったときは、その曲の原曲を外す（表計算の貼り付けと同じく、行ごとに置き換える）
+  if (!text.trim()) {
+    if (!append) {
+      updateOriginalSongPickerValue(picker, [])
+      hideOriginalSongOptions(picker)
+      updateOriginalSongPickerStatus(picker, "原曲を外しました。")
+    }
     return
   }
 
@@ -257,7 +269,10 @@ export const setOriginalSongPickerText = async (searchInput, text, { append = fa
       !selectedTitles.has(candidate.title) &&
         list.findIndex((item) => item.title === candidate.title) === index
     ))
-    if (candidates.length > 0) {
+    if (candidates.length > 0 && !showCandidates) {
+      hideOriginalSongOptions(picker)
+      updateOriginalSongPickerStatus(picker, "一致しない原曲があります。（未一致）のチップを押すと候補を探せます。", { error: true })
+    } else if (candidates.length > 0) {
       renderOriginalSongOptions(picker, candidates)
       updateOriginalSongPickerStatus(picker, `${candidates.length.toLocaleString()}件の候補があります。選択してください。`)
     } else {
@@ -281,8 +296,9 @@ export const setOriginalSongPickerText = async (searchInput, text, { append = fa
   }
 }
 
-export const setupAdminOriginalSongPickers = () => {
-  document.querySelectorAll("[data-admin-original-song-picker]").forEach((picker) => {
+// root の中のピッカーだけを有効にする（一括編集の表と、配信曲の詳細の両方から呼ぶ）
+export const setupAdminOriginalSongPickers = (root = document) => {
+  root.querySelectorAll("[data-admin-original-song-picker]").forEach((picker) => {
     if (picker.dataset.adminOriginalSongPickerInitialized === "true") return
 
     picker.dataset.adminOriginalSongPickerInitialized = "true"

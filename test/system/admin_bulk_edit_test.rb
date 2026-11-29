@@ -47,6 +47,31 @@ class AdminBulkEditTest < ApplicationSystemTestCase
     assert_equal 'https://youtube.example/applied', @song.reload.youtube_url
   end
 
+  # Cmd+Shift+V の貼り付けを、本物のイベント（keydown → paste）で通す。表の capture の paste がピッカーより先に走り、
+  # 1 行目の曲にまとめて入れず、1 行ずつ下の曲へ配ること。候補の一覧を行の数だけ開かないこと
+  test 'Cmd+Shift+V on an original song cell gives one line to each song below' do
+    %w[赤より紅い夢 上海紅茶館 亡き王女の為のセプテット].each { |title| create_original_song(title:) }
+    artist = create_display_artist(name: '貼り付けの確認のアーティスト')
+    first = create_song(display_artist: artist, title: 'A 貼り付けの 1 曲目')
+    second = create_song(display_artist: artist, title: 'B 貼り付けの 2 曲目')
+
+    visit admin_karaoke_song_bulk_edit_path(q: '貼り付けの')
+    first_cell = find("input[aria-label='#{first.title}の原曲を検索']")
+    execute_script(<<~JS, first_cell)
+      const cell = arguments[0]
+      cell.focus()
+      cell.dispatchEvent(new KeyboardEvent("keydown", { key: "V", metaKey: true, shiftKey: true, bubbles: true }))
+      const data = new DataTransfer()
+      data.setData("text/plain", "赤より紅い夢\\n亡き王女の為のセプテット / 上海紅茶館\\n")
+      cell.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }))
+    JS
+
+    assert_selector "input[name='songs[#{first.id}][original_songs]'][value='赤より紅い夢']", visible: :all
+    assert_selector "input[name='songs[#{second.id}][original_songs]'][value='亡き王女の為のセプテット/上海紅茶館']", visible: :all
+    assert_selector '[data-admin-bulk-paste-status]', text: '2行に貼り付けました。'
+    assert_no_selector '[data-admin-original-song-options]:not([hidden])'
+  end
+
   test 'without a change, or after putting the value back, the page leaves without asking' do
     visit admin_karaoke_song_delivery_url_bulk_edit_path
     url_field = find_field("songs[#{@song.id}][youtube_url]")

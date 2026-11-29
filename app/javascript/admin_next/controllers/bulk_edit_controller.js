@@ -11,8 +11,8 @@ export default class extends Controller {
     // どれも二重に初期化しない作りなので、Turbo の移動で何度 connect されても重ならない。これは Turbo のキャッシュを
     // 使わないこと（_head の turbo-cache-control: no-cache）に頼っている。キャッシュを使うと、戻ったときの写しの要素には
     // 初期化済みの印（data-*-initialized）だけが残り（リスナーは写されない）、初期化されないまま動かなくなる
-    setupAdminOriginalSongPickers()
-    setupAdminBulkEditTables()
+    setupAdminOriginalSongPickers(this.element)
+    setupAdminBulkEditTables(this.element)
     setupAdminCopyText()
     // 開いたときの値は、ピッカーなどが値を整えたあとで取る
     this.leaveGuard = new LeaveGuard(this.element, document.getElementById("admin-confirm"))
