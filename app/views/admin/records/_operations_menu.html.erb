@@ -8,7 +8,9 @@
         <p class="px-3 pt-2 text-xs font-semibold text-muted"><%= group %></p>
         <ul class="menu w-full p-0">
           <% items.each do |operation| %>
-            <li><%= link_to operation.label, admin_resource_collection_operation_path(resource, operation.key), data: { admin_operation_link: operation.key } %></li>
+            <%# スマホでは押せる高さを 44px にする（daisyUI の menu は中身を上に寄せるので、高さと一緒に縦の中央にそろえる） %>
+            <li><%= link_to operation.label, admin_resource_collection_operation_path(resource, operation.key), class: "max-md:min-h-11 max-md:content-center",
+                                                                                        data: { admin_operation_link: operation.key } %></li>
           <% end %>
         </ul>
       <% end %>

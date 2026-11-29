@@ -388,9 +388,10 @@
       min-height: 2.75rem;
     }
 
+    /* daisyUI の大きさ（btn-sm の width・height）は utilities の層にあってこの層より強いので、min-* で広げる */
     .app-header .btn-square {
-      height: 2.75rem;
-      width: 2.75rem;
+      min-height: 2.75rem;
+      min-width: 2.75rem;
     }
   }
 
