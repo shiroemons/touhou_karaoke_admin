@@ -54,7 +54,6 @@ module Admin
     def load_index
       @status = requested_status
       @query = params[:q].to_s.strip
-      @original_song_titles = OriginalSong.non_duplicated.order(:title).pluck(:title)
 
       # 検索と絞り込みは配信曲の一覧と同じ ResourceIndexQuery に任せる（検索の対象も一覧と同じになる）。
       # 借りるのは絞り込みだけ（records は一覧の表示用の列も読むので使わない）。並びは base_scope、ページ送りは一覧と同じ丸め

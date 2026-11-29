@@ -139,12 +139,6 @@
         </div>
       </div>
 
-      <datalist id="admin-original-song-title-options">
-        <% @original_song_titles.each do |original_title| %>
-          <option value="<%= original_title %>"></option>
-        <% end %>
-      </datalist>
-
       <%# 影の包み（scroll-shadow）の中身は表 1 つだけ。0 件の案内は包みの外に置く（包みは横に並べる flex なので、中に入れると表の横の画面外に押し出される）。
           パネルはグリッドの項目なので min-w-0 で縮める（付けないと表の幅まで広がり、包みが横に流れない） %>
       <div class="panel min-w-0">
