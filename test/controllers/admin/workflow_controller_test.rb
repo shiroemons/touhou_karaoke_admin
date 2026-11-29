@@ -37,6 +37,8 @@ module Admin
         assert_select "[data-admin-workflow-lane=\"#{lane_key}\"]" do
           assert_select '[data-admin-status="pending"]', text: /記録なし/
           assert_select "form[action='#{admin_run_workflow_path(lane_key)}'] button[data-turbo-confirm]", text: 'このレーンだけ実行'
+          # スマホではボタンを最後の行に置く（エラーや配信期限の行が、状態の行から離れないように）
+          assert_select "form.order-1[class~='md:order-none'][action='#{admin_run_workflow_path(lane_key)}']"
           assert_select 'details[data-admin-workflow-steps] [data-admin-step]', WorkflowDefinition.lane(lane_key).steps.size
         end
       end
@@ -119,7 +121,7 @@ module Admin
     DEADLINE_METRICS.each do |key|
       test "music post #{key} count matches the list it links to" do
         get admin_workflow_path
-        link = css_select("[data-admin-workflow-lane=\"music_post\"] [data-admin-metric=\"#{key}\"]").first
+        link = css_select("[data-admin-workflow-lane=\"music_post\"] [data-admin-workflow-lane-notes] [data-admin-metric=\"#{key}\"]").first
         count = link['data-admin-count']
 
         assert_equal '1', count

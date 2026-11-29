@@ -14,27 +14,31 @@
         <%= admin_status_badge("pending", label: "記録なし") %>
       <% end %>
     </p>
-    <%# スマホでは次の行に幅いっぱいで置く（外部サイトにアクセスする操作なので、状態のバッジのすぐ隣で押し間違えないように） %>
-    <%= button_to "このレーンだけ実行", admin_run_workflow_path(lane.key), class: "btn btn-sm btn-outline w-full md:w-auto", form_class: "basis-full md:basis-auto",
+    <%# スマホでは最後の行に幅いっぱいで置く（外部サイトにアクセスする操作なので、状態のバッジのすぐ隣で押し間違えないように。
+        エラーや配信期限の行は、状態の行から離れないようにボタンより上に出す） %>
+    <%= button_to "このレーンだけ実行", admin_run_workflow_path(lane.key), class: "btn btn-sm btn-outline w-full md:w-auto", form_class: "order-1 basis-full md:order-none md:basis-auto",
                   disabled: running,
                   data: { turbo_confirm: "#{lane.label}のレーンだけ実行しますか？",
                           admin_confirm_detail: "#{lane.steps.map(&:label).join(" → ")} の #{lane.steps.size} 手順を順に実行します。外部サイトにアクセスし、DB を更新します。" } %>
+    <% if last&.error || lane.failure_notes.any? || lane.deadlines.any? %>
+      <div class="grid basis-full gap-1" data-admin-workflow-lane-notes>
+        <% if last&.error %>
+          <p class="text-sm text-error"><%= last.error %></p>
+        <% end %>
+        <% if lane.failure_notes.any? %>
+          <p class="text-sm text-warning"><%= lane.failure_notes.join("、") %></p>
+        <% end %>
+        <% if lane.deadlines.any? %>
+          <p class="text-xs text-muted">
+            配信期限：<%= safe_join(lane.deadlines.map { |row|
+                          link_to(safe_join([row.metric.label, " ", admin_count(row.count, row.metric.unit)]), row.path,
+                                  class: "link whitespace-nowrap", data: { admin_metric: row.metric.key, admin_count: row.count })
+                        }, "・") %>
+          </p>
+        <% end %>
+      </div>
+    <% end %>
   </div>
-
-  <% if last&.error %>
-    <p class="mt-1 text-sm text-error"><%= last.error %></p>
-  <% end %>
-  <% if lane.failure_notes.any? %>
-    <p class="mt-1 text-sm text-warning"><%= lane.failure_notes.join("、") %></p>
-  <% end %>
-  <% if lane.deadlines.any? %>
-    <p class="mt-1 text-xs text-muted">
-      配信期限：<%= safe_join(lane.deadlines.map { |row|
-                    link_to(safe_join([row.metric.label, " ", admin_count(row.count, row.metric.unit)]), row.path,
-                            class: "link whitespace-nowrap", data: { admin_metric: row.metric.key, admin_count: row.count })
-                  }, "・") %>
-    </p>
-  <% end %>
 
   <details class="step-details" data-admin-workflow-steps>
     <summary><%= admin_icon("chevron-right") %>手順（<%= lane.steps.size %>）</summary>
