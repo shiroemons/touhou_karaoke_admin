@@ -1,7 +1,9 @@
 #!/bin/sh
 
 # Select an available Rails and Process Compose port and keep them in the
-# ignored runtime state file so separate Task invocations use the same ports.
+# ignored runtime state file so separate just recipe invocations use the same ports.
+# Also decides whether a port is held by this repository's process (owns / own-pids),
+# so every recipe judges "our services" the same way.
 set -eu
 
 state_file="${DEVBOX_PORT_STATE_FILE:-.devbox/ports.env}"
@@ -30,6 +32,41 @@ validate_port() {
 
 port_in_use() {
   lsof -nP -iTCP:"$1" -sTCP:LISTEN >/dev/null 2>&1
+}
+
+require_lsof() {
+  if ! command -v lsof >/dev/null 2>&1; then
+    fail "lsof が必要です"
+  fi
+}
+
+project_root="$(git rev-parse --show-toplevel 2>/dev/null || pwd -P)"
+
+# Succeeds when the process runs inside this repository's working tree. PostgreSQL
+# moves into its data directory under .devbox, which is still inside the tree. A git
+# worktree nested in the repository has its own top level, so it is not ours.
+is_own_pid() {
+  cwd="$(lsof -a -p "$1" -d cwd -Fn 2>/dev/null | sed -n 's/^n//p')" || cwd=""
+  [ -n "$cwd" ] || return 1
+  top="$(git -C "$cwd" rev-parse --show-toplevel 2>/dev/null)" || return 1
+  [ "$top" = "$project_root" ]
+}
+
+# Prints, one per line, the PIDs listening on the given ports that belong to this
+# repository. Listeners of other projects are reported on stderr and left out.
+own_listener_pids() {
+  for port in "$@"; do
+    validate_port "$port"
+  done
+  for port in "$@"; do
+    lsof -tiTCP:"$port" -sTCP:LISTEN 2>/dev/null || true
+  done | sort -u | while read -r pid; do
+    if is_own_pid "$pid"; then
+      printf '%s\n' "$pid"
+    else
+      echo "このリポジトリのプロセスではないため対象外: PID=$pid cwd=${cwd:-不明}" >&2
+    fi
+  done
 }
 
 find_free_port() {
@@ -83,9 +120,13 @@ emit_ports() {
 }
 
 select_ports() {
-  if [ "$1" = reuse ] && [ -f "$state_file" ]; then
+  if [ "$1" = reuse ]; then
     load_state
-    if curl -fsS --max-time 1 "http://127.0.0.1:${rails_port}/up" >/dev/null 2>&1; then
+    # This repository's Process Compose is the source of truth. While it listens, the
+    # services are running even if Rails is still booting, so reuse the ports instead
+    # of starting a second set. Another app answering on the Rails port does not count,
+    # even when a stale state file (after a reboot or a TUI exit) points at that port.
+    if [ -n "$(own_listener_pids "$pc_port" 2>/dev/null)" ]; then
       existing=1
       emit_ports
       return 0
@@ -127,22 +168,31 @@ case "$command" in
     emit_ports
     ;;
   select)
-    if ! command -v lsof >/dev/null 2>&1; then
-      fail "lsof が必要です"
-    fi
+    require_lsof
     select_ports reuse
     ;;
   new)
-    if ! command -v lsof >/dev/null 2>&1; then
-      fail "lsof が必要です"
-    fi
+    require_lsof
     select_ports new
     ;;
   clear)
     rm -f "$state_file"
     ;;
+  owns)
+    # Exit 0 when a process of this repository listens on the given port.
+    require_lsof
+    validate_port "${2:-}"
+    [ -n "$(own_listener_pids "$2" 2>/dev/null)" ]
+    ;;
+  own-pids)
+    # Print this repository's processes listening on 3000, the Rails port, 5432 and
+    # the Process Compose port.
+    require_lsof
+    load_state
+    own_listener_pids 3000 "$rails_port" 5432 "$pc_port"
+    ;;
   *)
-    echo "使い方: $0 {read|select|new|clear}" >&2
+    echo "使い方: $0 {read|select|new|clear|owns <port>|own-pids}" >&2
     exit 2
     ;;
 esac

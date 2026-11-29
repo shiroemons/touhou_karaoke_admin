@@ -9,4 +9,4 @@ if [ -n "$changed_files" ] && ! printf '%s\n' "$changed_files" | grep -Eq '(^|/)
 fi
 
 echo "Running RuboCop before commit..."
-mise exec -- task rubocop
+mise exec -- just rubocop
