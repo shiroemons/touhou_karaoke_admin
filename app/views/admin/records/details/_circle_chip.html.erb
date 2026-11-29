@@ -1,0 +1,9 @@
+<%# サークルピッカーの選んだサークル 1 つ。形は circle_picker_controller.js の chip() と同じにする（画面で足したチップも、最初からあるチップも同じに見せる）。
+    新しいサークル（id なし）は破線の枠と「新規」の文字で分ける（色だけに頼らない） %>
+<% new_circle = id.blank? %>
+<li class="badge badge-outline h-auto min-h-8 gap-1 py-1 pe-1<%= " border-dashed" if new_circle %>" data-circle-picker-chip data-name="<%= name %>">
+  <span class="break-words"><%= name %></span>
+  <% if new_circle %><span class="text-xs text-muted">新規</span><% end %>
+  <%= hidden_field_tag(new_circle ? "circles[new_names][]" : "circles[ids][]", new_circle ? name : id, id: nil) %>
+  <button type="button" class="btn btn-ghost btn-xs btn-circle" aria-label="<%= name %>を外す" data-action="circle-picker#remove"><span aria-hidden="true">×</span></button>
+</li>

@@ -55,4 +55,28 @@ class CircleTest < ActiveSupport::TestCase
     assert_not duplicate.valid?
     assert duplicate.errors.added?(:name, :taken, value: name)
   end
+
+  # 保存する名前は空白だけ整える。公式の表記（全角の波線など）は NFKC で変えない
+  test 'squishes spaces in the name but keeps the official characters' do
+    circle = Circle.create!(name: "　発熱巫女～ず 　 feat.  誰か ")
+
+    assert_equal '発熱巫女～ず feat. 誰か', circle.name
+    assert_not Circle.new(name: 'あ' * (Circle::NAME_MAX_LENGTH + 1)).valid?
+  end
+
+  test 'treats width, case, wave dashes and spaces as the same name' do
+    assert_equal Circle.same_name_key('YEKproject'), Circle.same_name_key('ＹＥＫ Project')
+    assert_equal Circle.same_name_key('発熱巫女～ず'), Circle.same_name_key('発熱巫女~ず')
+    assert_equal Circle.same_name_key('発熱巫女～ず'), Circle.same_name_key('発熱巫女〜ず')
+    # ひらがなとカタカナは別の名前（止めすぎない）
+    assert_not_equal Circle.same_name_key('しろくろ'), Circle.same_name_key('シロクロ')
+  end
+
+  test 'finds an existing circle with the same name key' do
+    existing = Circle.create!(name: '発熱巫女～ず')
+
+    assert_equal existing, Circle.find_same_name(' 発熱巫女~ず ')
+    assert_nil Circle.find_same_name('発熱巫女ず')
+    assert_nil Circle.find_same_name('　')
+  end
 end

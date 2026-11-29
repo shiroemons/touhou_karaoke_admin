@@ -8,21 +8,20 @@ module Admin
     # silently dropping `show`/`edit`/`update`/etc. from its `only:` list.
     before_action :set_record_for_circles, only: :circles
 
-    # サークルを「/」区切りの名前で書き換える（空なら全部外す）。1 つでも見つからなければ何も変えない
+    # サークルを付け替える。登録済みは circles[ids][]、その場で足す新しいサークルは circles[new_names][] で受ける。
+    # 全部外すときも circles[ids][] の空の値（番兵）が必ず来る。circles が来ない壊れた要求は 400 にして、全部外す事故を防ぐ。
+    # 名前を「/」でつないで受けると、名前に「/」が入ったときに割れ、開いている間に名前が変わるとずれるので、ID で受ける
     def circles
       authorize @record, :update?
+      input = params.expect(circles: [{ ids: [], new_names: [] }])
+      new_names = Array(input[:new_names]).map { |name| name.to_s.squish }.compact_blank
+      authorize Circle, :create? if new_names.any?
 
-      names = params[:circles].to_s.split('/').map(&:strip).compact_blank.uniq
-      found = Circle.where(name: names).index_by(&:name)
-      missing = names - found.keys
-
-      if missing.present?
-        redirect_to admin_resource_path(@resource, @record), alert: flash_text("サークルが見つかりません: #{missing.join('、')}")
+      result = DisplayArtistCircles.new(@record, actor_name: current_user.name).replace(ids: input[:ids], new_names:)
+      if result.ok?
+        redirect_to admin_resource_path(@resource, @record), notice: circles_notice(result)
       else
-        new_circles = found.values_at(*names)
-        changed = @record.circles.map(&:name).sort != new_circles.map(&:name).sort
-        update_circles(new_circles) if changed
-        redirect_to admin_resource_path(@resource, @record), notice: changed ? 'サークルを更新しました。' : '変更はありませんでした。'
+        redirect_to admin_resource_path(@resource, @record), alert: flash_text(result.errors.join("\n"))
       end
     end
 
@@ -32,17 +31,11 @@ module Admin
       set_record
     end
 
-    # サークルの付け替えは本体の列を変えないので、変更履歴には前後の名前を明示して残す
-    # 付け替えと履歴は 1 つのトランザクションに入れる（履歴が残らない付け替えを作らない）
-    def update_circles(new_circles)
-      before_names = @record.circles.map(&:name)
-      DisplayArtist.transaction do
-        @record.circles = new_circles
-        ChangeLog.record_update!(
-          resource: @resource, record: @record, actor_name: current_user.name,
-          extra_changed_fields: { 'circles' => { label: 'サークル', before: before_names.join('/').presence, after: new_circles.map(&:name).join('/').presence } }
-        )
-      end
+    def circles_notice(result)
+      return '変更はありませんでした。' unless result.changed
+      return 'サークルを更新しました。' if result.created_names.empty?
+
+      flash_text("サークルを更新しました（新しく作ったサークル：#{result.created_names.join('、')}）。")
     end
   end
 end

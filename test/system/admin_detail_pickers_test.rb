@@ -19,4 +19,35 @@ class AdminDetailPickersTest < ApplicationSystemTestCase
     assert_selector '[data-admin-detail-originals="1"] a', text: '赤より紅い夢'
     assert_equal ['赤より紅い夢'], song.reload.original_songs.map(&:title)
   end
+
+  # 登録済みは検索して選び、ないサークルはその場で足す。新しいサークルは保存のときに作る
+  test 'an artist gets an existing circle and a new one from the circle picker' do
+    existing = Circle.create!(name: 'YEKproject')
+    existing.display_artists << create_display_artist(name: '別のアーティスト')
+    artist = create_display_artist(name: 'YEKProject feat. 誰か')
+
+    visit admin_display_artist_path(artist)
+    within('[data-admin-detail-circles]') do
+      search = find_field('サークルを検索して追加（見つからなければ、新しく追加できます）')
+      # 大文字小文字の違いでも当たり、同じ名前があるので「新規」は出ない
+      search.fill_in(with: 'yek project')
+      assert_selector '#admin-circle-options [role=option]', text: 'YEKproject'
+      assert_selector '#admin-circle-options [role=option]', text: 'アーティスト 1'
+      assert_no_selector '#admin-circle-options [role=option]', text: '新しいサークルとして追加'
+      search.send_keys(:enter)
+      assert_selector '[data-circle-picker-chip][data-name="YEKproject"]'
+
+      # 新規は Enter だけでは足さない。↓ で選んでから Enter
+      search.fill_in(with: 'その場のサークル')
+      assert_selector '#admin-circle-options [role=option]', text: '「その場のサークル」を新しいサークルとして追加'
+      search.send_keys(:enter)
+      assert_no_selector '[data-circle-picker-chip][data-name="その場のサークル"]'
+      search.send_keys(:down, :enter)
+      assert_selector '[data-circle-picker-chip][data-name="その場のサークル"]', text: '新規'
+      click_on 'サークルを保存（新しいサークル 1 件を作成）'
+    end
+
+    assert_selector '[data-admin-flash="notice"]', text: 'サークルを更新しました（新しく作ったサークル：その場のサークル）。'
+    assert_equal %w[YEKproject その場のサークル], artist.reload.circles.map(&:name)
+  end
 end

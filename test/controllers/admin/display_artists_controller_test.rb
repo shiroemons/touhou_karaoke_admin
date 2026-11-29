@@ -74,7 +74,7 @@ module Admin
 
       get admin_display_artist_path(artist)
       assert_equal [first.name, later.name], css_select('[data-admin-detail-circles] li a').map(&:text)
-      assert_select 'input[name="circles"][value=?]', "#{first.name}/#{later.name}"
+      assert_equal([first.id, later.id], css_select('[data-circle-picker-chip] input[name="circles[ids][]"]').pluck('value'))
     end
 
     test 'a row without circles, reading or songs shows the plain markers' do
@@ -172,7 +172,17 @@ module Admin
       assert_select 'h1', text: '詳細のアーティスト'
       assert_select 'a[href="https://example.com/artists/detail"][rel="noopener"]'
       assert_select '[data-admin-detail-circles="1"] a', text: '詳細サークル'
-      assert_select 'form[action=?] input[name="circles"][value="詳細サークル"]', circles_admin_display_artist_path(artist)
+      # サークルは名前を打つ欄ではなく、候補から選ぶピッカー。付いているアーティストでは「サークルを変更」で開く
+      assert_select '[data-admin-circles-form]:not([open]) summary', text: 'サークルを変更'
+      assert_select 'form[action=?][data-controller="circle-picker"][data-circle-picker-options-url-value=?]', circles_admin_display_artist_path(artist), options_admin_circles_path do
+        assert_select 'input[type="hidden"][name="circles[ids][]"][value=""]', 1
+        assert_select '[data-circle-picker-chip][data-name="詳細サークル"] input[type="hidden"][name="circles[ids][]"][value=?]', circle.id
+        assert_select '[data-circle-picker-chip] button[aria-label="詳細サークルを外す"]'
+        assert_select 'label[for="admin-circle-search"]'
+        assert_select 'input#admin-circle-search[role="combobox"][aria-controls="admin-circle-options"][aria-expanded="false"]'
+        assert_select 'ul#admin-circle-options[role="listbox"][hidden]'
+        assert_select 'input[name="circles"]', 0
+      end
       assert_select '[data-admin-detail-songs="2"]' do
         assert_select 'a[href=?]', admin_songs_path(filters: { display_artist_id: artist.id }), text: /配信曲で見る/
         assert_select 'li', 2
@@ -196,6 +206,7 @@ module Admin
       get admin_display_artist_path(artist)
 
       assert_select '[data-admin-detail-circles="0"] [data-admin-status="partial"]', text: /未設定/
+      assert_select '[data-admin-circles-form][open] [data-circle-picker-target="chips"] [data-circle-picker-chip]', 0
       assert_select '[data-admin-detail-songs="0"] a', 0
     end
 
@@ -318,76 +329,118 @@ module Admin
       assert_redirected_to admin_display_artists_path
     end
 
-    # --- サークルの書き換え ---
+    # --- サークルの付け替え（登録済みは ID、その場で足す新しいサークルは名前） ---
 
-    test 'circles action replaces the circles and logs the change' do
+    test 'circles action replaces the circles by id and logs the change' do
       artist = create_display_artist
-      old_circle = Circle.create!(name: '古いサークル')
-      old_circle.display_artists << artist
+      Circle.create!(name: '古いサークル').display_artists << artist
       new_circle = Circle.create!(name: '新しいサークル')
       other_circle = Circle.create!(name: '別のサークル')
 
       assert_difference -> { Admin::ChangeLog.count }, 1 do
-        patch circles_admin_display_artist_path(artist), params: { circles: " 新しいサークル / 別のサークル /" }
+        patch circles_admin_display_artist_path(artist), params: { circles: { ids: ['', new_circle.id, other_circle.id] } }
       end
 
       assert_redirected_to admin_display_artist_path(artist)
       follow_redirect!
       assert_select '[data-admin-flash="notice"]', text: 'サークルを更新しました。'
-      assert_equal [new_circle, other_circle].sort_by(&:id), artist.reload.circles.sort_by(&:id)
+      assert_equal [new_circle, other_circle], artist.reload.circles.to_a
       log = Admin::ChangeLog.recent_first.first
       assert_equal 'display_artist', log.resource_key
       assert_equal '古いサークル', log.changed_fields['circles']['before']
       assert_equal '新しいサークル/別のサークル', log.changed_fields['circles']['after']
     end
 
-    test 'circles action with an unknown name changes nothing and names it in the alert' do
+    test 'circles action creates a new circle on save and names it in the notice' do
+      artist = create_display_artist
+      existing = Circle.create!(name: '登録済みのサークル')
+
+      assert_difference -> { Circle.count }, 1 do
+        patch circles_admin_display_artist_path(artist), params: { circles: { ids: ['', existing.id], new_names: [' その場のサークル '] } }
+      end
+
+      follow_redirect!
+      assert_select '[data-admin-flash="notice"]', text: 'サークルを更新しました（新しく作ったサークル：その場のサークル）。'
+      assert_equal %w[登録済みのサークル その場のサークル], artist.reload.circles.map(&:name)
+      assert_equal 'create', Admin::ChangeLog.find_by!(resource_key: 'circle').event
+    end
+
+    test 'circles action refuses a new name that already exists under another spelling' do
+      artist = create_display_artist
+      Circle.create!(name: 'YEKproject')
+
+      assert_no_difference [-> { Circle.count }, -> { Admin::ChangeLog.count }] do
+        patch circles_admin_display_artist_path(artist), params: { circles: { ids: [''], new_names: ['ＹＥＫ Project'] } }
+      end
+
+      follow_redirect!
+      assert_select '[data-admin-flash="alert"]', text: /「ＹＥＫ Project」は、もうある「YEKproject」と同じ名前です/
+      assert_empty artist.reload.circles
+    end
+
+    test 'circles action with an unknown id changes nothing' do
       artist = create_display_artist
       circle = Circle.create!(name: '既存サークル')
       circle.display_artists << artist
 
       assert_no_difference -> { Admin::ChangeLog.count } do
-        patch circles_admin_display_artist_path(artist), params: { circles: '既存サークル/存在しないサークル' }
+        patch circles_admin_display_artist_path(artist), params: { circles: { ids: [circle.id, SecureRandom.uuid] } }
       end
 
-      assert_redirected_to admin_display_artist_path(artist)
       follow_redirect!
-      assert_select '[data-admin-flash="alert"]', text: /存在しないサークル/
+      assert_select '[data-admin-flash="alert"]', text: /選んだサークルが見つかりません/
       assert_equal [circle], artist.reload.circles.to_a
     end
 
-    # 見つからない名前は flash に入る。極端に長い入力でも、cookie の上限（4KB）を超えて 500 にしない
-    test 'circles action with a very long unknown input still redirects with a shortened alert' do
-      artist = create_display_artist
-
-      patch circles_admin_display_artist_path(artist), params: { circles: Array.new(400) { |index| "存在しないサークル#{index}" }.join('/') }
-
-      assert_redirected_to admin_display_artist_path(artist)
-      follow_redirect!
-      assert_select '[data-admin-flash="alert"]', text: /存在しないサークル0.*…/m
-    end
-
-    test 'circles action with an empty input removes every circle' do
+    test 'circles action with only the blank id removes every circle' do
       artist = create_display_artist
       Circle.create!(name: '外すサークル').display_artists << artist
 
-      patch circles_admin_display_artist_path(artist), params: { circles: '' }
+      patch circles_admin_display_artist_path(artist), params: { circles: { ids: [''] } }
 
       assert_redirected_to admin_display_artist_path(artist)
       assert_empty artist.reload.circles
       assert_equal 1, Admin::ChangeLog.where(resource_key: 'display_artist').count
     end
 
+    # circles が来ない壊れた要求で、全部外してしまわない
+    test 'circles action without the circles key is a bad request and keeps the circles' do
+      artist = create_display_artist
+      Circle.create!(name: '残るサークル').display_artists << artist
+
+      patch circles_admin_display_artist_path(artist), params: { other: 'x' }
+
+      assert_response :bad_request
+      assert_equal 1, artist.reload.circles.count
+    end
+
     test 'circles action with the same circles says nothing changed and logs nothing' do
       artist = create_display_artist
-      Circle.create!(name: '同じサークル').display_artists << artist
+      circle = Circle.create!(name: '同じサークル')
+      circle.display_artists << artist
 
       assert_no_difference -> { Admin::ChangeLog.count } do
-        patch circles_admin_display_artist_path(artist), params: { circles: '同じサークル' }
+        patch circles_admin_display_artist_path(artist), params: { circles: { ids: ['', circle.id] } }
       end
 
       follow_redirect!
       assert_select '[data-admin-flash="notice"]', text: '変更はありませんでした。'
+    end
+
+    test 'circles action does not create a circle when the circle policy refuses to' do
+      artist = create_display_artist
+      CirclePolicy.alias_method :original_create?, :create?
+      CirclePolicy.define_method(:create?) { false }
+
+      begin
+        assert_no_difference -> { Circle.count } do
+          patch circles_admin_display_artist_path(artist), params: { circles: { ids: [''], new_names: ['作れないサークル'] } }
+        end
+        assert_redirected_to admin_root_path
+      ensure
+        CirclePolicy.alias_method :create?, :original_create?
+        CirclePolicy.remove_method :original_create?
+      end
     end
 
     test 'circles action is denied when the policy refuses the update' do
@@ -398,7 +451,7 @@ module Admin
 
       begin
         assert_no_difference -> { Admin::ChangeLog.count } do
-          patch circles_admin_display_artist_path(artist), params: { circles: '' }
+          patch circles_admin_display_artist_path(artist), params: { circles: { ids: [''] } }
         end
         assert_redirected_to admin_root_path
         assert_equal 1, artist.reload.circles.count

@@ -253,5 +253,52 @@ module Admin
       assert_response :see_other
       assert_redirected_to admin_circles_path
     end
+
+    # --- アーティストの詳細のサークルピッカーの候補 ---
+
+    test 'options returns matching circles with artist counts, and a new option for an unknown name' do
+      circle = Circle.create!(name: '岸田教団&THE明星ロケッツ')
+      circle.display_artists << create_display_artist
+
+      get options_admin_circles_path(q: '岸田')
+
+      assert_response :success
+      assert_equal 'application/json', response.media_type
+      assert_equal [{ 'id' => circle.id, 'name' => circle.name, 'artists_count' => 1 }, { 'new' => true, 'name' => '岸田' }], response.parsed_body
+    end
+
+    test 'options does not offer a new circle for the same name in another spelling' do
+      Circle.create!(name: '発熱巫女～ず')
+
+      get options_admin_circles_path(q: '発熱巫女~ず')
+
+      assert_equal(['発熱巫女～ず'], response.parsed_body.pluck('name'))
+      assert(response.parsed_body.none? { |option| option['new'] })
+    end
+
+    test 'options does not offer a new circle when the policy refuses to create one' do
+      CirclePolicy.alias_method :original_create?, :create?
+      CirclePolicy.define_method(:create?) { false }
+
+      begin
+        get options_admin_circles_path(q: '作れないサークル')
+
+        assert_equal [], response.parsed_body
+      ensure
+        CirclePolicy.alias_method :create?, :original_create?
+        CirclePolicy.remove_method :original_create?
+      end
+    end
+
+    # 拡張子や ?format= では呼べない（ほかの JSON の口と同じ）
+    test 'options refuses a format in the path or the query' do
+      get '/admin/circles/options.json'
+
+      assert_response :not_found
+
+      get '/admin/circles/options?format=json'
+
+      assert_response :not_found
+    end
   end
 end

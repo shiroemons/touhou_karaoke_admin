@@ -1,7 +1,7 @@
 Rails.application.routes.draw do
   get "up" => "rails/health#show", as: :rails_health_check
 
-  # 管理画面は HTML（と、Accept ヘッダーで頼む原曲の候補の JSON）だけを返す。.json などの拡張子つきの呼び出しは
+  # 管理画面は HTML（と、Accept ヘッダーで頼む原曲・サークルの候補の JSON）だけを返す。.json などの拡張子つきの呼び出しは
   # テンプレートを探して 500 になるので、ルートで断る（クエリでの ?format= は Admin::BaseController で断る）
   namespace :admin, format: false do
     root to: "dashboard#show"
@@ -23,7 +23,10 @@ Rails.application.routes.draw do
       post :operation, on: :member
       get :operation_progress, on: :member
     end
-    resources :circles
+    resources :circles do
+      # アーティストの詳細のサークルピッカーの候補（JSON。Accept ヘッダーで頼む）
+      get :options, on: :collection
+    end
     resources :songs do
       get :operation, on: :collection
       post :operation, on: :collection
