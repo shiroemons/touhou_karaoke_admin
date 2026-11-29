@@ -154,7 +154,25 @@ module Admin
       assert_response :unprocessable_content
       assert_select '[data-admin-original-preview-errors]', text: /Preview Unknown Original/
       assert_select 'button.btn-warning[name="mode"][value="update"][disabled]'
-      # 反映できないチェック結果は、反映待ちにしない（入力が変わったかどうかだけで確かめる）
+      # エラーでも表は送った値のまま描き直す（開いたときの値と比べても差が出ない）ので、移動の前に確かめる印を付ける
+      assert_select 'form[data-controller~="bulk-edit"][data-admin-bulk-edit-pending]'
+    end
+
+    test 'a check with nothing to apply and a tsv check that fails do not ask before leaving' do
+      song = create_song(title: 'Pending Nothing Song')
+
+      post admin_karaoke_song_bulk_edit_path, params: { mode: 'preview', songs: { song.id => { original_songs: '' } } }
+
+      assert_response :success
+      assert_select '[data-admin-original-preview]', text: /変更または確認対象の行はありません/
+      assert_select 'form[data-controller~="bulk-edit"]:not([data-admin-bulk-edit-pending])'
+
+      # TSV のエラーでは、表は DB の値のまま（失う入力がない）
+      tsv = [KaraokeSongBulkEditor::COLUMNS.join("\t"),
+             [song.id, song.karaoke_type, song.display_artist.name, song.title, 'Pending Unknown Original', '', '', '', '', '', ''].join("\t")].join("\n")
+      post admin_karaoke_song_bulk_edit_path, params: { mode: 'preview', bulk_tsv: tsv }
+
+      assert_response :unprocessable_content
       assert_select 'form[data-controller~="bulk-edit"]:not([data-admin-bulk-edit-pending])'
     end
 

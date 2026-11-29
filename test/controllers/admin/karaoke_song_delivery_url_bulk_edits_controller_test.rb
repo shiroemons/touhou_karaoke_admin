@@ -303,6 +303,24 @@ module Admin
       assert_equal '', song.reload.youtube_url
     end
 
+    test 'a check that fails asks before leaving and one with nothing to apply does not' do
+      song = create_song(title: 'Delivery Pending Song')
+      blank_urls = { youtube_url: '', nicovideo_url: '', apple_music_url: '', youtube_music_url: '', spotify_url: '', line_music_url: '' }
+
+      # 見つからない楽曲でエラーになっても、表は送った値のまま描き直すので、移動の前に確かめる
+      post admin_karaoke_song_delivery_url_bulk_edit_path,
+           params: { mode: 'preview', songs: { 'missing-song-id' => blank_urls.merge(youtube_url: 'https://youtube.example/missing'), song.id => blank_urls } }
+
+      assert_response :unprocessable_content
+      assert_select 'form[data-controller~="bulk-edit"][data-admin-bulk-edit-pending]'
+
+      post admin_karaoke_song_delivery_url_bulk_edit_path, params: { mode: 'preview', songs: { song.id => blank_urls } }
+
+      assert_response :success
+      assert_select '[data-admin-delivery-url-preview]', text: /変更対象の行はありません/
+      assert_select 'form[data-controller~="bulk-edit"]:not([data-admin-bulk-edit-pending])'
+    end
+
     test 'preview shows submitted youtube url instead of existing db value' do
       song = create_song(title: 'Controller Delivery URL Preview Submitted Song', youtube_url: 'https://youtube.example/existing-db-value')
 

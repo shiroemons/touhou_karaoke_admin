@@ -76,9 +76,12 @@
 
     <%# チェックは POST に 200 で画面を描き直す。Turbo のフォーム送信はそれを描けないので、Turbo を切る（確認は confirm-submit コントローラーが出す）。
     反映していない入力やチェック結果があるまま画面を移るときは、bulk-edit コントローラーが確かめる %>
+    <%# 移る前に確かめる印。チェックがエラーのときは、送った値のまま表を描き直したときだけ（TSV のエラーでは表は DB の値）。
+        エラーがないときは、反映を待つチェック結果があるときだけ（変更がないチェックには付けない） %>
+    <% pending = @preview_result.present? && (@preview_result.errors.present? ? @submitted_rows.present? : @preview_result.rows.present?) %>
     <%= form_with url: admin_karaoke_song_delivery_url_bulk_edit_path(list_params.merge(page: @page)), method: :post, class: "grid min-w-0 gap-4",
                   data: { turbo: false, controller: "bulk-edit confirm-submit", action: "submit->confirm-submit#submit",
-                          admin_bulk_edit_pending: (true if @preview_result.present? && @preview_result.errors.blank?) } do %>
+                          admin_bulk_edit_pending: (true if pending) } do %>
       <% update_disabled = @preview_result.blank? || @preview_result.errors.present? %>
       <% if @preview_result.present? %>
         <section class="panel panel-section grid gap-3" aria-labelledby="admin-delivery-url-bulk-preview-heading" data-admin-delivery-url-preview>
