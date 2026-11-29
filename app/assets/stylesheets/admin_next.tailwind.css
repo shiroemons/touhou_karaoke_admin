@@ -45,6 +45,8 @@
   --color-ink: #0f172a;
   /* 補足の文字色（text-muted）。白地で 4.5:1 以上になる濃さ */
   --color-muted: color-mix(in oklab, var(--color-base-content) 72%, transparent);
+  /* 白いパネルの上の、押せる行のホバー。ページの背景（base-200）と同じ色にすると、行が背景に抜けて見えるので、それより薄くする */
+  --color-row-hover: color-mix(in oklab, var(--color-ink) 5%, var(--color-base-100));
   --radius-pill: 999px;
   /* 文字は 12/14/16/20/24/32 だけを使う（Tailwind の 3xl を 32px にそろえる） */
   --text-3xl: 2rem;
