@@ -254,6 +254,67 @@ module Admin
       assert_redirected_to admin_circles_path
     end
 
+    # --- 操作：空のサークルを削除 ---
+
+    test 'the list offers the empty circle cleanup, which shows the count and previews by default' do
+      Circle.create!(name: '空のサークル丙')
+      Circle.create!(name: '使われているサークル').display_artists << create_display_artist
+
+      get admin_circles_path
+      assert_select 'a[href=?]', operation_admin_circles_path(operation: 'cleanup_empty_circles'), text: /空のサークルを削除/
+
+      get operation_admin_circles_path(operation: 'cleanup_empty_circles')
+
+      assert_response :success
+      assert_select 'h1', text: '空のサークルを削除'
+      assert_select 'p', text: /アーティストも曲も紐づいていないサークル（空のサークル）を削除します/
+      # 消す前に、ホームの「空のサークル」と同じ件数と、その一覧への道を出す
+      assert_select '[data-admin-operation-metric="1"]', text: /対象：空のサークル（1件）/ do
+        assert_select 'a[href=?]', admin_circles_path(filters: { deletion_candidate: 'only' }), text: '一覧で見る'
+      end
+      assert_select 'form[data-turbo="false"][data-controller="confirm-submit"]', 1
+      assert_confirmation_prompt 'button[type="submit"]', 'アーティストも曲も紐づいていないサークルを削除します。実行しますか？'
+      assert_select 'input[type="checkbox"][name="operation_fields[dry_run]"][checked="checked"]'
+      assert_select 'input[type="checkbox"][name="operation_fields[export_tsv]"][checked="checked"]'
+      assert_select 'label', text: /削除したサークルをTSVで出力する/
+    end
+
+    test 'the empty circle cleanup previews the TSV without deleting' do
+      empty = Circle.create!(name: 'プレビューの空のサークル')
+
+      assert_no_difference -> { Circle.count } do
+        post operation_admin_circles_path(operation: 'cleanup_empty_circles'), params: { operation_fields: { dry_run: '1', export_tsv: '1' } }
+      end
+
+      assert_response :success
+      assert_includes response.headers['Content-Disposition'], 'preview_deleted_empty_circles.tsv'
+      assert_includes response.body, "id\tname"
+      assert_includes response.body, "#{empty.id}\tプレビューの空のサークル"
+    end
+
+    test 'the empty circle cleanup deletes only circles without artists or songs' do
+      Circle.create!(name: '消える空のサークル')
+      used = Circle.create!(name: '残るサークル')
+      used.display_artists << create_display_artist
+
+      assert_difference -> { Circle.count }, -1 do
+        post operation_admin_circles_path(operation: 'cleanup_empty_circles'), params: { operation_fields: { dry_run: '0', export_tsv: '0' } }
+      end
+
+      assert Circle.exists?(used.id)
+      follow_redirect!
+      assert_select '[data-admin-flash="notice"]', text: '空のサークルを削除しました。削除件数: 1件。TSVは出力していません。'
+    end
+
+    test 'the empty circle cleanup says so when nothing is empty' do
+      Circle.create!(name: '使われているサークル').display_artists << create_display_artist
+
+      post operation_admin_circles_path(operation: 'cleanup_empty_circles'), params: { operation_fields: { dry_run: '0', export_tsv: '1' } }
+
+      follow_redirect!
+      assert_select '[data-admin-flash="notice"]', text: '削除対象のレコードはありませんでした。'
+    end
+
     # --- アーティストの詳細のサークルピッカーの候補 ---
 
     test 'options returns matching circles with artist counts, and a new option for an unknown name' do

@@ -26,6 +26,9 @@ Rails.application.routes.draw do
     resources :circles do
       # アーティストの詳細のサークルピッカーの候補（JSON。Accept ヘッダーで頼む）
       get :options, on: :collection
+      get :operation, on: :collection
+      post :operation, on: :collection
+      get :operation_progress, on: :collection
     end
     resources :songs do
       get :operation, on: :collection

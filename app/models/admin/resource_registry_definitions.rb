@@ -19,6 +19,7 @@ module Admin
     include Resources::JoysoundSongList
     include Resources::JoysoundMusicPostList
     include Resources::DisplayArtistResources
+    include Resources::CircleResources
     include Resources::DamResources
     include Resources::JoysoundResources
 

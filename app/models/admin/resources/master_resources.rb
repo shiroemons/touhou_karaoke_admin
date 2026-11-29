@@ -74,36 +74,6 @@ module Admin
           ]
         )
       end
-
-      def circle
-        resource(
-          key: :circle,
-          model: Circle,
-          label: 'サークル',
-          title: :name,
-          # 詳細の先読み。曲は詳細が件数だけを数えるので入れない（入れると全曲を読んで捨てる）
-          includes: %i[display_artists],
-          order: { name: :asc },
-          search: [:name],
-          filters: [
-            association_presence_filter(:display_artists, label: 'アーティスト', association: :display_artists),
-            association_presence_filter(:songs, label: '曲', association: :songs),
-            # アーティストも曲もないサークル。ホームの「掃除候補」と同じ名前で呼ぶ
-            filter(:deletion_candidate, label: '空のサークル', type: :radio, options: { only: '空のサークル' }) do |scope, value|
-              case value
-              when 'only'
-                scope.deletion_candidates
-              else
-                scope
-              end
-            end
-          ],
-          fields: [
-            field(:name, label: 'サークル名')
-          ],
-          list: circle_list
-        )
-      end
     end
   end
 end

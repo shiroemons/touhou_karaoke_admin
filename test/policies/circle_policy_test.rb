@@ -2,7 +2,7 @@ require 'test_helper'
 
 class CirclePolicyTest < ActiveSupport::TestCase
   test "permits base actions" do
-    assert_policy_permits CirclePolicy.new(nil, Object.new), :index?, :show?, :create?, :update?
+    assert_policy_permits CirclePolicy.new(nil, Object.new), :index?, :show?, :create?, :update?, :act_on?
   end
 
   test 'permits destroying circles without artists or songs' do
