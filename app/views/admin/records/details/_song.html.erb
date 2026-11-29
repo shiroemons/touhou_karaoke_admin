@@ -49,8 +49,20 @@
     <dt class="text-muted">曲番号</dt><dd class="tabular-nums"><%= record.song_number.presence || "—" %></dd>
     <dt class="text-muted">配信ページ</dt>
     <dd class="min-w-0 break-all"><%= record.url.present? ? link_to(record.url, record.url, class: "link", target: "_blank", rel: "noopener") : "—" %></dd>
-    <dt class="text-muted">配信機種</dt>
-    <dd><%= record.karaoke_delivery_models.map(&:name).join("・").presence || "—" %></dd>
+    <%# 配信機種は、取得が入ったか（機種の数・最新の機種・ほかの種別が混じっていないか）を確かめる欄。件数を見出しに出し、
+        1 機種を 1 マスにして名前の途中で折り返さない。頭の「JOYSOUND」などは省かない（マスで頭がそろい、違う所だけを目で追える。
+        名前を書き換えると、公式との突き合わせで誤りを見落とす）。並びは配信機種の表示順（だいたい新しい順） %>
+    <% delivery_models = record.karaoke_delivery_models.to_a %>
+    <dt class="text-muted">配信機種<% if delivery_models.any? %>（<%= delivery_models.size %>）<% end %></dt>
+    <dd>
+      <% if delivery_models.any? %>
+        <ul class="grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-x-4 gap-y-1" data-admin-detail-delivery-models="<%= delivery_models.size %>">
+          <% delivery_models.each do |model| %><li class="whitespace-nowrap"><%= model.name %></li><% end %>
+        </ul>
+      <% else %>
+        —
+      <% end %>
+    </dd>
     <% if ouchikaraoke %>
       <dt class="text-muted">おうちカラオケ</dt>
       <dd class="min-w-0 break-all"><%= link_to ouchikaraoke.url, ouchikaraoke.url, class: "link", target: "_blank", rel: "noopener" %></dd>

@@ -322,6 +322,21 @@ module Admin
       assert_select 'form[data-admin-delete-confirmation]', 0
     end
 
+    # 配信機種は件数を見出しに出し、1 機種を 1 項目にする（「・」でつながず、名前の途中で折り返さない）。並びは表示順の大きい順
+    test 'the detail page lists the delivery models one per item with their count' do
+      song = create_song
+      older = create_delivery_model(name: '古いテスト機種')
+      newer = create_delivery_model(name: '新しいテスト機種')
+      song.karaoke_delivery_models = [older, newer]
+
+      get admin_song_path(song)
+
+      assert_select 'dt', text: '配信機種（2）'
+      assert_select '[data-admin-detail-delivery-models="2"] > li', 2 do |items|
+        assert_equal %w[新しいテスト機種 古いテスト機種], items.map(&:text)
+      end
+    end
+
     test 'the detail page marks a song without originals' do
       song = create_song
 
