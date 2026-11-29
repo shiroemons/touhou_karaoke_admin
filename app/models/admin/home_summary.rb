@@ -5,7 +5,10 @@ module Admin
   # 押した先の一覧と一致させる
   class HomeSummary
     KIND_ORDER = Badges::KINDS.keys.freeze
-    Segment = Data.define(:karaoke_type, :count, :ratio)
+    # 種別ごとの行の行き先（配信曲の一覧の「種別」の絞り込みの値）
+    KIND_FILTERS = { 'DAM' => 'dam', 'JOYSOUND' => 'joysound', 'JOYSOUND(うたスキ)' => 'joysound_music_post' }.freeze
+    # percent は小数 1 桁の割合。path は、その種別で絞った配信曲の一覧
+    Segment = Data.define(:karaoke_type, :count, :percent, :path)
     # 更新カードの「全体更新」の行。stale は最後の実行から 14 日以上たったか
     FullUpdate = Data.define(:state, :label, :finished_at, :days, :stale)
     LaneResult = Data.define(:key, :karaoke_type, :lane)
@@ -54,12 +57,15 @@ module Admin
       song_counts.values.sum
     end
 
-    # 種別ごとの曲数の棒。割合は表示用に丸める（合計が 100 にならないことがある）
+    # 種別ごとの曲数と割合。0 曲の種別は出さない
     def song_segments
-      total = songs_total
-      KIND_ORDER.filter_map do |type|
-        count = song_counts[type].to_i
-        Segment.new(karaoke_type: type, count:, ratio: total.zero? ? 0 : (count * 100.0 / total)) if count.positive?
+      @song_segments ||= begin
+        counts = KIND_ORDER.index_with { |type| song_counts[type].to_i }.select { |_, count| count.positive? }
+        tenths = percent_tenths(counts)
+        counts.map do |type, count|
+          Segment.new(karaoke_type: type, count:, percent: tenths.fetch(type) / 10.0,
+                      path: helpers.admin_songs_path(filters: { karaoke_type: KIND_FILTERS.fetch(type) }))
+        end
       end
     end
 
@@ -85,6 +91,17 @@ module Admin
 
     def song_counts
       @song_counts ||= Song.group(:karaoke_type).count
+    end
+
+    # 割合を 0.1% 単位の整数で返す。ふつうに丸めると合計が 99.9 や 100.1 になるので、切り捨てた残りの 0.1 を
+    # 端数の大きい種別から順に配り、合計をちょうど 1000（100.0%）にする
+    def percent_tenths(counts)
+      total = counts.values.sum
+      exact = counts.transform_values { |count| count * 1000r / total }
+      tenths = exact.transform_values(&:floor)
+      rounded_up = exact.max_by(1000 - tenths.values.sum) { |_, value| value - value.floor }.map(&:first)
+      rounded_up.each { |type| tenths[type] += 1 }
+      tenths
     end
   end
 end

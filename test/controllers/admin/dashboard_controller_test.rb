@@ -168,21 +168,43 @@ module Admin
     end
 
     # JOYSOUND とうたスキは同じ赤の系統で色では分けないので、種別ごとの行に名前と曲数を文字で出す（色だけに頼らない）
-    test 'song counts by kind show each kind with its name and count in its own row' do
+    test 'song counts by kind show one bar for all songs and a row per kind with its name and count' do
       get admin_root_path
 
       counts = Song.group(:karaoke_type).count.slice(*Admin::HomeSummary::KIND_ORDER).select { |_, count| count.positive? }
       assert_operator counts.size, :>=, 2, 'fixtures should have songs of at least two kinds'
 
+      # 棒は 1 本で、区切りは曲数の比で伸びる（棒は飾りなので読み上げない。曲数と割合は行の文字で出している）
+      assert_select '[data-admin-home-songs] [data-admin-home-kind-bar][aria-hidden="true"] > span', counts.size
       assert_select '[data-admin-home-songs] [data-admin-home-kind]', counts.size
       counts.each do |type, count|
         kind = Admin::Badges.kind(type)
+        assert_select "[data-admin-home-kind-bar] > .tone-#{kind.tone}[style=?]", "flex: #{count} 1 0"
         assert_select "[data-admin-home-songs] [data-admin-home-kind=#{kind.tone}]" do
           assert_select "[data-admin-kind=#{kind.tone}]", text: kind.label
           assert_select '[data-admin-home-kind-count]', text: "#{count.to_fs(:delimited)}曲"
-          # 棒は飾りなので読み上げない（曲数と割合は文字で出している）
-          assert_select "[aria-hidden=\"true\"] .tone-#{kind.tone}"
         end
+      end
+      percents = css_select('[data-admin-home-kind-percent]').map { |node| node.text.delete('%').to_f }
+      assert_in_delta 100.0, percents.sum, 0.0001
+    end
+
+    # 1 テストで複数の一覧を開くと N+1 と判定されるので、種別ごとに分ける
+    Admin::HomeSummary::KIND_ORDER.each do |type|
+      tone = Admin::Badges.kind(type).tone
+      test "home #{tone} song row links to the songs list with the same count" do
+        create_song(display_artist: create_display_artist(karaoke_type: type))
+
+        get admin_root_path
+        link = css_select("[data-admin-home-kind-link=\"#{tone}\"]").first
+        count = link['data-admin-count']
+
+        assert_operator count.to_i, :<, Song.count, 'データが絞り込みで減らないと、一致を確かめたことにならない'
+
+        get link['href']
+
+        assert_response :success
+        assert_select '[data-admin-list-count=?]', count
       end
     end
 
