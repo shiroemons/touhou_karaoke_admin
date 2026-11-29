@@ -11,7 +11,8 @@ module Admin
       WorkflowRunProgress.start!(progress_id, workflow:)
 
       workflow.stages.each do |stage|
-        WorkflowRunProgress.update_stage!(progress_id, label: "#{stage.label}を実行しています")
+        # 段ごとに進捗の行を書き換える。段の数だけ順に起きる独立した書き込みで、N+1 の是正対象ではない（下の手順と同じ）
+        NPlusOneDetection.pause { WorkflowRunProgress.update_stage!(progress_id, label: "#{stage.label}を実行しています") }
         if stage.parallel
           run_stage_in_parallel(progress_id, stage, actor)
         else
@@ -29,6 +30,8 @@ module Admin
 
     private
 
+    # 片方のレーンが落ちても、もう片方が終わるまで待ってから失敗にする（待たずに終えると、残ったレーンが動いたまま
+    # 「失敗」と出て再実行でき、同じレーンが 2 本走る）
     def run_stage_in_parallel(progress_id, stage, actor)
       threads = stage.branches.map do |branch|
         Thread.new do
@@ -37,6 +40,9 @@ module Admin
               run_branch(progress_id, stage, branch, actor)
             end
           end
+        rescue StandardError => e
+          # スレッドの中では投げない（投げると join がその場で投げ直し、ほかのレーンを待たない）。下で全部待ってから投げる
+          Thread.current[:error] ||= e
         end
       end
       threads.each(&:join)

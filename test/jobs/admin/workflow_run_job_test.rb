@@ -175,6 +175,29 @@ module Admin
       assert_includes record.result.dig('lanes', 'dam', 'error'), 'DAM に接続できません'
     end
 
+    # 並列の段で JOYSOUND が先に落ちても、DAM が終わってレーンの記録を残すまで待ってから、全体を失敗にする
+    test 'a parallel stage waits for every lane before failing' do
+      run_id = SecureRandom.uuid
+      WorkflowRunProgress.create!(run_id, workflow: WorkflowDefinition.fetch('full'))
+
+      fake_runner = lambda do |operation_key, progress_id|
+        raise 'JOYSOUND に接続できません' if operation_key == 'fetch_joysound_touhou_songs'
+
+        sleep 0.2 if operation_key == 'fetch_dam_songs' # JOYSOUND が落ちたあとも、DAM はまだ動いている
+        OperationProgress.complete!(progress_id, label: "#{operation_key}完了", detail: '変更なし（追加・更新・削除はありません）')
+        FakeRunnerResult.new("#{operation_key}完了", nil, nil, nil, { change_summary: { created_count: 0 } })
+      end
+
+      stub_operation_runner(fake_runner) do
+        assert_raises(RuntimeError) { WorkflowRunJob.perform_now(workflow_key: 'full', progress_id: run_id) }
+      end
+
+      lanes = OperationProgress::Record.find(run_id).result['lanes']
+
+      assert_equal 'failed', lanes.dig('joysound', 'state')
+      assert_equal 'completed', lanes.dig('dam', 'state'), 'DAM のレーンが終わる前にジョブが失敗した'
+    end
+
     def stub_operation_runner(fake_runner)
       original_new = OperationRunner.method(:new)
       OperationRunner.define_singleton_method(:new) do |operation:, params:, **_unused|
