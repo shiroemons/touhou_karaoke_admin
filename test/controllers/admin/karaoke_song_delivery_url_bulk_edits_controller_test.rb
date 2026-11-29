@@ -471,5 +471,33 @@ module Admin
       assert_select '[data-admin-flash="alert"]', /missing-song-id/
       assert_equal '', song.reload.youtube_url
     end
+
+    test 'sending back the rendered form after a check applies it without checking again' do
+      song = create_song(title: 'Delivery Round Trip Song', youtube_url: '')
+
+      get admin_karaoke_song_delivery_url_bulk_edit_path, params: { q: 'Delivery Round Trip Song' }
+      action, fields = rendered_bulk_edit_form
+      post action, params: fields.merge("songs[#{song.id}][youtube_url]" => 'https://youtube.example/round-trip', 'mode' => 'preview')
+
+      assert_response :success
+      # 描き直した画面のフォームをそのまま送ると、チェックした入力の印が一致して反映する（409 にならない）
+      action, fields = rendered_bulk_edit_form
+      assert_predicate fields['checked_input'], :present?
+      post action, params: fields.merge('mode' => 'update')
+
+      assert_response :redirect
+      assert_equal 'https://youtube.example/round-trip', song.reload.youtube_url
+    end
+
+    private
+
+    # 一括編集のフォームを、ブラウザが送るのと同じ並びの名前と値にする（ボタンの mode は呼ぶ側で足す）
+    def rendered_bulk_edit_form
+      form = css_select('form[data-controller~="bulk-edit"]').first
+      fields = form.css('input[name], textarea[name]').to_h do |input|
+        [input['name'], input.name == 'textarea' ? input.text.delete_prefix("\n") : input['value'].to_s]
+      end
+      [form['action'], fields]
+    end
   end
 end

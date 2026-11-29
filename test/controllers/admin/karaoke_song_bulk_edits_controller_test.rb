@@ -588,5 +588,34 @@ module Admin
       assert_empty song.reload.original_songs
       assert_equal '', song.youtube_url
     end
+
+    test 'sending back the rendered form after a check applies it without checking again' do
+      song = create_song(title: 'Round Trip Song')
+      original_song = create_original_song(title: 'Round Trip Original')
+
+      get admin_karaoke_song_bulk_edit_path, params: { q: 'Round Trip Song' }
+      action, fields = rendered_bulk_edit_form
+      post action, params: fields.merge("songs[#{song.id}][original_songs]" => original_song.title, 'mode' => 'preview')
+
+      assert_response :success
+      # 描き直した画面のフォームをそのまま送ると、チェックした入力の印が一致して反映する（409 にならない）
+      action, fields = rendered_bulk_edit_form
+      assert_predicate fields['checked_input'], :present?
+      post action, params: fields.merge('mode' => 'update')
+
+      assert_response :redirect
+      assert_equal [original_song], song.reload.original_songs.to_a
+    end
+
+    private
+
+    # 一括編集のフォームを、ブラウザが送るのと同じ並びの名前と値にする（ボタンの mode は呼ぶ側で足す）
+    def rendered_bulk_edit_form
+      form = css_select('form[data-controller~="bulk-edit"]').first
+      fields = form.css('input[name], textarea[name]').to_h do |input|
+        [input['name'], input.name == 'textarea' ? input.text.delete_prefix("\n") : input['value'].to_s]
+      end
+      [form['action'], fields]
+    end
   end
 end
