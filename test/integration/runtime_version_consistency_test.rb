@@ -7,7 +7,7 @@ class RuntimeVersionConsistencyTest < ActiveSupport::TestCase
     workflow = YAML.safe_load_file(Rails.root.join('.github/workflows/ruby.yml'))
 
     assert_equal(
-      compose.dig('services', 'postgres-18', 'image'),
+      compose.dig('services', 'postgres-19', 'image'),
       workflow.dig('jobs', 'build_and_test', 'services', 'postgres', 'image')
     )
   end

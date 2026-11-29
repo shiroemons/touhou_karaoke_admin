@@ -30,7 +30,7 @@ RUN apt-get update \
       chromium-driver \
       git \
       nodejs \
-      postgresql-client-18 \
+      postgresql-client-19 \
       vim \
     && npm install --global "corepack@${COREPACK_VERSION}" \
     && corepack enable \

@@ -148,11 +148,11 @@ docker-stats: ## [Docker] Generate statistics
 
 docker-db-dump: ## [Docker] Database backup
 	mkdir -p tmp/data
-	docker compose exec -T postgres-18 pg_dump -Fc --no-owner -v -h localhost -U postgres -d touhou_karaoke_admin_development > tmp/data/development-primary.bak.tmp
-	docker compose exec -T postgres-18 pg_dump -Fc --no-owner -v -h localhost -U postgres -d touhou_karaoke_admin_development_queue > tmp/data/development-queue.bak.tmp
-	docker compose exec -T postgres-18 pg_dumpall --globals-only --no-role-passwords -h localhost -U postgres > tmp/data/globals.sql.tmp
-	docker compose exec -T postgres-18 pg_restore --list < tmp/data/development-primary.bak.tmp >/dev/null
-	docker compose exec -T postgres-18 pg_restore --list < tmp/data/development-queue.bak.tmp >/dev/null
+	docker compose exec -T postgres-19 pg_dump -Fc --no-owner -v -h localhost -U postgres -d touhou_karaoke_admin_development > tmp/data/development-primary.bak.tmp
+	docker compose exec -T postgres-19 pg_dump -Fc --no-owner -v -h localhost -U postgres -d touhou_karaoke_admin_development_queue > tmp/data/development-queue.bak.tmp
+	docker compose exec -T postgres-19 pg_dumpall --globals-only --no-role-passwords -h localhost -U postgres > tmp/data/globals.sql.tmp
+	docker compose exec -T postgres-19 pg_restore --list < tmp/data/development-primary.bak.tmp >/dev/null
+	docker compose exec -T postgres-19 pg_restore --list < tmp/data/development-queue.bak.tmp >/dev/null
 	test -s tmp/data/globals.sql.tmp
 	mv tmp/data/development-primary.bak.tmp tmp/data/development-primary.bak
 	mv tmp/data/development-queue.bak.tmp tmp/data/development-queue.bak
@@ -161,14 +161,14 @@ docker-db-dump: ## [Docker] Database backup
 docker-db-restore: ## [Docker] Database restore
 	@if test -f ./tmp/data/development-primary.bak && test -f ./tmp/data/development-queue.bak; then \
 		set -e; \
-		docker compose exec -T postgres-18 pg_restore --list < ./tmp/data/development-primary.bak >/dev/null; \
-		docker compose exec -T postgres-18 pg_restore --list < ./tmp/data/development-queue.bak >/dev/null; \
-		docker compose exec postgres-18 dropdb --if-exists --force -h localhost -U postgres touhou_karaoke_admin_development; \
-		docker compose exec postgres-18 dropdb --if-exists --force -h localhost -U postgres touhou_karaoke_admin_development_queue; \
-		docker compose exec postgres-18 createdb -h localhost -U postgres touhou_karaoke_admin_development; \
-		docker compose exec postgres-18 createdb -h localhost -U postgres touhou_karaoke_admin_development_queue; \
-		docker compose exec -T postgres-18 pg_restore --no-privileges --no-owner --exit-on-error --single-transaction -v -h localhost -U postgres -d touhou_karaoke_admin_development < ./tmp/data/development-primary.bak; \
-		docker compose exec -T postgres-18 pg_restore --no-privileges --no-owner --exit-on-error --single-transaction -v -h localhost -U postgres -d touhou_karaoke_admin_development_queue < ./tmp/data/development-queue.bak; \
+		docker compose exec -T postgres-19 pg_restore --list < ./tmp/data/development-primary.bak >/dev/null; \
+		docker compose exec -T postgres-19 pg_restore --list < ./tmp/data/development-queue.bak >/dev/null; \
+		docker compose exec postgres-19 dropdb --if-exists --force -h localhost -U postgres touhou_karaoke_admin_development; \
+		docker compose exec postgres-19 dropdb --if-exists --force -h localhost -U postgres touhou_karaoke_admin_development_queue; \
+		docker compose exec postgres-19 createdb -h localhost -U postgres touhou_karaoke_admin_development; \
+		docker compose exec postgres-19 createdb -h localhost -U postgres touhou_karaoke_admin_development_queue; \
+		docker compose exec -T postgres-19 pg_restore --no-privileges --no-owner --exit-on-error --single-transaction -v -h localhost -U postgres -d touhou_karaoke_admin_development < ./tmp/data/development-primary.bak; \
+		docker compose exec -T postgres-19 pg_restore --no-privileges --no-owner --exit-on-error --single-transaction -v -h localhost -U postgres -d touhou_karaoke_admin_development_queue < ./tmp/data/development-queue.bak; \
 	else \
 		echo "Error: primary and queue backups do not exist in ./tmp/data/."; \
 		exit 1; \

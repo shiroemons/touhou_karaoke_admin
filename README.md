@@ -32,7 +32,7 @@
 
 - Ruby 4.0.10
 - Rails 8.1.4.1
-- PostgreSQL 18.4
+- PostgreSQL 19.0
 - Solid Queue 1.6
 - Pundit
 - Algolia Search
