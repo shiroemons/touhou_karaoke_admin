@@ -77,11 +77,6 @@ const buildTable = () => {
 
 const originalDocument = globalThis.document
 const originalEvent = globalThis.Event
-const originalSongPickerCalls = []
-
-globalThis.__setOriginalSongPickerText = (element, value) => {
-  originalSongPickerCalls.push({ element, value })
-}
 globalThis.Event = class Event {
   constructor(type) {
     this.type = type
@@ -89,21 +84,12 @@ globalThis.Event = class Event {
 }
 
 const source = await readFile(new URL("../../../app/javascript/admin_next/bulk_edit/bulk_edit_table.js", import.meta.url), "utf8")
-const moduleSource = source.replace(
-  /^import[\s\S]+?from "\.\/original_song_picker"\n/,
-  "const setOriginalSongPickerText = globalThis.__setOriginalSongPickerText\n"
-)
-const moduleUrl = `data:text/javascript;base64,${Buffer.from(moduleSource).toString("base64")}`
+const moduleUrl = `data:text/javascript;base64,${Buffer.from(source).toString("base64")}`
 const { setupAdminBulkEditTables } = await import(moduleUrl)
 
 test.after(() => {
-  delete globalThis.__setOriginalSongPickerText
   globalThis.document = originalDocument
   globalThis.Event = originalEvent
-})
-
-test.beforeEach(() => {
-  originalSongPickerCalls.length = 0
 })
 
 test("setupAdminBulkEditTables pastes TSV values across cells", () => {
@@ -145,33 +131,7 @@ test("setupAdminBulkEditTables pastes TSV values across cells", () => {
   )
 })
 
-test("setupAdminBulkEditTables delegates original song cells to picker resolver", () => {
-  const table = buildTable()
-  const originalSongCell = table.querySelector(
-    '[data-admin-bulk-cell][data-admin-bulk-row="0"][data-admin-bulk-column-index="0"]'
-  )
-  originalSongCell.dataset.adminOriginalSongSearch = "true"
-  globalThis.document = {
-    querySelectorAll: (selector) => (
-      selector === "[data-admin-bulk-edit-table]" ? [table] : []
-    ),
-  }
-
-  setupAdminBulkEditTables()
-  table.dispatch("paste", {
-    clipboardData: { getData: () => "赤より紅い夢\t表示名" },
-    preventDefault: () => {},
-    shiftKey: true,
-    target: originalSongCell,
-  })
-
-  assert.equal(originalSongPickerCalls.length, 1)
-  assert.equal(originalSongPickerCalls[0].element, originalSongCell)
-  assert.equal(originalSongPickerCalls[0].value, "赤より紅い夢")
-  assert.equal(table.querySelector('[data-admin-bulk-cell][data-admin-bulk-row="0"][data-admin-bulk-column-index="1"]').value, "表示名")
-})
-
-test("setupAdminBulkEditTables does not distribute original song rows without Shift", () => {
+test("setupAdminBulkEditTables leaves a paste on an original song cell to the picker", () => {
   const table = buildTable()
   const originalSongCell = table.querySelector(
     '[data-admin-bulk-cell][data-admin-bulk-row="0"][data-admin-bulk-column-index="0"]'
@@ -192,7 +152,6 @@ test("setupAdminBulkEditTables does not distribute original song rows without Sh
   })
 
   assert.equal(prevented, false)
-  assert.equal(originalSongPickerCalls.length, 0)
 })
 
 test("setupAdminBulkEditTables leaves malformed cell coordinates to the browser", () => {

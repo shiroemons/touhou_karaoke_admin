@@ -357,32 +357,6 @@ test("normal multiline paste appends all original songs to the focused picker", 
   assert.deepEqual(fixture.chips.children.map((chip) => chip.textContent), ["既存曲", "新しい曲", "別の曲"])
 })
 
-test("shift multiline paste is left for the bulk table handler", async () => {
-  const fixture = buildPicker()
-  globalThis.document.querySelectorAll = (selector) => (
-    selector === "[data-admin-original-song-picker]" ? [fixture.picker] : []
-  )
-  setupAdminOriginalSongPickers()
-  let fetchCalls = 0
-  globalThis.fetch = async () => {
-    fetchCalls += 1
-    return { ok: true, json: async () => ({ items: [] }) }
-  }
-
-  let prevented = false
-  let stopped = false
-  await fixture.search.dispatch("paste", {
-    clipboardData: { getData: () => "1曲目\n2曲目" },
-    shiftKey: true,
-    preventDefault: () => { prevented = true },
-    stopPropagation: () => { stopped = true },
-  })
-
-  assert.equal(prevented, false)
-  assert.equal(stopped, false)
-  assert.equal(fetchCalls, 0)
-})
-
 test("setOriginalSongPickerText marks text invalid when resolve fails", async () => {
   const fixture = buildPicker()
   const errors = []

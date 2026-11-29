@@ -1,5 +1,3 @@
-import { setOriginalSongPickerText } from "./original_song_picker"
-
 const parseBulkEditCoordinate = (value) => {
   const coordinate = Number(value)
   return Number.isInteger(coordinate) && coordinate >= 0 ? coordinate : null
@@ -17,7 +15,8 @@ export const setupAdminBulkEditTables = () => {
       const text = event.clipboardData?.getData("text")
       if (!text || !/[\t\r\n]/.test(text)) return
 
-      if (target.dataset.adminOriginalSongSearch === "true" && !event.shiftKey) return
+      // 原曲欄への貼り付けは原曲ピッカーにまかせる（改行ごとの原曲を、その 1 曲へ足す）。複数の曲に分けるのは TSV の欄で行う
+      if (target.dataset.adminOriginalSongSearch === "true") return
 
       const startRow = parseBulkEditCoordinate(target.dataset.adminBulkRow)
       const startColumn = parseBulkEditCoordinate(target.dataset.adminBulkColumnIndex)
@@ -34,15 +33,12 @@ export const setupAdminBulkEditTables = () => {
           const cell = table.querySelector(
             `[data-admin-bulk-cell][data-admin-bulk-row="${startRow + rowOffset}"][data-admin-bulk-column-index="${startColumn + columnOffset}"]`
           )
-          if (!cell) return
+          // 原曲欄には文字のまま入れない（ピッカーが値を整える）
+          if (!cell || cell.dataset.adminOriginalSongSearch === "true") return
 
-          if (cell.dataset.adminOriginalSongSearch === "true") {
-            setOriginalSongPickerText(cell, value)
-          } else {
-            cell.value = value
-            cell.dispatchEvent(new Event("input", { bubbles: true }))
-            cell.dispatchEvent(new Event("change", { bubbles: true }))
-          }
+          cell.value = value
+          cell.dispatchEvent(new Event("input", { bubbles: true }))
+          cell.dispatchEvent(new Event("change", { bubbles: true }))
         })
       })
     })
