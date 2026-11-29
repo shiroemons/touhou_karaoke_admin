@@ -13,7 +13,7 @@ module Admin
     end
 
     # 原曲の紐付け待ち。行き先は原曲紐付けの画面（PC 専用）で、内訳に種別ごとの件数を添える。
-    # スマホでは原曲未紐付けの配信曲一覧へ（詳細の「原曲名で書き換える」で 1 曲ずつ紐付けられる）
+    # スマホでは原曲未紐付けの配信曲一覧へ（詳細の「原曲」で、候補から選んで 1 曲ずつ紐付けられる）
     def original_missing
       count = counter.count(:original_missing)
       return unless count.positive?

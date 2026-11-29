@@ -1,0 +1,37 @@
+<%# 原曲ピッカー（original_song_picker.js）。隠し値 field_name に「/」でつないだ原曲の題名を持ち、チップと検索欄で選ぶ。
+    一括編集の表と、配信曲の詳細で使う。候補は原曲のマスタから探すだけで、その場で新しい原曲は作らない。
+    locals: picker_id（候補の一覧と状態の文の id の頭）, field_name, value, label（検索欄の読み上げ名）,
+            input_id（見える label と結ぶときだけ）, input_data（検索欄に足す data）, html_class,
+            input_class（表の中は小さい欄。詳細はスマホで押しやすいふつうの高さ） %>
+<% input_id = local_assigns[:input_id] %>
+<% input_data = local_assigns.fetch(:input_data, {}) %>
+<div
+  class="relative grid gap-2 <%= local_assigns[:html_class] %>"
+  data-admin-original-song-picker
+  data-options-url="<%= admin_karaoke_song_bulk_edit_original_song_options_path %>"
+  data-resolve-url="<%= admin_karaoke_song_bulk_edit_resolve_original_songs_path %>">
+  <%= hidden_field_tag field_name, value, data: { admin_original_song_value: true } %>
+  <div class="flex flex-wrap gap-1.5" data-admin-original-song-chips></div>
+  <div class="relative">
+    <%= text_field_tag nil,
+                       nil,
+                       class: local_assigns.fetch(:input_class, "input input-sm w-full"),
+                       id: input_id,
+                       autocomplete: "off",
+                       placeholder: "原曲を検索",
+                       role: "combobox",
+                       aria: {
+                         label:,
+                         controls: "#{picker_id}-options",
+                         expanded: false,
+                         haspopup: "listbox",
+                         autocomplete: "list",
+                         describedby: "#{picker_id}-status"
+                       },
+                       data: { admin_original_song_search: true, **input_data } %>
+    <p id="<%= picker_id %>-status" class="mt-1 min-h-4 text-xs text-muted empty:hidden data-[admin-original-song-status-level=error]:text-error"
+       role="status" aria-live="polite" aria-atomic="true" data-admin-original-song-picker-status></p>
+    <div id="<%= picker_id %>-options" class="fixed z-50 grid max-h-60 overflow-y-auto rounded-lg border border-base-300 bg-base-100 p-1.5 shadow-lg"
+         role="listbox" aria-label="<%= label.delete_suffix("を検索") %>の候補" data-admin-original-song-options hidden></div>
+  </div>
+</div>

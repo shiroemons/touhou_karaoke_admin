@@ -82,7 +82,7 @@ module Admin
       assert_select '[data-admin-next-action="original_missing"]' do
         # 原曲紐付けは PC 専用なので、スマホでは原曲未紐付けの配信曲一覧へ案内する（詳細で 1 曲ずつ紐付けられる）
         assert_select 'a.hidden.md\:inline-flex[data-admin-pc-only][href=?]:not([data-turbo])', admin_karaoke_song_bulk_edit_path
-        assert_select 'p.md\:hidden', text: /スマホでは配信曲の詳細の「原曲名で書き換える」から紐付けられます/
+        assert_select 'p.md\:hidden', text: /スマホでは配信曲の詳細の「原曲」で、候補から選んで紐付けられます/
         assert_select 'a.md\:hidden[data-admin-next-action-mobile-link][href=?]', admin_songs_path(filters: { original_link: 'missing' })
       end
       assert_select '[data-admin-home-full-update] [data-admin-status="completed"]'

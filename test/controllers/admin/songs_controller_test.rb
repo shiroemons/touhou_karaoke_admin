@@ -308,7 +308,14 @@ module Admin
       assert_select 'script[src*="/admin_next"]'
       assert_select 'h1', text: '詳細の曲'
       assert_select '[data-admin-detail-originals="1"]', text: /詳細の原曲/
-      assert_select 'form[action=?] input[name="original_songs"][value="詳細の原曲"]', original_songs_admin_song_path(song)
+      # 原曲は、名前を打つ欄ではなく、一括編集と同じ原曲ピッカーで選ぶ。付いている曲では「原曲を変更」で開く
+      assert_select '[data-admin-original-songs-form]:not([open]) summary', text: '原曲を変更'
+      assert_select 'form[action=?][data-controller="original-song-picker"]', original_songs_admin_song_path(song) do
+        assert_select '[data-admin-original-song-picker] input[type="hidden"][name="original_songs"][value="詳細の原曲"]'
+        assert_select 'label[for="admin-original-song-search"]'
+        assert_select 'input#admin-original-song-search[role="combobox"][data-admin-original-song-search][aria-controls="admin-original-song-picker-detail-options"]'
+        assert_select 'input[type="text"][name="original_songs"]', 0
+      end
       assert_select '[data-admin-detail-services="1"]' do
         assert_select 'dt', text: 'YouTube'
         assert_select 'a[href="https://youtube.example/v"][rel="noopener"]'
@@ -320,6 +327,16 @@ module Admin
       assert_select 'a[href=?]:not([data-turbo])', admin_original_song_path(song.original_songs.first)
       # 配信曲は削除できない（権限が許さない）ので、削除のボタンを出さない
       assert_select 'form[data-admin-delete-confirmation]', 0
+    end
+
+    # いちばん多い仕事は未紐付けの曲に原曲を付けることなので、未紐付けなら原曲ピッカーを最初から開いておく
+    test 'the detail page opens the original song picker for a song without originals' do
+      song = create_song(title: '未紐付けの詳細の曲')
+
+      get admin_song_path(song)
+
+      assert_select '[data-admin-detail-originals="0"] [data-admin-status="failed"]', text: /未紐付け/
+      assert_select '[data-admin-original-songs-form][open] [data-admin-original-song-picker] input[type="hidden"][name="original_songs"][value=""]'
     end
 
     # 配信機種は件数を見出しに出し、1 機種を 1 つのグレーのタグにする（「・」でつながず、種別の色にもしない）。並びは表示順の大きい順

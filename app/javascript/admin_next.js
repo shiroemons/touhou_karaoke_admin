@@ -7,6 +7,7 @@ import ConfirmSubmitController from "./admin_next/controllers/confirm_submit_con
 import DisclosureController from "./admin_next/controllers/disclosure_controller"
 import DropdownController from "./admin_next/controllers/dropdown_controller"
 import GlobalSearchController from "./admin_next/controllers/global_search_controller"
+import OriginalSongPickerController from "./admin_next/controllers/original_song_picker_controller"
 import ProgressPollController from "./admin_next/controllers/progress_poll_controller"
 import SearchInputController from "./admin_next/controllers/search_input_controller"
 
@@ -20,5 +21,6 @@ application.register("confirm-submit", ConfirmSubmitController)
 application.register("disclosure", DisclosureController)
 application.register("dropdown", DropdownController)
 application.register("global-search", GlobalSearchController)
+application.register("original-song-picker", OriginalSongPickerController)
 application.register("progress-poll", ProgressPollController)
 application.register("search-input", SearchInputController)

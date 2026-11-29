@@ -64,7 +64,7 @@ module Admin
       assert_response :success
       assert_select 'script[src*="/admin_next"]'
       assert_select 'script[src*="/application"]', count: 0
-      assert_select '[data-admin-original-linking-mobile].md\:hidden', text: /原曲紐付けは PC で開いてください。スマホでは配信曲の詳細の「原曲名で書き換える」から紐付けられます。/
+      assert_select '[data-admin-original-linking-mobile].md\:hidden', text: /原曲紐付けは PC で開いてください。スマホでは配信曲の詳細の「原曲」で、候補から選んで紐付けられます。/
       assert_select '[data-admin-original-linking-mobile] a[href=?]', admin_songs_path(filters: { original_link: 'missing' })
       assert_select 'a.btn[href=?]', admin_songs_path(filters: { original_link: 'missing' }), text: /配信曲一覧/
       assert_select 'nav[aria-label="現在地"] li[aria-current="page"]', text: '原曲紐付け'
