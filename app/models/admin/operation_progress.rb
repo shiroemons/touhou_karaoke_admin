@@ -12,6 +12,8 @@ module Admin
     RETENTION = 90.days
     FAILURE_SAMPLE_LIMIT = 20
     FAILURE_MESSAGE_LIMIT = 200
+    # 実行記録の行に書く列（result は merge_result! だけが、行ロックを取って書く）
+    RECORD_COLUMNS = %i[state percentage status label detail current total finished_at].freeze
 
     class Record < ApplicationRecord
       self.table_name = 'admin_operation_progresses'
@@ -60,7 +62,10 @@ module Admin
         record_failures!(id, failure_summary) if failure_summary
         return if attributes.empty?
 
-        write(id, read(id).merge(normalize(attributes)).merge(updated_at: Time.current.iso8601))
+        changes = normalize(attributes)
+        # DB には渡された列だけを書く。全体更新では並列のレーンが同じ親の行に書くので、読んだあとにもう片方のレーンが
+        # 書いた手順の記録（detail）を、読んだときの古い値で戻さない
+        write(id, read(id).merge(changes).merge(updated_at: Time.current.iso8601), columns: changes.keys)
       end
 
       # 件単位の失敗があれば一部失敗、連続失敗で打ち切っていれば失敗として終える
@@ -141,10 +146,11 @@ module Admin
 
       private
 
-      def write(id, data)
+      # columns は DB に書く列（まだ行がなければ全部の列を書く）
+      def write(id, data, columns: RECORD_COLUMNS)
         memory_store[id] = data
         record = Record.find_or_initialize_by(id:)
-        record.assign_attributes(data.slice(:state, :percentage, :status, :label, :detail, :current, :total, :finished_at))
+        record.assign_attributes(data.slice(*(record.new_record? ? RECORD_COLUMNS : RECORD_COLUMNS & columns)))
         record.operation_key = data[:operation_key] if data[:operation_key].present?
         record.save!
         Rails.cache.write(cache_key(id), data, expires_in: CACHE_TTL)

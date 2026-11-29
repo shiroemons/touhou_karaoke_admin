@@ -139,6 +139,26 @@ module Admin
       assert_equal '打ち切り', OperationProgress.read(id)[:status]
     end
 
+    # 全体更新の親の行: 割合を書くレーンが読んだあとに、もう片方のレーンが手順の記録を書いても、古い記録で戻さない
+    test 'an update writes only its own columns and keeps a detail written after the read' do
+      id = SecureRandom.uuid
+      OperationProgress.start!(id, label: '全体更新')
+      stale = OperationProgress.read(id)
+      OperationProgress::Record.find(id).update!(detail: '{"steps":[{"status":"completed"}]}')
+
+      read = OperationProgress.method(:read)
+      OperationProgress.define_singleton_method(:read) { |_id| stale }
+      begin
+        OperationProgress.update!(id, percentage: 50, current: 1, total: 2)
+      ensure
+        OperationProgress.define_singleton_method(:read, read)
+      end
+
+      record = OperationProgress::Record.find(id)
+      assert_equal '{"steps":[{"status":"completed"}]}', record.detail
+      assert_equal [50, 1, 2], [record.percentage, record.current, record.total]
+    end
+
     test 'failures recorded while running are not overwritten by later progress updates' do
       id = SecureRandom.uuid
       OperationProgress.start!(id, label: '開始')
