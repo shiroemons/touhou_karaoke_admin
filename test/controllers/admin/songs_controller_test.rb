@@ -479,6 +479,28 @@ module Admin
       assert_select '[data-admin-progress="unknown"]'
     end
 
+    # 操作の名前を変えてデプロイしたあとも、開いたままの進捗の画面が 500 を読み直し続けないようにする
+    test 'an unknown operation also answers the progress as unknown' do
+      %w[nope 999].each do |operation|
+        get operation_progress_admin_songs_path(operation:, operation_progress_id: SecureRandom.uuid), headers: { 'Turbo-Frame' => 'admin-progress-x' }
+
+        assert_response :success
+        assert_select '[data-admin-progress="unknown"]'
+      end
+    end
+
+    # ほかのリソースの操作名や、範囲の外の番号は、ジョブを積まずに断る
+    test 'an operation of another resource or an out of range number is refused without a job' do
+      %w[fetch_dam_touhou_songs 999].each do |operation|
+        assert_no_enqueued_jobs do
+          post operation_admin_songs_path(operation:)
+        end
+
+        assert_redirected_to admin_songs_path
+        assert_equal '指定されたアクションは見つかりません。', flash[:alert]
+      end
+    end
+
     test 'a finished operation shows its result without polling' do
       progress_id = SecureRandom.uuid
       Admin::OperationProgress.enqueue!(progress_id, label: '開始待ち')

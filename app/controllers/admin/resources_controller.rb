@@ -119,6 +119,9 @@ module Admin
       progress = OperationProgress.known?(progress_id) ? RunProgress.new(progress_id, OperationProgress.read(progress_id)) : RunProgress.unknown(progress_id.to_s)
 
       render partial: 'admin/ui/progress_frame', locals: { progress: }
+    rescue ArgumentError
+      # 知らない操作（デプロイで名前が変わったなど）も状態不明として返す。500 を返すと、開いたままの画面が読み直しを続ける
+      render partial: 'admin/ui/progress_frame', locals: { progress: RunProgress.unknown(scalar_param(:operation_progress_id).to_s) }
     end
 
     private
@@ -166,12 +169,13 @@ module Admin
       scope.includes(*@resource.includes)
     end
 
+    # 知らない名前も、範囲の外の番号も ArgumentError にそろえる（呼ぶ側は ArgumentError だけを「見つからない」として扱う）
     def find_operation
       operation_identifier = scalar_param(:operation).to_s
-      return @resource.operations.fetch(operation_identifier.to_i) if operation_identifier.match?(/\A\d+\z/)
+      not_found = -> { raise ArgumentError, '指定されたアクションは見つかりません。' }
+      return @resource.operations.fetch(operation_identifier.to_i) { not_found.call } if operation_identifier.match?(/\A\d+\z/)
 
-      @resource.operations.find { |operation| operation.key == operation_identifier || operation.action_key == operation_identifier } ||
-        raise(ArgumentError, '指定されたアクションは見つかりません。')
+      @resource.operations.find { |operation| operation.key == operation_identifier || operation.action_key == operation_identifier } || not_found.call
     end
 
     def scalar_param(key)
