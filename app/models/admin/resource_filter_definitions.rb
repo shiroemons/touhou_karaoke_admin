@@ -74,7 +74,9 @@ module Admin
         when 'present'
           matching_ids(scope, scope.klass.unscoped.joins(association))
         when 'blank'
-          scope.where.missing(association)
+          # where.missing は through の関連で外部結合を重ねるので、途中の 1 件でも欠けると拾い、行も重なる
+          # （曲のあるサークルでも、曲のないアーティストがいれば「曲なし」に入る）。present と同じく ID で除く
+          excluding_ids(scope, scope.klass.unscoped.joins(association))
         else
           scope
         end

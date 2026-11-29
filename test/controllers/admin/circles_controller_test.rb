@@ -105,6 +105,21 @@ module Admin
       assert_select 'a.row-link', text: '使われているサークル', count: 0
     end
 
+    # 曲はアーティストを通して数えるので、曲のないアーティストがいても、ほかのアーティストに曲があれば「曲なし」に入れない。
+    # 曲のないアーティストが 2 人いても、行は 1 つ
+    test 'the songs blank condition lists only circles without any song, once each' do
+      mixed = Circle.create!(name: '曲のあるサークル')
+      mixed.display_artists << create_display_artist << create_display_artist
+      create_song(display_artist: mixed.display_artists.first)
+      silent = Circle.create!(name: '曲のないサークル')
+      silent.display_artists << create_display_artist << create_display_artist
+
+      get admin_circles_path(filters: { songs: 'blank' }), headers: RESULTS_FRAME
+
+      assert_equal(['曲のないサークル'], css_select('a.row-link').map { |link| link.text.strip })
+      assert_select '[data-admin-list-count="1"]'
+    end
+
     test 'a search matches the name' do
       Circle.create!(name: '上海アリス')
       Circle.create!(name: '別のサークル')
