@@ -33,6 +33,14 @@ module Admin
       assert_equal 'pending', Badges.status(nil).tone
     end
 
+    # バッジの色は CSS の .tone-* が決める。名前だけ足して CSS を書き忘れると、色のないバッジになる
+    test 'every badge tone has its color in the stylesheet' do
+      css = Rails.root.join('app/assets/stylesheets/admin_next/components.css').read
+      tones = (Badges::KINDS.values + Badges::STATUSES.values).map(&:tone) + [Badges.kind('その他').tone]
+
+      tones.uniq.each { |tone| assert_match(/\.tone-#{tone}\b[^{]*\{[^}]*--tone:/, css, "tone-#{tone} がない") }
+    end
+
     test 'times and dates are shown in Japan time' do
       time = Time.utc(2026, 11, 28, 18, 30)
 
