@@ -56,7 +56,8 @@ module Admin
       @query = scalar_param(:q).to_s.strip
 
       # 検索と絞り込みは配信曲の一覧と同じ ResourceIndexQuery に任せる（検索の対象も一覧と同じになる）。
-      # 借りるのは絞り込みだけ（records は一覧の表示用の列も読むので使わない）。並びは base_scope、ページ送りは一覧と同じ丸め
+      # 借りるのは絞り込みだけ（records は一覧の表示用の列も読むので使わない。filtered_scope は一覧の includes も足すが、
+      # 表に要る先読みは base_scope に書いてあり、それには頼らない）。並びは base_scope、ページ送りは一覧と同じ丸め
       query = Admin::ResourceIndexQuery.new(resource: song_resource, params: query_params, scope: base_scope, list: song_resource.list)
       window = Admin::PageWindow.new(requested: scalar_param(:page), total_count: query.filtered_count, per_page: song_resource.list.per_page)
       @page = window.page
@@ -69,10 +70,11 @@ module Admin
       Admin::ResourceRegistry.fetch(:song)
     end
 
-    # 並びは今までどおりアーティスト名 → タイトル（同じ並びの曲が多いので、最後に id でページ送りを安定させる）
+    # 並びは今までどおりアーティスト名 → タイトル（同じ並びの曲が多いので、最後に id でページ送りを安定させる）。
+    # 表はアーティスト名と原曲（原作の略称つき）を出すので、どちらも先に読む
     def base_scope
       policy_scope(Song)
-        .includes(original_songs: :original)
+        .includes(:display_artist, original_songs: :original)
         .left_outer_joins(:display_artist)
         .order('display_artists.name asc')
         .order(title: :asc, id: :asc)
