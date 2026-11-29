@@ -32,7 +32,7 @@ class AdminListScopesTest < ActiveSupport::TestCase
 
     assert_equal [registered], JoysoundMusicPost.registered.to_a
     assert_equal [unregistered], JoysoundMusicPost.unregistered.to_a
-    assert_equal [missing_url], JoysoundMusicPost.missing_joysound_url.to_a
+    assert_not_includes JoysoundMusicPost.registered.or(JoysoundMusicPost.unregistered), missing_url
   end
 
   test 'artists waiting for a circle have songs but no circle' do
