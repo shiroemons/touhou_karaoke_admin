@@ -73,7 +73,8 @@ export class LeaveGuard {
     form.requestSubmit(event.submitter)
   }
 
+  // フォームは渡さない（渡すと、フォームの確認の文言やプレビューの見出しに置き換わる）
   ask() {
-    return this.confirm(this.dialog, LEAVE_MESSAGE, this.form, { dataset: { adminConfirmLabel: "移動する", adminConfirmDetail: LEAVE_DETAIL } })
+    return this.confirm(this.dialog, LEAVE_MESSAGE, null, { dataset: { adminConfirmLabel: "移動する", adminConfirmDetail: LEAVE_DETAIL } })
   }
 }

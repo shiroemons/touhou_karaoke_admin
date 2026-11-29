@@ -18,12 +18,13 @@ const element = (attributes = {}) => ({
 const build = ({ pending = false, answer = true } = {}) => {
   const form = { values: "開いたとき", ...element(pending ? { "data-admin-bulk-edit-pending": "" } : {}) }
   const asked = []
+  const forms = []
   const guard = new LeaveGuard(form, "dialog", {
-    confirm: async (dialog, message, _form, submitter) => { asked.push([message, submitter.dataset.adminConfirmLabel]); return answer },
+    confirm: async (dialog, message, confirmForm, submitter) => { asked.push([message, submitter.dataset.adminConfirmLabel]); forms.push(confirmForm); return answer },
     snapshot: (target) => target.values,
     target: new EventTarget()
   })
-  return { form, guard, asked }
+  return { form, guard, asked, forms }
 }
 
 const linkClick = (attributes = { href: "/admin/songs" }, event = {}) => {
@@ -42,7 +43,7 @@ test("入力が変わっていなければ、リンクも送信もそのまま�
 })
 
 test("入力が変わっていれば、リンクを止めて確かめ、「移動する」なら押し直す。押し直しでは確かめない", async () => {
-  const { form, guard, asked } = build()
+  const { form, guard, asked, forms } = build()
   form.values = "原曲を入れた"
   const { link, event } = linkClick()
 
@@ -50,6 +51,7 @@ test("入力が変わっていれば、リンクを止めて確かめ、「移�
 
   assert.equal(event.defaultPrevented, true)
   assert.deepEqual(asked, [[LEAVE_MESSAGE, "移動する"]])
+  assert.deepEqual(forms, [null], "フォームの確認の文言やプレビューの見出しに置き換えない")
   assert.equal(link.clicked, 1)
   assert.equal(guard.dirty, false, "押し直しの移動では、もう確かめない")
 })
