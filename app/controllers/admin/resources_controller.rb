@@ -89,7 +89,7 @@ module Admin
         )
 
         # 操作ページに戻り、その実行の進捗を出す
-        redirect_to "#{admin_operation_path(@resource, @record, @operation.key)}&operation_progress_id=#{progress_id}", status: :see_other, notice: message
+        redirect_to admin_operation_path(@resource, @record, @operation.key, operation_progress_id: progress_id), status: :see_other, notice: message
         return
       end
 
