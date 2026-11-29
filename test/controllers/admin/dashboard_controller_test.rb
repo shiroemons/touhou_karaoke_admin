@@ -164,8 +164,25 @@ module Admin
       total = Song.count
       linked = Song.with_original_songs.count
       assert_select '[data-admin-home-songs-total]', total.to_fs(:delimited)
-      assert_select '[data-admin-home-songs] [role="img"][aria-label^="配信曲の種別内訳: "]'
       assert_select '[data-admin-home-link-rate=?]', (linked * 100.0 / total).floor(1).to_s
+    end
+
+    # 種別の色は 3 つとも赤で見分けられないので、種別ごとの行に名前と曲数を文字で出す（色だけに頼らない）
+    test 'song counts by kind show each kind with its name and count in its own row' do
+      get admin_root_path
+
+      counts = Song.group(:karaoke_type).count.slice(*Admin::HomeSummary::KIND_ORDER).select { |_, count| count.positive? }
+      assert_operator counts.size, :>=, 2, 'fixtures should have songs of at least two kinds'
+
+      assert_select '[data-admin-home-songs] [data-admin-home-kind]', counts.size
+      counts.each do |type, count|
+        kind = Admin::Badges.kind(type)
+        assert_select "[data-admin-home-songs] [data-admin-home-kind=#{kind.tone}]" do
+          assert_select "[data-admin-kind=#{kind.tone}]", text: kind.label
+          assert_select '[data-admin-home-kind-count]', text: "#{count.to_fs(:delimited)}曲"
+          assert_select '.kind-bar-track[aria-hidden="true"]'
+        end
+      end
     end
 
     test 'home stays within its query budget' do

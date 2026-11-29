@@ -54,7 +54,7 @@ module Admin
       song_counts.values.sum
     end
 
-    # 種別の積み上げ棒。割合は表示用に丸める（合計が 100 にならないことがある）
+    # 種別ごとの曲数の棒。割合は表示用に丸める（合計が 100 にならないことがある）
     def song_segments
       total = songs_total
       KIND_ORDER.filter_map do |type|

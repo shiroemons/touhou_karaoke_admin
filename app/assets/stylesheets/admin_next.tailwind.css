@@ -18,7 +18,7 @@
   themes: corporate --default;
 }
 
-/* primary は濃紺のインク（青は DAM 専用にする）。状態の色は 700 番台で文字としても読める濃さにする */
+/* primary は濃紺のインク（赤は種別と失敗の色なので、操作の色には使わない）。状態の色は 700 番台で文字としても読める濃さにする */
 @plugin "daisyui/theme" {
   name: "corporate";
   default: true;
@@ -36,9 +36,11 @@
 }
 
 @theme {
-  --color-dam: #2563eb;
-  --color-joy: #0e7490;
-  --color-utasuki: #7c3aed;
+  /* 種別の色は各社の公式の色（DAM はロゴ、JOYSOUND はサイトのヘッダー、うたスキミュージックポストはロゴの赤）。
+     3 つとも赤で色では見分けられないので、種別は必ず名前（DAM / JOY / うたスキ）と一緒に出し、色だけで分けない */
+  --color-dam: #b80009;
+  --color-joy: #d80c18;
+  --color-utasuki: #de2126;
   --color-ink: #0f172a;
   /* 補足の文字色（text-muted）。白地で 4.5:1 以上になる濃さ */
   --color-muted: color-mix(in oklab, var(--color-base-content) 72%, transparent);

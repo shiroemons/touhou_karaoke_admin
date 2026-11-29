@@ -101,15 +101,16 @@
       </div>
       <% segments = @home.song_segments %>
       <% if segments.any? %>
-        <% summary = segments.map { |segment| "#{Admin::Badges.kind(segment.karaoke_type).label} #{number_with_delimiter(segment.count)}曲（#{segment.ratio.round}%）" }.join("、") %>
-        <div class="stackbar" role="img" aria-label="配信曲の種別内訳: <%= summary %>">
+        <%# 種別の色は 3 つとも各社の公式の赤で、色では見分けられない。積み上げず、種別ごとに名前・棒・曲数・割合を 1 行で出す %>
+        <ul class="kind-bars" aria-label="種別ごとの曲数">
           <% segments.each do |segment| %>
-            <span class="stackbar-segment tone-<%= Admin::Badges.kind(segment.karaoke_type).tone %>" style="width: <%= segment.ratio.round(2) %>%"></span>
-          <% end %>
-        </div>
-        <ul class="legend" aria-hidden="true">
-          <% segments.each do |segment| %>
-            <li><%= admin_kind_badge(segment.karaoke_type) %> <%= admin_number(segment.count) %> <span class="text-muted"><%= segment.ratio.round %>%</span></li>
+            <% kind = Admin::Badges.kind(segment.karaoke_type) %>
+            <li class="kind-bar-row" data-admin-home-kind="<%= kind.tone %>">
+              <span><%= admin_kind_badge(segment.karaoke_type) %></span>
+              <span class="kind-bar-track" aria-hidden="true"><span class="kind-bar-fill tone-<%= kind.tone %>" style="width: <%= segment.ratio.round(2) %>%"></span></span>
+              <span class="kind-bar-count" data-admin-home-kind-count><%= admin_count(segment.count, "曲") %></span>
+              <span class="kind-bar-ratio text-muted"><%= segment.ratio.round %>%</span>
+            </li>
           <% end %>
         </ul>
       <% end %>
