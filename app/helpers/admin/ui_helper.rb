@@ -31,10 +31,12 @@ module Admin
       tag.span(safe_join([admin_number(value), unit]))
     end
 
-    # 「11/28 22:40」。datetime 属性に正確な時刻を入れる
+    # 「11/28 22:40」。今年でなければ「2025/11/28 22:40」と年を付ける（取得データは年をまたいで残る）。
+    # datetime 属性に正確な時刻を入れる
     def admin_time(time)
       local = time.in_time_zone(TIME_ZONE)
-      tag.time(l(local, format: '%-m/%-d %H:%M'), datetime: local.iso8601)
+      format = local.year == Time.current.in_time_zone(TIME_ZONE).year ? '%-m/%-d %H:%M' : '%Y/%-m/%-d %H:%M'
+      tag.time(l(local, format:), datetime: local.iso8601)
     end
 
     def admin_days_ago(days)

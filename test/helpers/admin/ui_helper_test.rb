@@ -36,8 +36,16 @@ module Admin
     test 'times and dates are shown in Japan time' do
       time = Time.utc(2026, 11, 28, 18, 30)
 
-      render html: admin_time(time)
-      assert_select 'time[datetime="2026-11-29T03:30:00+09:00"]', text: '11/29 03:30'
+      travel_to Time.utc(2026, 12, 1) do
+        render html: admin_time(time)
+        assert_select 'time[datetime="2026-11-29T03:30:00+09:00"]', text: '11/29 03:30'
+      end
+
+      # 今年でなければ年を付ける
+      travel_to Time.utc(2027, 1, 5) do
+        render html: admin_time(time)
+        assert_select 'time', text: '2026/11/29 03:30'
+      end
 
       render html: admin_date(time)
       assert_select 'time[datetime="2026-11-29T03:30:00+09:00"]', text: '2026-11-29'
