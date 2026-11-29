@@ -39,15 +39,15 @@
 - Tailwind CSS 4 / daisyUI 5
 - esbuild
 - Node.js 24 LTS / Yarn 4.18.0
-- mise / Task
+- mise / just
 - Minitest
 - RuboCop / rubocop-rails / rubocop-performance
 
 ## 開発環境
 
-このプロジェクトは **devbox** を標準の開発環境、**Task** をプロジェクトコマンドの標準ランナーとして使います。Task CLIのバージョンは `mise.toml` で管理しています。通常の開発・テスト・Lint・DB 操作は `task` 経由で実行してください。
+このプロジェクトは **devbox** を標準の開発環境、**just** をプロジェクトコマンドの標準ランナーとして使います。justのバージョンは `mise.toml` で管理しています。通常の開発・テスト・Lint・DB 操作は `just` 経由で実行してください。
 
-`Makefile` は既存のスクリプトや開発者向けの互換入口として残しています。`make <task>` はmise管理のTaskへ委譲するため、新しい手順では `task <task>` を使用してください。
+`Makefile` は既存のスクリプトや開発者向けの互換入口として残しています。`make <recipe>` はmise管理のjustへ委譲するため、新しい手順では `just <recipe>` を使用してください。Docker 用のコマンド（`make docker-*`）は Makefile にだけあります。
 
 Node.js は24系LTSを対象にしています。CIは24.19.0を固定し、Devboxはカタログで提供される`nodejs-slim` 24.18.1を使います。YarnはCorepack 0.35.0経由で4.18.0を使用し、依存関係の再現には`yarn install --immutable`を使います。
 
@@ -68,14 +68,14 @@ curl https://mise.run | sh
 echo 'eval "$(~/.local/bin/mise activate zsh)"' >> ~/.zshrc
 ```
 
-シェルを再起動した後、リポジトリの設定を信頼してTask CLIをインストールします。
+シェルを再起動した後、リポジトリの設定を信頼してjustをインストールします。
 
 ```shell
 mise trust
 mise install
 ```
 
-miseをシェルで有効化していない場合は、`mise exec -- task <task>` の形式で実行できます。
+miseをシェルで有効化していない場合は、`mise exec -- just <recipe>` の形式で実行できます。
 
 ### 初回セットアップ
 
@@ -92,124 +92,126 @@ Algolia を使う処理を実行する場合は、`.env` の `ALGOLIA_APPLICATIO
 2. 必要に応じてdevboxシェルに入ります。
 
 ```shell
-task shell
+just shell
 ```
 
 3. PostgreSQL と開発用プロセスを起動します。
 
 ```shell
-task up
+just up
 ```
 
 4. 依存関係と DB を準備します。
 
 ```shell
-task setup
+just setup
 ```
 
-初回は依存関係のインストール前に Rails / JS / CSS プロセスが一時的に失敗することがあります。その場合は `task setup` 完了後に `task restart` を実行してください。
+初回は依存関係のインストール前に Rails / JS / CSS プロセスが一時的に失敗することがあります。その場合は `just setup` 完了後に `just restart` を実行してください。
 
 5. Git hooks を有効化します。
 
 ```shell
-task setup-git-hooks
+just setup-git-hooks
 ```
 
-Git hooks を有効化すると、コミット前に `task rubocop`、push 前に `task minitest` が実行されます。
+Git hooks を有効化すると、コミット前に `just rubocop`、push 前に `just minitest` が実行されます。
 
 ### サービス管理
 
 ```shell
-task shell    # devbox シェルに入る
-task up       # PostgreSQL / Rails / Solid Queue / JS watcher / CSS watcher をバックグラウンド起動
-task tui      # process-compose の TUI で起動
-task down     # devbox サービスを停止
-task status   # サービス状態を確認
-task ps       # task status のエイリアス
-task restart  # devbox サービスを再起動
-task logs     # Rails development.log を tail
-task fix-pg   # 古い postmaster.pid を削除して PostgreSQL を再起動
-task versions # Ruby / Rails / Node / Yarn / PostgreSQL / Bundler のバージョンを表示
+just shell    # devbox シェルに入る
+just up       # PostgreSQL / Rails / Solid Queue / JS watcher / CSS watcher をバックグラウンド起動
+just tui      # process-compose の TUI で起動
+just down     # devbox サービスを停止
+just status   # サービス状態を確認
+just ps       # just status のエイリアス
+just restart  # devbox サービスを再起動
+just logs     # Rails development.log を tail
+just fix-pg   # 古い postmaster.pid を削除して PostgreSQL を再起動
+just versions # Ruby / Rails / Node / Yarn / PostgreSQL / Bundler のバージョンを表示
 ```
 
-`task up` 後、通常は管理画面を http://localhost:3000/admin、ヘルスチェックを http://localhost:3000/up で開けます。3000番ポートが使用中の場合は、空いているポート（例: 3001）を自動選択し、起動先URLを表示します。現在のポートは `task status` でも確認できます。ポートを指定する場合は `DEVBOX_RAILS_PORT=3100 task up` とします。
+`just up` 後、通常は管理画面を http://localhost:3000/admin、ヘルスチェックを http://localhost:3000/up で開けます。3000番ポートが使用中の場合は、空いているポート（例: 3001）を自動選択し、起動先URLを表示します。現在のポートは `just status` でも確認できます。ポートを指定する場合は `DEVBOX_RAILS_PORT=3100 just up` とします。
 
 Rails サーバーだけを起動したい場合は次を使います。
 
 ```shell
-task server
+just server
 ```
 
 管理画面の非同期操作を処理するには、別ターミナルで Solid Queue worker も起動します。
 
 ```shell
-task jobs
+just jobs
 ```
 
 ### Rails / DB 操作
 
 ```shell
-task console            # Rails コンソール
-task console-sandbox    # サンドボックスモードの Rails コンソール
-task bundle             # bundle install
+just console            # Rails コンソール
+just console-sandbox    # サンドボックスモードの Rails コンソール
+just bundle             # bundle install
 
-task dbinit             # DB を drop して setup
-task dbconsole          # DB コンソール
-task migrate            # マイグレーション実行
-task migrate-redo       # 最後のマイグレーションをやり直し
-task rollback           # ロールバック
-task dbseed             # db/seeds.rb を実行
-task db:backup          # tmp/data/touhou_karaoke_admin-YYYYMMDD-HHMMSS.bak に圧縮形式で DB バックアップ
-task db:restore         # 最新の日付付きバックアップから DB リストア
+just dbinit             # DB を drop して setup
+just dbconsole          # DB コンソール
+just migrate            # マイグレーション実行
+just migrate-redo       # 最後のマイグレーションをやり直し
+just rollback           # ロールバック
+just dbseed             # db/seeds.rb を実行
+just db-backup          # tmp/data/touhou_karaoke_admin-YYYYMMDD-HHMMSS.bak に圧縮形式で DB バックアップ
+just db-restore         # 最新の日付付きバックアップから DB リストア
 # 特定のバックアップを使う場合
-BACKUP_FILE=tmp/data/touhou_karaoke_admin-20260811-143000.bak task db:restore
+BACKUP_FILE=tmp/data/touhou_karaoke_admin-20260811-143000.bak just db-restore
 ```
+
+`dbinit`、`db-restore`、`seed-originals` 系、`delete-expired-joysound` のように既存のデータを消すレシピは、実行前に確認を求めます。`db-restore` の確認では、リストアに使うバックアップのファイル名を表示します。Docker 版（`make docker-dbinit` など）も同じく確認します。確認を省くときは `just --yes <recipe>` とします。`--dry-run` で中身を確かめるときも確認が出るため、`just --yes --dry-run <recipe>` とします。
 
 ### 原作・原曲データ
 
 ```shell
-task update-originals-all   # 原作・原曲データを upsert
-task seed-originals         # 原作データだけを truncate して再投入
-task seed-original-songs    # 原曲データだけを truncate して再投入
-task seed-originals-all     # 原作・原曲データを truncate して再投入
+just update-originals-all   # 原作・原曲データを upsert
+just seed-originals         # 原作データだけを truncate して再投入
+just seed-original-songs    # 原曲データだけを truncate して再投入
+just seed-originals-all     # 原作・原曲データを truncate して再投入
 ```
 
 ### テスト・Lint・アセット
 
 ```shell
-task minitest               # Minitest を実行
-task js-test                # JavaScript テストを実行
-task minitest-assets        # Minitest 後に CSS / JS アセットをビルド
-task rubocop                # RuboCop を実行
-task rubocop-correct        # RuboCop の安全な自動修正
-task rubocop-correct-all    # RuboCop の全自動修正
+just minitest               # Minitest を実行（just test でも可）
+just js-test                # JavaScript テストを実行
+just minitest-assets        # Minitest 後に CSS / JS アセットをビルド
+just rubocop                # RuboCop を実行
+just rubocop-correct        # RuboCop の安全な自動修正
+just rubocop-correct-all    # RuboCop の全自動修正
 
-task build                  # JavaScript をビルド
-task build-css              # Tailwind CSS をビルド
-task js-test                # JavaScript テストを実行
-task playwright-cli         # Playwright CLI
+just build                  # JavaScript をビルド
+just build-css              # Tailwind CSS をビルド
+just js-test                # JavaScript テストを実行
+just playwright-cli         # Playwright CLI
 ```
 
 ### データ入出力・保守
 
 ```shell
-task export-for-algolia      # Algolia 向け JSON 出力
-task check-algolia           # Algolia との差分確認
-task export-karaoke-songs    # カラオケ楽曲 TSV 出力
-task import-karaoke-songs    # カラオケ楽曲 TSV インポート
-task export-display-artists  # アーティスト TSV 出力
-task import-display-artists  # アーティスト TSV インポート
-task import-touhou-music     # 東方楽曲データインポート
-task import-touhou-music-slim # 東方楽曲データの軽量インポート
-task stats                   # 統計情報生成
-task data-duplicate-report   # unique index 追加前の重複データ確認
+just export-for-algolia      # Algolia 向け JSON 出力
+just check-algolia           # Algolia との差分確認
+just export-karaoke-songs    # カラオケ楽曲 TSV 出力
+just import-karaoke-songs    # カラオケ楽曲 TSV インポート
+just export-display-artists  # アーティスト TSV 出力
+just import-display-artists  # アーティスト TSV インポート
+just import-touhou-music     # 東方楽曲データインポート
+just import-touhou-music-slim # 東方楽曲データの軽量インポート
+just stats                   # 統計情報生成
+just data-duplicate-report   # unique index 追加前の重複データ確認
 ```
 
 ### JOYSOUND ミュージックポスト保守
 
 ```shell
-task check-expired-joysound  # 配信期限切れの確認
-task delete-expired-joysound # 配信期限切れの削除
+just check-expired-joysound  # 配信期限切れの確認
+just delete-expired-joysound # 配信期限切れの削除
 ```
 
 ## プロジェクト構成
@@ -240,6 +242,18 @@ test/                  # Minitest
 
 ## コマンド一覧
 
+引数なしの `just`（`just help` と同じ）で、グループごとのレシピ一覧を表示します。Docker 環境のコマンドは `make help` で表示します。
+
 ```shell
-task help
+just
 ```
+
+Task から just への移行で、名前が変わったコマンドは次のとおりです。
+
+| 旧 (Task) | 新 (just) |
+|---|---|
+| `task` / `task help` / `task all` / `task default` | `just` |
+| `task db:backup` | `just db-backup`（`just db-dump` も可） |
+| `task db:restore` | `just db-restore` |
+
+そのほかのコマンドは、`task` を `just` に置き換えるだけで使えます。

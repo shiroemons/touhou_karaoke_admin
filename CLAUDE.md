@@ -6,8 +6,12 @@
 
 ```bash
 devbox shell          # 環境に入る
-make up               # PostgreSQL + Rails サーバー起動
+just up               # PostgreSQL + Rails サーバー起動
 ```
+
+PATH に `just` がない（mise を有効化していない）シェルでは、`mise exec -- just up` または `make up` で実行する。
+
+既存のデータを消すレシピ（`dbinit`、`db-restore`、`seed-originals` 系、`delete-expired-joysound` と、その `docker-*` 版）は実行前に確認を求める。非対話のシェルで確認に失敗したら、そこで止めてユーザーに報告する。ユーザーがこの会話でその操作をはっきり頼んだとき以外は、`--yes` を付けて確認を飛ばさない。
 
 http://localhost:3000 でアクセス可能。
 
@@ -15,6 +19,7 @@ http://localhost:3000 でアクセス可能。
 
 - Ruby 4.0.10 / Rails 8.1 / PostgreSQL 19
 - devbox (Nix ベース開発環境)
+- just (コマンドランナー。`just` でレシピ一覧を表示)
 - Algolia (検索)
 - Ferrum (Webスクレイピング)
 

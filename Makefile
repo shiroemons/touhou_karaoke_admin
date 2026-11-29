@@ -1,22 +1,25 @@
 # Backward-compatible entry point.
 #
-# Taskfile.yml is the source of truth for non-Docker project commands. Keep this file so
-# existing scripts and developer habits using `make <task>` continue to work.
+# justfile is the source of truth for non-Docker project commands. Keep this file so
+# existing scripts and developer habits using `make <recipe>` continue to work.
+# Exception: recipes that destroy data (dbinit, db-restore, seed-originals*,
+# delete-expired-joysound) and their docker-* versions ask for confirmation, so they fail
+# without a terminal. To skip it on purpose: make dbinit JUST='mise exec -- just --yes'.
 
 .DEFAULT_GOAL := all
 
-TASK_RUNNER ?= mise exec -- task
+JUST ?= mise exec -- just
 DEVBOX_RAILS_PORT ?=
 DEVBOX_PC_PORT_NUM ?= 53178
 export DEVBOX_RAILS_PORT
 export DEVBOX_PC_PORT_NUM
 
 TASKS := \
-	all setup setup-git-hooks shell versions up tui logs down status ps restart fix-pg health doctor recover recover-force kill-orphan-ports \
+	setup setup-git-hooks shell versions up tui logs down status ps restart fix-pg health doctor recover recover-force kill-orphan-ports \
 	server jobs console console-sandbox bundle \
-	dbinit dbconsole migrate migrate-redo rollback dbseed db-dump db-restore \
+	dbinit dbconsole migrate migrate-redo rollback dbseed db-backup db-dump db-restore \
 	update-originals-all seed-originals seed-original-songs seed-originals-all \
-	minitest js-test minitest-assets rubocop rubocop-correct rubocop-correct-all \
+	minitest test js-test minitest-assets rubocop rubocop-correct rubocop-correct-all \
 	build build-css playwright-cli \
 	export-for-algolia check-algolia export-karaoke-songs import-karaoke-songs \
 	export-display-artists import-display-artists \
@@ -36,13 +39,17 @@ DOCKER_TASKS := \
 	docker-check-expired-joysound docker-delete-expired-joysound \
 	docker-stats docker-db-dump docker-db-restore
 
-.PHONY: $(TASKS) $(DOCKER_TASKS) help
-.SILENT: $(TASKS) $(DOCKER_TASKS) help
+.PHONY: $(TASKS) $(DOCKER_TASKS) all help
+.SILENT: $(TASKS) $(DOCKER_TASKS) all help
 
 $(TASKS):
-	@$(TASK_RUNNER) $@
+	@$(JUST) $@
 
 # Docker commands intentionally remain Makefile-only compatibility targets.
+
+# Ask before a Docker command destroys data, like the [confirm] recipes in justfile.
+# Anything other than y / Y (including no terminal) aborts.
+confirm = printf '%s [y/N] ' "$(1)"; read answer || answer=; case "$$answer" in [yY]) ;; *) echo "中止しました"; exit 1 ;; esac
 
 docker-init: ## [Docker] Initialize environment
 	docker compose build
@@ -68,6 +75,7 @@ docker-bundle: ## [Docker] Run bundle install
 	docker compose run --rm web bundle install --jobs=4
 
 docker-dbinit: ## [Docker] Initialize database
+	@$(call confirm,開発DBを drop して作り直します。既存のデータは消えます。続けますか？)
 	docker compose run --rm web bin/rails db:drop db:setup
 
 docker-dbconsole: ## [Docker] Run dbconsole
@@ -89,12 +97,15 @@ docker-update-originals-all: ## [Docker] Update both originals and original song
 	docker compose run --rm web bin/rails db:seed:update_originals
 
 docker-seed-originals: ## [Docker] Import originals data only (truncate and reimport)
+	@$(call confirm,原作データを truncate して入れ直します。続けますか？)
 	docker compose run --rm web bin/rails db:seed:originals
 
 docker-seed-original-songs: ## [Docker] Import original songs data only (truncate and reimport)
+	@$(call confirm,原曲データを truncate して入れ直します。続けますか？)
 	docker compose run --rm web bin/rails db:seed:original_songs
 
 docker-seed-originals-all: ## [Docker] Import both originals and original songs data (truncate and reimport)
+	@$(call confirm,原作・原曲データを truncate して入れ直します。続けますか？)
 	docker compose run --rm web bin/rails db:seed:originals_all
 
 docker-minitest: ## [Docker] Run test
@@ -141,6 +152,7 @@ docker-check-expired-joysound: ## [Docker] Check expired JOYSOUND(うたスキ) 
 	docker compose run --rm web bin/rails runner lib/check_expired_joysound_utasuki.rb --verbose
 
 docker-delete-expired-joysound: ## [Docker] Delete expired JOYSOUND(うたスキ) records from Algolia
+	@$(call confirm,配信期限切れの JOYSOUND レコードを Algolia から削除します。続けますか？)
 	docker compose run --rm web bin/rails runner lib/check_expired_joysound_utasuki.rb --delete --verbose
 
 docker-stats: ## [Docker] Generate statistics
@@ -159,6 +171,7 @@ docker-db-dump: ## [Docker] Database backup
 	mv tmp/data/globals.sql.tmp tmp/data/globals.sql
 
 docker-db-restore: ## [Docker] Database restore
+	@$(call confirm,開発DBを tmp/data のバックアップの内容で上書きします。今のデータは消えます。続けますか？)
 	@if test -f ./tmp/data/development-primary.bak && test -f ./tmp/data/development-queue.bak; then \
 		set -e; \
 		docker compose exec -T postgres-19 pg_restore --list < ./tmp/data/development-primary.bak >/dev/null; \
@@ -174,8 +187,10 @@ docker-db-restore: ## [Docker] Database restore
 		exit 1; \
 	fi
 
+all: help
+
 help:
-	@$(TASK_RUNNER) help
+	@$(JUST) --list --unsorted
 	@echo ""
 	@echo "=== Docker環境コマンド ==="
 	@grep -E '^[a-zA-Z_-]+:.*?## \[Docker\].*$$' $(MAKEFILE_LIST) | sort | awk -F':.*?## ' '{printf "\033[33m%-25s\033[0m %s\n", $$1, $$2}'
