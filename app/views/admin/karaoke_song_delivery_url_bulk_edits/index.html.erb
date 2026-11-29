@@ -75,7 +75,8 @@
     <% end %>
 
     <%# チェックは POST に 200 で画面を描き直す。Turbo のフォーム送信はそれを描けないので、Turbo を切る（確認は confirm-submit コントローラーが出す）。
-    反映していない入力やチェック結果があるまま画面を移るときは、bulk-edit コントローラーが確かめる %>
+    反映していない入力やチェック結果があるまま画面を移るときは、bulk-edit コントローラーが確かめる。
+    フォームの data-turbo="false" は中のリンク（曲名・前へ／次へ）の Turbo も切るので、それらは普通のページの移動になる（動きは同じ） %>
     <%= form_with url: admin_karaoke_song_delivery_url_bulk_edit_path(list_params.merge(page: @page)), method: :post, class: "grid min-w-0 gap-4",
                   data: { turbo: false, controller: "bulk-edit confirm-submit", action: "submit->confirm-submit#submit",
                           admin_bulk_edit_pending: (true if bulk_edit_pending?) } do %>

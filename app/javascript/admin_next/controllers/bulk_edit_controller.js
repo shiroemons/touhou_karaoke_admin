@@ -8,7 +8,9 @@ import { setupAdminOriginalSongPickers } from "../bulk_edit/original_song_picker
 // 画面を移るときは確かめる（反映の確認は confirm-submit が出す）
 export default class extends Controller {
   connect() {
-    // どれも二重に初期化しない作りなので、Turbo の移動で何度 connect されても重ならない
+    // どれも二重に初期化しない作りなので、Turbo の移動で何度 connect されても重ならない。これは Turbo のキャッシュを
+    // 使わないこと（_head の turbo-cache-control: no-cache）に頼っている。キャッシュを使うと、戻ったときの写しの要素には
+    // 初期化済みの印（data-*-initialized）だけが残り（リスナーは写されない）、初期化されないまま動かなくなる
     setupAdminOriginalSongPickers()
     setupAdminBulkEditTables()
     setupAdminCopyText()
