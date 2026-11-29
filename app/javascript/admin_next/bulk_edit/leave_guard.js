@@ -39,7 +39,9 @@ export class LeaveGuard {
       ["submit", (event) => this.submit(event), true],
       // 自分のフォーム（チェック・反映）が実際に送られるときは、移動の確認を出さない（反映の確認でキャンセルされたら送られない）
       ["submit", (event) => { if (event.target === this.form && !event.defaultPrevented) this.leaving = true }, false],
-      // 再読み込み・タブを閉じる・アドレスの打ち込みは、ブラウザの確認にまかせる
+      // 再読み込み・タブを閉じる・アドレスの打ち込みは、ブラウザの確認にまかせる。ブラウザの「戻る」「進む」は Turbo の履歴の
+      // 移動になり、リンクの押下も beforeunload も通らないので止められない（表の上の横スワイプで戻らないように、表の包みの
+      // .scroll-shadow は overscroll-behavior-x: contain）
       ["beforeunload", (event) => { if (this.dirty) { event.preventDefault(); event.returnValue = "" } }, false]
     ]
     this.listeners.forEach(([type, listener, capture]) => this.target.addEventListener(type, listener, capture))

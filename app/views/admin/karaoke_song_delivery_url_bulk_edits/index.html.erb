@@ -4,7 +4,7 @@
   <li aria-current="page"><%= title %></li>
 <% end %>
 <%# 画面に検索窓があるので、ヘッダーの検索窓は出さない（「/」で配信曲一覧へ移る窓に入って、この画面から出ていかないように。
-    画面の検索窓も移り直すので、未反映の表の入力は残らない） %>
+    画面の検索窓も移り直す。反映していない入力があれば、移る前に bulk-edit コントローラーが確かめる） %>
 <% content_for :list_search, true %>
 <% list_params = { q: @query.presence, missing_url_columns: @missing_url_columns.presence, karaoke_type: @karaoke_type, sort: @sort, direction: @direction } %>
 <div class="page-stack" data-admin-delivery-url-editing data-controller="search-input" data-action="keydown@document->search-input#shortcut">
