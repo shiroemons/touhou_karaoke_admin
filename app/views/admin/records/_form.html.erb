@@ -1,7 +1,11 @@
-<%# 編集フォーム。エラーは先頭にまとめ、各項目へ飛べるようにする。locals: (resource:, record:) %>
+<%# 編集フォーム。エラーは先頭にまとめ、各項目へ飛べるようにする。locals: (resource:, record:, dialog: false)
+    dialog は編集のダイアログの中に出すとき。キャンセルはダイアログを閉じるボタンにし（変えた値があれば確かめる）、
+    保存のボタンは下に固定する（スマホでフォームが長くても押せるように）。
+    開いたときのフォーカスは autofocus で決める（Turbo が枠を描いたあとに当てる）：エラーがあればその要約、なければ最初の入力欄 %>
+<% dialog = local_assigns.fetch(:dialog, false) %>
 <%= form_with model: [:admin, record], url: record.persisted? ? admin_resource_path(resource, record) : admin_resources_path(resource), class: "mt-4 grid gap-4" do |form| %>
   <% if record.errors.any? %>
-    <div class="alert alert-error grid justify-items-start gap-1" role="alert" tabindex="-1" data-admin-form-error-summary>
+    <div class="alert alert-error grid justify-items-start gap-1" role="alert" tabindex="-1" data-admin-form-error-summary<%= " autofocus" if dialog %>>
       <p><%= record.errors.count %> 件のエラーがあります。入力内容を確認してください。</p>
       <ul class="list-disc ps-5">
         <% record.errors.each do |error| %>
@@ -12,19 +16,24 @@
     </div>
   <% end %>
 
-  <% resource.form_fields.each do |field| %>
+  <% resource.form_fields.each_with_index do |field, index| %>
     <% errors = record.errors.full_messages_for(field.name) %>
     <% error_id = "#{form.field_id(field.name)}_error" %>
     <div class="grid gap-1">
       <%= form.label field.name, field.label, class: "text-sm font-medium" %>
       <%= admin_field_input(form, field, class: ["input w-full", ("input-error" if errors.any?)],
+                                         autofocus: (true if dialog && index.zero? && record.errors.empty?),
                                          aria: { invalid: (true if errors.any?), describedby: (error_id if errors.any?) }.compact) %>
       <% if errors.any? %><p id="<%= error_id %>" class="text-sm text-error"><%= errors.join("。") %></p><% end %>
     </div>
   <% end %>
 
-  <div class="flex flex-wrap items-center gap-3">
-    <button type="submit" class="btn btn-primary"><%= record.persisted? ? "保存" : "追加" %></button>
-    <%= link_to "キャンセル", record.persisted? ? admin_resource_path(resource, record) : admin_index_return_path(resource), class: "btn btn-ghost" %>
+  <div class="<%= dialog ? "edit-dialog-actions" : "flex flex-wrap items-center gap-3" %>">
+    <button type="submit" class="btn btn-primary" data-turbo-submits-with="<%= record.persisted? ? "保存中…" : "追加中…" %>"><%= record.persisted? ? "保存" : "追加" %></button>
+    <% if dialog %>
+      <button type="button" class="btn btn-ghost" data-action="edit-dialog#close" data-edit-dialog-target="closer">キャンセル</button>
+    <% else %>
+      <%= link_to "キャンセル", record.persisted? ? admin_resource_path(resource, record) : admin_index_return_path(resource), class: "btn btn-ghost" %>
+    <% end %>
   </div>
 <% end %>

@@ -1,0 +1,13 @@
+<%# 編集の見出し。ダイアログ（edit_dialog）と編集ページ（edit）で同じにする。
+    見出しは、押した編集ボタンと同じ文言（resource.edit_label。「外部リンクを編集」）にし、どの記録かはその上に小さく出す。
+    文言を決めていないリソースは、ボタンが「編集」なので、見出しは「〈記録の名前〉を編集」だけにする。
+    locals: (resource:, record_title:, heading_id:, record_id:, wrapper_class: nil)
+    grid にはしない（記録の名前が URL のとき、grid の列が URL の幅まで広がって、break-words で折り返さずにはみ出す） %>
+<div class="<%= class_names("space-y-0.5", local_assigns[:wrapper_class]) %>">
+  <% if resource.edit_label %>
+    <p id="<%= record_id %>" class="text-sm text-muted break-words"><%= record_title %></p>
+    <h1 id="<%= heading_id %>" class="text-xl font-bold break-words"><%= resource.edit_label %></h1>
+  <% else %>
+    <h1 id="<%= heading_id %>" class="text-xl font-bold break-words"><%= record_title %>を編集</h1>
+  <% end %>
+</div>

@@ -12,6 +12,7 @@ module Admin
           model: Circle,
           label: 'サークル',
           title: :name,
+          edit_label: '名前を編集',
           # 詳細の先読み。曲は詳細が件数だけを数えるので入れない（入れると全曲を読んで捨てる）
           includes: %i[display_artists],
           order: { name: :asc },

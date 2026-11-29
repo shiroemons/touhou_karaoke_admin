@@ -4,7 +4,7 @@
   <h1 id="admin-detail-title" class="text-xl font-bold break-all"><%= admin_external_link(record.url) %></h1>
   <p class="text-sm text-muted">追加日 <%= admin_time(record.created_at) %></p>
   <% if policy(record).update? %>
-    <p><%= link_to safe_join([admin_icon("pencil"), "URL を編集"]), edit_admin_resource_path(resource, record), class: "btn btn-sm" %></p>
+    <p><%= admin_edit_link(resource, record) %></p>
   <% end %>
 </section>
 

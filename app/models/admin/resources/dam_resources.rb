@@ -37,6 +37,7 @@ module Admin
           model: DamArtistUrl,
           label: 'DAMアーティストURL',
           title: :url,
+          edit_label: 'URL を編集',
           order: { created_at: :desc },
           search: [:url],
           filters: [

@@ -7,10 +7,12 @@ import CirclePickerController from "./admin_next/controllers/circle_picker_contr
 import ConfirmSubmitController from "./admin_next/controllers/confirm_submit_controller"
 import DisclosureController from "./admin_next/controllers/disclosure_controller"
 import DropdownController from "./admin_next/controllers/dropdown_controller"
+import EditDialogController from "./admin_next/controllers/edit_dialog_controller"
 import GlobalSearchController from "./admin_next/controllers/global_search_controller"
 import OriginalSongPickerController from "./admin_next/controllers/original_song_picker_controller"
 import ProgressPollController from "./admin_next/controllers/progress_poll_controller"
 import SearchInputController from "./admin_next/controllers/search_input_controller"
+import ToastsController from "./admin_next/controllers/toasts_controller"
 
 // data-turbo-confirm は、ブラウザの confirm ではなく画面の <dialog> で確かめる
 config.forms.confirm = (message, form, submitter) =>
@@ -22,7 +24,9 @@ application.register("circle-picker", CirclePickerController)
 application.register("confirm-submit", ConfirmSubmitController)
 application.register("disclosure", DisclosureController)
 application.register("dropdown", DropdownController)
+application.register("edit-dialog", EditDialogController)
 application.register("global-search", GlobalSearchController)
 application.register("original-song-picker", OriginalSongPickerController)
 application.register("progress-poll", ProgressPollController)
 application.register("search-input", SearchInputController)
+application.register("toasts", ToastsController)

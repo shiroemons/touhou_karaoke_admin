@@ -1,0 +1,9 @@
+<%# 編集のダイアログ（admin/ui/_edit_dialog）の枠に入る中身。見出しの id はダイアログの名前（aria-labelledby）に、
+    記録の名前の id は説明（aria-describedby）になる。見出しは h1（ダイアログの中で最初の見出し）。
+    右上の閉じるボタンと重ならないよう、右に余白を取る。
+    保存できずに描き直すときは、保存する前の値で作った記録の名前（@record_title）を使う %>
+<%= turbo_frame_tag Admin::RecordsHelper::EDIT_DIALOG_FRAME do %>
+  <%= render "admin/records/edit_heading", resource: @resource, record_title: @record_title || admin_record_title(@resource, @record),
+                                           heading_id: "admin-edit-dialog-title", record_id: "admin-edit-dialog-record", wrapper_class: "pe-10" %>
+  <%= render "admin/records/form", resource: @resource, record: @record, dialog: true %>
+<% end %>

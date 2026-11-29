@@ -12,6 +12,8 @@ module Admin
           label: '配信曲',
           # 種別は短い名前で前に付ける（「[JOYSOUND(うたスキ)]」だとスマホのパンくずで曲名が切れて種別しか残らない）
           title: ->(record) { "[#{Admin::Badges.kind(record.karaoke_type).label}] #{record.title}" },
+          # 編集できるのは外部リンクの URL だけ（曲名などは取得したデータのまま）
+          edit_label: '外部リンクを編集',
           includes: [:display_artist, { original_songs: :original }],
           order: { created_at: :desc },
           search: [:title, :title_reading, :song_number, { display_artist: %i[name name_reading], original_songs: [:title] }],

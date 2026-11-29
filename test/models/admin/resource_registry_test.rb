@@ -29,6 +29,13 @@ module Admin
       assert_not_includes resource.form_fields.map(&:name), :title
     end
 
+    # 編集ボタンと編集の見出しは、同じ文言（edit_label）から出す。決めていなければ、ボタンは「編集」
+    test 'edit button label comes from the edit label and falls back to a plain edit' do
+      assert_equal '外部リンクを編集', ResourceRegistry.fetch(:song).edit_button_label
+      assert_nil ResourceRegistry.fetch(:karaoke_delivery_model).edit_label
+      assert_equal '編集', ResourceRegistry.fetch(:karaoke_delivery_model).edit_button_label
+    end
+
     test 'finds filters by string or symbol name' do
       resource = ResourceRegistry.fetch(:song)
 

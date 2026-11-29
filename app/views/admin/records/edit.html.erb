@@ -1,13 +1,14 @@
-<% record_title = admin_record_title(@resource, @record) %>
+<%# 保存できずに描き直すときは、保存する前の値で作った見出し（@record_title）を使う %>
+<% record_title = @record_title || admin_record_title(@resource, @record) %>
 <% admin_page_title("#{record_title}を編集") %>
 <% content_for :breadcrumbs do %>
   <li><%= link_to @resource.label, admin_index_return_path(@resource) %></li>
   <li><%= link_to record_title, admin_resource_path(@resource, @record), class: "truncate" %></li>
-  <li aria-current="page">編集</li>
+  <li aria-current="page"><%= @resource.edit_button_label %></li>
 <% end %>
 <div class="page-stack max-w-3xl">
   <section class="panel panel-section" aria-labelledby="admin-form-heading">
-    <h1 id="admin-form-heading" class="text-xl font-bold break-words"><%= record_title %>を編集</h1>
+    <%= render "admin/records/edit_heading", resource: @resource, record_title:, heading_id: "admin-form-heading", record_id: "admin-form-record" %>
     <%= render "admin/records/form", resource: @resource, record: @record %>
   </section>
 </div>

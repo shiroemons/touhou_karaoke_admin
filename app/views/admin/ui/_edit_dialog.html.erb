@@ -1,0 +1,23 @@
+<%# 詳細ページの編集ボタン（admin_edit_link）で開く、編集のダイアログ。中身は枠が編集ページ（admin/records/edit_dialog）から読み込む。
+    押したらすぐ開いて「読み込み中」を出し、読み込めたらフォームに入れ替える（押しても何も起きない間に、何度も押させない）。
+    閉じるのは右上の ×・キャンセル・Esc だけ。外側のクリックでは閉じない（入れた値が、押し間違いで消えないように）。
+    変えた値があるときは、閉じる前に確認ダイアログ（admin/ui/_confirm_dialog）で確かめる（edit-dialog コントローラー）。
+    保存を送っている間は閉じない（×・キャンセルは押せなくする）。再読み込みやタブを閉じるときは、ブラウザの確認を出す。
+    名前（aria-labelledby）は、読み込み中は「読み込み中」、読み込んだあとはフォームの見出し（どちらも id は admin-edit-dialog-title）。
+    説明（aria-describedby）は、見出しの上に出す記録の名前（admin/records/_edit_heading。見出しが「外部リンクを編集」のとき、どの曲かを伝える） %>
+<dialog id="admin-edit-dialog" class="edit-dialog" aria-labelledby="admin-edit-dialog-title" aria-describedby="admin-edit-dialog-record" data-controller="edit-dialog"
+        data-action="keydown->edit-dialog#keydown cancel->edit-dialog#cancel close->edit-dialog#reset
+                     beforeunload@window->edit-dialog#warnBeforeUnload turbo:before-morph-element->edit-dialog#keepWhileOpen
+                     turbo:before-fetch-request->edit-dialog#open turbo:before-fetch-response->edit-dialog#leaveOnRedirect
+                     turbo:before-frame-render->edit-dialog#remember turbo:frame-missing->edit-dialog#leaveOnMissing
+                     turbo:submit-start->edit-dialog#submitStarted turbo:submit-end->edit-dialog#submitEnded">
+  <button type="button" class="btn btn-ghost btn-sm btn-square edit-dialog-close" aria-label="閉じる"
+          data-action="edit-dialog#close" data-edit-dialog-target="closer"><%= admin_icon("x") %></button>
+  <%= turbo_frame_tag Admin::RecordsHelper::EDIT_DIALOG_FRAME, data: { edit_dialog_target: "frame" } %>
+  <template data-edit-dialog-target="loading">
+    <div class="edit-dialog-loading grid gap-3" aria-busy="true">
+      <h1 id="admin-edit-dialog-title" class="pe-10 text-xl font-bold">読み込み中</h1>
+      <span class="loading loading-spinner loading-md text-muted" aria-hidden="true"></span>
+    </div>
+  </template>
+</dialog>
