@@ -36,8 +36,8 @@ module Admin
 
     DEFINITIONS = [
       Metric.new(key: :original_missing, label: '原曲の紐付け待ち', unit: '曲', resource_key: :song, filters: { original_link: 'missing' }),
-      Metric.new(key: :circle_missing, label: 'サークル未設定のアーティスト', unit: '人', resource_key: :display_artist, filters: { circle_setup: 'missing' }),
-      Metric.new(key: :orphan_artists, label: '孤立アーティスト', unit: '人', resource_key: :display_artist, filters: { songs: 'blank' }),
+      Metric.new(key: :circle_missing, label: 'サークル未設定のアーティスト', unit: '件', resource_key: :display_artist, filters: { circle_setup: 'missing' }),
+      Metric.new(key: :orphan_artists, label: '孤立アーティスト', unit: '件', resource_key: :display_artist, filters: { songs: 'blank' }),
       Metric.new(key: :empty_circles, label: '空のサークル', unit: '件', resource_key: :circle, filters: { deletion_candidate: 'only' }),
       Metric.new(key: :unregistered_dam_songs, label: '未登録のDAM候補', unit: '件', resource_key: :dam_song, filters: { song_registration: 'unregistered' }),
       Metric.new(key: :unregistered_music_posts, label: '未登録のミュージックポスト', unit: '件', resource_key: :joysound_music_post, filters: { song_registration: 'unregistered' }),

@@ -139,6 +139,8 @@ module Admin
       get admin_root_path
 
       assert_equal HOME_METRICS.map(&:to_s).sort, css_select('[data-admin-metric]').pluck('data-admin-metric').sort
+      # アーティストの件数も、押した先の一覧と同じ「件」で数える（「人」と混ぜない）
+      assert_select '[data-admin-metric="orphan_artists"] .row-value', text: /\A[\d,]+件\z/
     end
 
     # 1 テストで複数の一覧を開くと、別々のリクエストの同じ問い合わせが N+1 と判定されるので、件数ごとに分ける
