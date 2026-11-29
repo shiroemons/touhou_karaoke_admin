@@ -186,6 +186,25 @@ module Admin
       assert_equal [changed_original], song.reload.original_songs.to_a
     end
 
+    test 'when the changed input fails the check again, it asks to fix it instead of applying' do
+      song = create_song(title: 'Changed To Error Song')
+      checked_original = create_original_song(title: 'Changed To Error Checked')
+
+      post admin_karaoke_song_bulk_edit_path, params: { mode: 'preview', songs: { song.id => { original_songs: checked_original.title } } }
+      checked_input = css_select('input[type="hidden"][name="checked_input"]').first['value']
+
+      post admin_karaoke_song_bulk_edit_path, params: { mode: 'update', checked_input:, songs: { song.id => { original_songs: 'Changed To Error Unknown' } } }
+
+      assert_response :conflict
+      assert_empty song.reload.original_songs
+      # 反映ボタンは押せないので、「もう一度反映」ではなく「直してチェック」に案内する。エラーは改行のまま出す
+      assert_select '[data-admin-flash="alert"] span.whitespace-pre-line', text: /エラーを直して、もう一度チェックしてください。\s+2行目: 原曲「Changed To Error Unknown」/
+      assert_includes response.body, "もう一度チェックしてください。\n2行目"
+      assert_select '[data-admin-flash="alert"]', text: /もう一度反映してください/, count: 0
+      assert_select 'button[name="mode"][value="update"][disabled]'
+      assert_select 'input[name="checked_input"]', 0
+    end
+
     test 'a check with nothing to apply does not ask before leaving' do
       song = create_song(title: 'Pending Nothing Song')
 

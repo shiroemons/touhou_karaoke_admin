@@ -12,11 +12,16 @@ module Admin
       helper_method :bulk_edit_pending?
     end
 
-    CHANGED_SINCE_CHECK = 'チェックのあとで入力が変わったので、反映せずにチェックし直しました。結果を確かめてから、もう一度反映してください。'
+    # チェックし直した結果がエラーのときは、反映ボタンは押せないので「直してチェック」に案内する
+    RECHECKED = {
+      ok: 'チェックのあとで入力が変わったので、反映せずにチェックし直しました。結果を確かめてから、もう一度反映してください。',
+      error: 'チェックのあとで入力が変わったので、反映せずにチェックし直しました。エラーを直して、もう一度チェックしてください。'
+    }.freeze
 
     private
 
-    def render_check(alert: nil, status: nil)
+    # rechecked: 反映のときに入力がチェックのあとで変わっていたので、反映せずにチェックし直した（409 で返す）
+    def render_check(rechecked: false)
       # TSV は描き直した欄に残す（反映で同じ TSV を送る。エラーのときは直して送り直せる）
       @bulk_tsv = bulk_tsv.presence
       @submitted_rows = @bulk_tsv ? {} : song_rows
@@ -24,9 +29,11 @@ module Admin
       # 反映できるチェックには、チェックした入力の印を持たせる（反映のときに、入力が変わっていないかを確かめる）
       @checked_input = checked_input_digest if @preview_result.errors.blank?
       load_index
-      messages = [alert, *@preview_result.errors].compact
+      messages = [(RECHECKED.fetch(@preview_result.errors.present? ? :error : :ok) if rechecked), *@preview_result.errors].compact
       flash.now[:alert] = messages.join("\n") if messages.any?
-      render :index, status: status || (@preview_result.errors.present? ? :unprocessable_content : :ok)
+      status = :conflict if rechecked
+      status ||= @preview_result.errors.present? ? :unprocessable_content : :ok
+      render :index, status:
     end
 
     # 印がないとき（チェックを通さない送信）は確かめない。画面の反映ボタンは、チェックのあとでないと押せない

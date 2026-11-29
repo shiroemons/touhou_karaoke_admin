@@ -38,7 +38,7 @@ module Admin
       authorize Song, preview_request? ? :index? : :update?
 
       return render_check if preview_request?
-      return render_check(alert: CHANGED_SINCE_CHECK, status: :conflict) if changed_since_check?
+      return render_check(rechecked: true) if changed_since_check?
 
       result = bulk_tsv.present? ? editor.update_from_tsv(bulk_tsv) : editor.update_from_form_rows(song_rows)
 
