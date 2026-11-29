@@ -13,7 +13,8 @@
     line-height: 1.6;
   }
 
-  :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  /* summary も入れる（入れないと、details の見出しだけブラウザ標準の青い輪になる） */
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
     outline: 2px solid var(--color-primary);
     outline-offset: 2px;
   }
