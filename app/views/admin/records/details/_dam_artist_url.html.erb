@@ -11,7 +11,7 @@
 <section class="panel panel-section grid gap-2" aria-labelledby="admin-detail-registration" data-admin-detail-registration="<%= artist ? "registered" : "unregistered" %>">
   <h2 id="admin-detail-registration" class="font-semibold">登録</h2>
   <% if artist %>
-    <p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm"><span class="<%= Admin::RecordsHelper::REGISTERED_MARK_CLASS %>"><%= admin_registered_mark %></span><%= link_to artist.name, admin_resource_path(Admin::ResourceRegistry.fetch(:display_artist), artist), class: "link break-words" %></p>
+    <p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm"><%= admin_registered_mark %><%= link_to artist.name, admin_resource_path(Admin::ResourceRegistry.fetch(:display_artist), artist), class: "link break-words" %></p>
   <% else %>
     <p><span class="badge badge-ghost badge-sm">未登録</span></p>
   <% end %>

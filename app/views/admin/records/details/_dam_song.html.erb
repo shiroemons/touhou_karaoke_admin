@@ -19,7 +19,7 @@
     <dt class="text-muted">登録</dt>
     <dd data-admin-detail-registration="<%= song ? "registered" : "unregistered" %>">
       <% if song %>
-        <span class="flex flex-wrap items-center gap-x-2 gap-y-1"><span class="<%= Admin::RecordsHelper::REGISTERED_MARK_CLASS %>"><%= admin_registered_mark %></span><%= link_to song.title, admin_resource_path(Admin::ResourceRegistry.fetch(:song), song), class: "link break-words" %></span>
+        <span class="flex flex-wrap items-center gap-x-2 gap-y-1"><%= admin_registered_mark %><%= link_to song.title, admin_resource_path(Admin::ResourceRegistry.fetch(:song), song), class: "link break-words" %></span>
       <% else %>
         <span class="badge badge-ghost badge-sm">未登録</span>
       <% end %>
