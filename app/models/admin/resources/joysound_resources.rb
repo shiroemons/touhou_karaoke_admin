@@ -37,6 +37,7 @@ module Admin
           model: JoysoundMusicPost,
           label: 'ミュージックポスト',
           title: ->(record) { "[#{record.artist}] #{record.title}" },
+          edit_label: 'JOYSOUND URL を編集',
           order: { delivery_deadline_on: :asc },
           search: %i[title artist],
           filters: [

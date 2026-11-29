@@ -8,7 +8,7 @@
   <p class="flex flex-wrap items-center gap-2 text-sm"><%= admin_kind_badge(record.karaoke_type) %></p>
   <h1 id="admin-detail-title" class="text-xl font-bold break-words"><%= record.name %></h1>
   <% if policy(record).update? %>
-    <p><%= admin_edit_link(resource, record, "編集") %></p>
+    <p><%= admin_edit_link(resource, record) %></p>
   <% end %>
 </section>
 

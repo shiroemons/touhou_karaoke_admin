@@ -12,8 +12,17 @@ module Admin
     :filters,
     :fields,
     :operations,
-    :list
+    :list,
+    # 詳細の編集ボタンと、編集の見出しの文言（「外部リンクを編集」）。どちらもここから出す
+    # （ボタンと見出しを別々に書くと、「外部リンクを編集」を押して「〈曲名〉を編集」が開くように、押したものと開いたものが食い違う）。
+    # 組み立てずに文言のまま持つ（「URL を編集」のように、英字の後ろの空きを呼び名ごとに決めるため）
+    :edit_label
   ) do
+    # 詳細の編集ボタンの文言。edit_label がなければ「編集」（そのときの見出しは「〈記録の名前〉を編集」）
+    def edit_button_label
+      edit_label || '編集'
+    end
+
     def controller_name
       key.to_s.pluralize
     end

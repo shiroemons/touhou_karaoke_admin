@@ -62,7 +62,8 @@ module Admin
         filters: attributes.fetch(:filters, []),
         fields: attributes.fetch(:fields),
         operations: attributes.fetch(:operations, []),
-        list: attributes.fetch(:list)
+        list: attributes.fetch(:list),
+        edit_label: attributes.fetch(:edit_label, nil)
       )
     end
 

@@ -1,0 +1,12 @@
+<%# 通知（トースト）の置き場。いまは編集のダイアログで保存したときに使う（その場で読み直すので、ページの先頭の通知 admin/ui/_flash は
+    スクロールした先からは見えない）。サーバーは turbo-stream で通知（admin/ui/_toast）を置き場に足し、toasts コントローラーが出す。
+    置き場は popover="manual" で最前面に出し、名前の付いた領域にする（読み上げソフトで探せるように、通知は必ずここに出す）。
+    読み上げは ariaNotify。ないブラウザでは、最初からページにある live region（announcer）に文を入れる（あとから足した live region は読まれない）。
+    live region に文が残ったときに何の文か分かるよう、前に見出し（announcerLabel）を出す。
+    保存のあとの読み直し（morph）では、ここに触らせない（足したばかりの通知が、読み直したページの空の置き場に合わせて消える） %>
+<div id="admin-toast-root" data-controller="toasts" data-action="turbo:before-morph-element->toasts#keep">
+  <section id="<%= Admin::UiHelper::TOAST_REGION %>" class="toast-region" popover="manual" aria-label="通知" data-toasts-target="region"
+           data-action="mouseenter->toasts#pause mouseleave->toasts#resume focusin->toasts#pause focusout->toasts#resume"></section>
+  <p class="sr-only" hidden data-toasts-target="announcerLabel">通知の読み上げ</p>
+  <p class="sr-only" aria-live="polite" data-toasts-target="announcer"></p>
+</div>

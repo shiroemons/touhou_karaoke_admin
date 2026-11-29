@@ -425,6 +425,28 @@
     position: sticky;
   }
 
+  /* 通知（トースト。admin/ui/_toasts）。右下に出す（スマホでは幅いっぱいになる）。最前面（top layer）に出すのは popover に任せ、
+     popover の既定の見た目（中央・枠・余白・背景）は消す。display は指定しない（閉じたときの display: none を消してしまう）。
+     popover がないブラウザでは最前面に出ないので、z-index で上に出す。低い画面では、置き場の中だけが流れる */
+  .toast-region {
+    background: transparent;
+    border: 0;
+    color: inherit;
+    inset-block: auto max(1rem, env(safe-area-inset-bottom));
+    inset-inline: auto 1rem;
+    margin: 0;
+    max-height: calc(100dvh - 2rem);
+    overflow: auto;
+    padding: 0;
+    position: fixed;
+    width: min(24rem, calc(100vw - 2rem));
+    z-index: 50;
+  }
+
+  .toast-item {
+    box-shadow: var(--shadow-raised);
+  }
+
   /* スマホ: 押せるものは 44px 四方以上にする */
   @media (width < 48rem) {
     .nav-item,
@@ -439,7 +461,8 @@
 
     /* daisyUI の大きさ（btn-sm の width・height）は utilities の層にあってこの層より強いので、min-* で広げる */
     .app-header .btn-square,
-    .edit-dialog-close {
+    .edit-dialog-close,
+    .toast-item .btn-square {
       min-height: 2.75rem;
       min-width: 2.75rem;
     }
@@ -454,6 +477,12 @@
       max-height: none;
       max-width: none;
       width: 100%;
+    }
+
+    /* 通知は左右いっぱいに出す（幅を止めると右に寄って、左に半端なすき間が残る） */
+    .toast-region {
+      inset-inline: 1rem;
+      width: auto;
     }
   }
 
@@ -556,6 +585,18 @@
 
     .tone-running .lucide-loader-circle {
       animation: admin-spin 1.5s linear infinite;
+    }
+
+    /* 通知は下から少し浮かび上がって出る。消えるときは動かさない（中身を消してから閉じるので、空の枠が消えていくのが見えてしまう） */
+    .toast-item {
+      transition: opacity 150ms ease, translate 150ms ease;
+    }
+
+    @starting-style {
+      .toast-item {
+        opacity: 0;
+        translate: 0 0.5rem;
+      }
     }
   }
 

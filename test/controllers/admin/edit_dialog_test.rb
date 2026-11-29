@@ -20,7 +20,9 @@ module Admin
       assert_select '#admin-main', 0
       assert_select '.app-sidebar, .app-header', 0
       assert_select "turbo-frame##{DIALOG_FRAME}" do
-        assert_select 'h1#admin-edit-dialog-title', text: /#{Regexp.escape(song.title)}を編集/
+        # 見出しは押したボタンと同じ文言。どの曲かは見出しの上に出し、ダイアログの説明（aria-describedby）にする
+        assert_select 'h1#admin-edit-dialog-title', text: '外部リンクを編集'
+        assert_select 'p#admin-edit-dialog-record', text: /#{Regexp.escape(song.title)}/
         assert_select 'form[action=?]', admin_song_path(song)
       end
       # 開いたときのフォーカスは autofocus で決める（最初の入力欄だけ）
@@ -69,7 +71,7 @@ module Admin
 
     # --- 保存（枠つき） ---
 
-    test 'a dialog update refreshes the page with a morph stream and keeps the notice for the detail page' do
+    test 'a dialog update refreshes the page with a morph stream and shows the notice as a toast' do
       song = create_song
 
       assert_difference -> { Admin::ChangeLog.count }, 1 do
@@ -81,12 +83,35 @@ module Admin
       # request-id を付けると、Turbo は自分が送った要求への refresh として無視する
       assert_select 'turbo-stream[action="refresh"][method="morph"][scroll="preserve"]', 1
       assert_select 'turbo-stream[request-id]', 0
+      # 通知はこの応答でトーストの置き場に足す（ページの先頭の通知は、スクロールした先からは見えない）
+      assert_select "turbo-stream[action='append'][target='admin-toast-region'] template [data-admin-toast='notice']", 1 do
+        assert_select '[data-toasts-message]', text: /を更新しました。/
+        assert_select 'button[aria-label="通知を閉じる"][data-action="toasts#dismiss"]'
+      end
       assert_equal 'https://youtube.example/dialog', song.reload.youtube_url
       assert_equal 'update', Admin::ChangeLog.last.event
+    end
 
-      # 通知は読み直した詳細ページに出る
-      get admin_song_path(song)
-      assert_select '[data-admin-flash="notice"]', text: /を更新しました。/
+    # flash に入れると、読み直しが行われなかったとき（その間にほかのページへ移ったときなど）に、次に開いた関係ないページに出る
+    test 'a dialog update does not leave the notice in the flash for the next page' do
+      song = create_song
+
+      patch admin_song_path(song), params: { song: { youtube_url: 'https://youtube.example/no-flash' } }, headers: DIALOG
+      get admin_songs_path
+
+      assert_select '[data-admin-flash]', 0
+      assert_select "##{UiHelper::TOAST_REGION} [data-admin-toast]", 0
+    end
+
+    # 置き場は最初からどのページにもあり、ダイアログの外に置く（モーダルの中の通知は、閉じると探せない）
+    test 'every page holds an empty named toast region outside the dialog' do
+      get admin_song_path(create_song)
+
+      assert_select "#admin-toast-root[data-controller='toasts'] section##{UiHelper::TOAST_REGION}[popover='manual'][aria-label='通知']", 1
+      assert_select "dialog #admin-toast-root, dialog ##{UiHelper::TOAST_REGION}", 0
+      assert_select "##{UiHelper::TOAST_REGION} *", 0
+      # ariaNotify がないブラウザのための live region も、最初からページに置く（あとから足した live region は読まれない）
+      assert_select '#admin-toast-root [aria-live="polite"][data-toasts-target="announcer"]', 1
     end
 
     test 'a dialog update never carries the request id of the browser' do
@@ -126,6 +151,27 @@ module Admin
 
       assert_response :unprocessable_content
       assert_select 'h1#admin-edit-dialog-title', text: '見出しの機種を編集'
+    end
+
+    # 文言を決めたリソース（サークルは「名前を編集」）では、見出しは文言のまま。保存前の名前は見出しの上に出す
+    test 'a failed dialog update of a labeled resource keeps the record name before the change above the heading' do
+      circle = Circle.create!(name: '保存前のサークル')
+
+      patch admin_circle_path(circle), params: { circle: { name: '' } }, headers: DIALOG
+
+      assert_response :unprocessable_content
+      assert_select 'h1#admin-edit-dialog-title', text: '名前を編集'
+      assert_select 'p#admin-edit-dialog-record', text: '保存前のサークル'
+    end
+
+    test 'a plain edit page uses the same heading and breadcrumb as the edit button' do
+      song = create_song
+
+      get edit_admin_song_path(song)
+
+      assert_select 'h1#admin-form-heading', text: '外部リンクを編集'
+      assert_select 'p#admin-form-record', text: /#{Regexp.escape(song.title)}/
+      assert_select '.breadcrumbs li[aria-current="page"]', text: '外部リンクを編集'
     end
 
     test 'a failed plain update keeps the heading and the breadcrumb with the name before the change' do
@@ -188,6 +234,8 @@ module Admin
       get admin_song_path(create_song)
 
       assert_select 'dialog#admin-edit-dialog button.edit-dialog-close[data-action="edit-dialog#close"][data-edit-dialog-target="closer"]', 1
+      # 見出しが「外部リンクを編集」のとき、どの曲かは説明（見出しの上の記録の名前）で伝える
+      assert_select 'dialog#admin-edit-dialog[aria-labelledby="admin-edit-dialog-title"][aria-describedby="admin-edit-dialog-record"]', 1
     end
 
     # --- 詳細ページの編集ボタン ---
@@ -201,6 +249,17 @@ module Admin
         assert_select 'dialog#admin-edit-dialog turbo-frame#admin-edit-dialog-frame', 1
         assert_select "a[data-admin-edit-link][data-turbo-frame='#{DIALOG_FRAME}'][href=?]", edit_admin_resource_path(resource, record),
                       { count: 1, text: /#{Regexp.escape(label)}/ }, "#{resource.key} edit button"
+      end
+    end
+
+    # ボタンと見出しは同じ定義（edit_label）から出す。文言を決めていない機種は、ボタンが「編集」で見出しが「〈名前〉を編集」
+    test 'every dialog heading matches the edit button that opened it' do
+      detail_records.each do |resource, record, label|
+        get edit_admin_resource_path(resource, record), headers: DIALOG
+
+        heading = resource.edit_label ? label : "#{record.name}を編集"
+        assert_select 'h1#admin-edit-dialog-title', { text: heading }, "#{resource.key} heading"
+        assert_select 'p#admin-edit-dialog-record', (resource.edit_label ? 1 : 0), "#{resource.key} record name"
       end
     end
 

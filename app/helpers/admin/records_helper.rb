@@ -59,9 +59,10 @@ module Admin
 
     # 詳細ページの編集ボタン。押すと編集のダイアログで開く（ページを移らないので、見ていた場所を見失わない）。
     # 行き先は編集ページのままにする（新しいタブで開く・JS が動かないときは、編集ページとして開く）。
-    # 権限（policy(record).update?）は呼ぶ側で確かめる（ボタンを包む要素ごと出し分けるため）
-    def admin_edit_link(resource, record, label)
-      link_to safe_join([admin_icon('pencil'), label]), edit_admin_resource_path(resource, record),
+    # 権限（policy(record).update?）は呼ぶ側で確かめる（ボタンを包む要素ごと出し分けるため）。
+    # 文言はリソースの定義（edit_label）から作る（開いたダイアログの見出しと同じ文言にする）
+    def admin_edit_link(resource, record)
+      link_to safe_join([admin_icon('pencil'), resource.edit_button_label]), edit_admin_resource_path(resource, record),
               class: 'btn btn-sm', data: { turbo_frame: EDIT_DIALOG_FRAME, admin_edit_link: true }
     end
 

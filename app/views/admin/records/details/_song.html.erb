@@ -87,7 +87,7 @@
   <div class="flex flex-wrap items-center justify-between gap-2">
     <h2 id="admin-detail-services" class="font-semibold">外部リンク</h2>
     <% if policy(record).update? %>
-      <%= admin_edit_link(resource, record, "外部リンクを編集") %>
+      <%= admin_edit_link(resource, record) %>
     <% end %>
   </div>
   <% if services.any? %>

@@ -12,6 +12,7 @@ import GlobalSearchController from "./admin_next/controllers/global_search_contr
 import OriginalSongPickerController from "./admin_next/controllers/original_song_picker_controller"
 import ProgressPollController from "./admin_next/controllers/progress_poll_controller"
 import SearchInputController from "./admin_next/controllers/search_input_controller"
+import ToastsController from "./admin_next/controllers/toasts_controller"
 
 // data-turbo-confirm は、ブラウザの confirm ではなく画面の <dialog> で確かめる
 config.forms.confirm = (message, form, submitter) =>
@@ -28,3 +29,4 @@ application.register("global-search", GlobalSearchController)
 application.register("original-song-picker", OriginalSongPickerController)
 application.register("progress-poll", ProgressPollController)
 application.register("search-input", SearchInputController)
+application.register("toasts", ToastsController)

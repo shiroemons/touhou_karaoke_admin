@@ -5,6 +5,8 @@ module Admin
   module UiHelper
     # 画面に出す時刻は日本時間（アプリの Time.zone は UTC のまま。表示のときに直す）
     TIME_ZONE = 'Asia/Tokyo'
+    # 通知（トースト）の置き場の id（admin/ui/_toasts）。サーバーは turbo-stream で通知をここに足す
+    TOAST_REGION = 'admin-toast-region'
 
     # 種別バッジ「● DAM」。点は飾りなので読み上げない
     def admin_kind_badge(karaoke_type)

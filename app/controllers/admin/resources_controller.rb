@@ -148,11 +148,15 @@ module Admin
     end
 
     # 保存できたら、開いていたページ（詳細）をその場で読み直す。スクロールの位置はそのままにする（外部リンクの欄は下のほうにある）。
-    # morph で差分だけを入れ替えるので、閉じたダイアログから戻ったフォーカス（編集ボタン）も残る。通知は読み直したページに出す。
-    # request-id は付けない（付けると、Turbo は自分が送った要求への refresh として無視する）
+    # morph で差分だけを入れ替えるので、閉じたダイアログから戻ったフォーカス（編集ボタン）も残る。
+    # request-id は付けない（付けると、Turbo は自分が送った要求への refresh として無視する）。
+    # 通知は flash ではなく、この応答でトーストの置き場に足す（ページの先頭の通知は、スクロールした先からは見えない。
+    # flash に入れると、読み直しが行われなかったとき（その間にほかのページへ移ったときなど）に、次に開いた関係ないページに出る）
     def refresh_after_edit_dialog(notice)
-      flash[:notice] = notice
-      render turbo_stream: turbo_stream.refresh(request_id: nil, method: :morph, scroll: :preserve)
+      render turbo_stream: [
+        turbo_stream.append(Admin::UiHelper::TOAST_REGION, partial: 'admin/ui/toast', locals: { message: notice }),
+        turbo_stream.refresh(request_id: nil, method: :morph, scroll: :preserve)
+      ]
     end
 
     # 操作ページ。実行した直後はその進捗を、一覧の条件で絞る操作は対象の条件と件数を出す

@@ -4,6 +4,7 @@ require 'application_system_test_case'
 # 閉じる前の確認・フォーカス・スクロールは、ブラウザの <dialog> と Turbo の動きなので、ここでしか確かめられない
 class AdminEditDialogTest < ApplicationSystemTestCase
   YOUTUBE_URL = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'.freeze
+  TOAST_REGION = "##{Admin::UiHelper::TOAST_REGION}".freeze
 
   test 'the song external links open in a dialog, keep the typed value on a cancelled close and save in place' do
     song = create_song(title: 'ダイアログ検証の曲')
@@ -12,8 +13,9 @@ class AdminEditDialogTest < ApplicationSystemTestCase
     detail_path = current_path
     click_on '外部リンクを編集'
 
-    # ページは移らず、ダイアログが開いて、最初の入力欄（YouTube URL）にフォーカスが当たる
-    assert_selector 'dialog#admin-edit-dialog[open] h1#admin-edit-dialog-title', text: /ダイアログ検証の曲を編集/
+    # ページは移らず、ダイアログが開いて、最初の入力欄（YouTube URL）にフォーカスが当たる。見出しは押したボタンと同じ文言
+    assert_selector 'dialog#admin-edit-dialog[open] h1#admin-edit-dialog-title', text: '外部リンクを編集'
+    assert_selector 'dialog#admin-edit-dialog[open] p#admin-edit-dialog-record', text: /ダイアログ検証の曲/
     assert_selector '#song_youtube_url:focus'
     assert_equal detail_path, current_path
 
@@ -33,9 +35,16 @@ class AdminEditDialogTest < ApplicationSystemTestCase
 
     assert_no_selector 'dialog#admin-edit-dialog[open]'
     assert_equal detail_path, current_path
-    assert_selector '[data-admin-flash="notice"]', text: /を更新しました。/
+    # 読み直し（morph）が済んでも、通知（トースト）は消えない。ページの先頭の通知（flash）には出さない
     assert_selector '[data-admin-detail-services="1"] a', text: YOUTUBE_URL
+    assert_selector "#{TOAST_REGION}:popover-open [data-admin-toast='notice']", text: /を更新しました。/
+    assert_no_selector '[data-admin-flash]'
     assert_equal YOUTUBE_URL, song.reload.youtube_url
+
+    # 閉じるボタンで消すと、置き場も閉じる
+    find("#{TOAST_REGION} button[aria-label='通知を閉じる']").click
+    assert_no_selector '[data-admin-toast]'
+    assert_no_selector "#{TOAST_REGION}:popover-open"
   end
 
   test 'closing the dialog without changes does not ask for confirmation' do
@@ -107,5 +116,13 @@ class AdminEditDialogTest < ApplicationSystemTestCase
     assert_no_selector 'dialog#admin-edit-dialog[open]'
     # 追加された外部リンクの行の分だけ、下端が伸びる。上へ戻っていないことを確かめる
     assert_operator page.evaluate_script('window.scrollY'), :>=, before - 50
+
+    # 通知は、スクロールした先（ページの下のほう）でも画面の中に出る（ページの先頭の通知は、ここからは見えなかった）
+    assert_selector "#{TOAST_REGION}:popover-open [data-admin-toast='notice']", text: /を更新しました。/
+    top, bottom, height = page.evaluate_script(<<~JS)
+      (() => { const box = document.querySelector("[data-admin-toast]").getBoundingClientRect(); return [box.top, box.bottom, window.innerHeight] })()
+    JS
+    assert_operator top, :>=, 0
+    assert_operator bottom, :<=, height
   end
 end

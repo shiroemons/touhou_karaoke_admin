@@ -1,0 +1,7 @@
+<%# 通知（トースト）の 1 件。置き場（admin/ui/_toasts）に足す。読み上げるのは文（data-toasts-message）だけで、閉じるボタンの名前は読まない。
+    locals: (message:) %>
+<div class="toast-item alert alert-success alert-soft" data-toasts-target="item" data-admin-toast="notice">
+  <%= admin_icon("circle-check") %>
+  <span class="whitespace-pre-line" data-toasts-message><%= message %></span>
+  <button type="button" class="btn btn-ghost btn-sm btn-square" aria-label="通知を閉じる" data-action="toasts#dismiss"><%= admin_icon("x") %></button>
+</div>
