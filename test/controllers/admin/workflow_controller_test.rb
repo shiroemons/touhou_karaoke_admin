@@ -77,6 +77,16 @@ module Admin
       assert_select '[data-admin-workflow-lane="joysound"] a', text: '再実行', count: 0
     end
 
+    test 'while an update runs, a failed step does not offer running it again' do
+      record_full_update(partial_step: 'song:fetch_dam_songs')
+      WorkflowRunProgress.create!(SecureRandom.uuid, workflow: WorkflowDefinition.fetch('dam'))
+
+      get admin_workflow_path
+
+      assert_select '[data-admin-step="song:fetch_dam_songs"][data-admin-step-state="partial"]'
+      assert_select 'a', text: '再実行', count: 0
+    end
+
     test 'after a successful update the screen lists the manual work and the Algolia step' do
       record_full_update
 

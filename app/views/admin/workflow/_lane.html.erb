@@ -59,7 +59,8 @@
             <% if result&.error %>
               <p class="text-xs text-error"><%= result.error %></p>
             <% end %>
-            <% if step.retry? %>
+            <%# 実行中は出さない（全体更新が動かしている操作を、ここからもう 1 本起動できてしまう。レーンの実行ボタンと同じく止める） %>
+            <% if step.retry? && !running %>
               <%= link_to "再実行", step.operation_path, class: "link text-xs", aria: { label: "#{step.label}を再実行" } %>
             <% end %>
           </div>
