@@ -47,8 +47,31 @@ def karaoke_delivery_models_json(song)
   end
 end
 
+VIDEO_SERVICES = [
+  ["YouTube", :youtube_url, SongServiceUrl::VideoId.method(:youtube)],
+  ["ニコニコ動画", :nicovideo_url, SongServiceUrl::VideoId.method(:nicovideo)]
+].freeze
+
+# 動画 ID が取れない URL（チャンネル・再生リストなど）は検索用データに入れず、最後にまとめて知らせる。
+# 1 曲の URL のせいで書き出し全体を止めない
+def videos_json(song, skipped_videos)
+  VIDEO_SERVICES.filter_map do |type, column, video_id_of|
+    url = song.public_send(column)
+    next if url.blank?
+
+    video_id = video_id_of.call(url)
+    if video_id.nil?
+      skipped_videos << "「#{song.title}」(#{song.karaoke_type}) [ID: #{song.id}] の#{type} URL: #{url}"
+      next
+    end
+
+    { type:, url:, id: video_id }
+  end
+end
+
 jsons = []
 large_objects = []
+skipped_videos = []
 large_object_threshold = 10 * 1024 # 10KB in bytes
 one_month_ago = 1.month.ago
 
@@ -104,15 +127,7 @@ Song.includes(:karaoke_delivery_models, :song_with_dam_ouchikaraoke, :song_with_
     ouchikaraoke = song.song_with_dam_ouchikaraoke
     json[:ouchikaraoke_url] = ouchikaraoke.url
   end
-  json[:videos] = []
-  if song.youtube_url.present?
-    m = /(?<=\?v=)(?<id>[\w\-_]+)(?!=&)/.match(song.youtube_url)
-    json[:videos].push({ type: "YouTube", url: song.youtube_url, id: m[:id] })
-  end
-  if song.nicovideo_url.present?
-    m = %r{(?<=watch/)(?<id>[s|n]m\d+)(?!=&)}.match(song.nicovideo_url)
-    json[:videos].push({ type: "ニコニコ動画", url: song.nicovideo_url, id: m[:id] })
-  end
+  json[:videos] = videos_json(song, skipped_videos)
   json[:touhou_music] = []
   json[:touhou_music].push({ type: "Apple Music", url: song.apple_music_url }) if song.apple_music_url.present?
   json[:touhou_music].push({ type: "YouTube Music", url: song.youtube_music_url }) if song.youtube_music_url.present?
@@ -155,3 +170,9 @@ puts "通常のオブジェクト: #{jsons.size} 件"
 puts "大きなオブジェクト (10KB超): #{large_objects.size} 件"
 puts "合計: #{jsons.size + large_objects.size} 件"
 puts ""
+
+if skipped_videos.any?
+  puts "警告: 動画 ID が取れない URL が #{skipped_videos.size} 件あります。検索用データには入れていません。管理画面で URL を直してください"
+  skipped_videos.each { |message| puts "  #{message}" }
+  puts ""
+end
