@@ -515,3 +515,15 @@
     opacity: 1;
   }
 }
+
+/* 灰色のページの上に置く白いボタン（一覧のチップ・切り替え・検索）。白は daisyUI のボタンの色（--btn-color）で決める
+   （bg-* で塗ると、ホバーで色が変わらなくなる）。ホバーは行と同じ薄い灰色にし、ページの背景に溶けないようにする。
+   daisyUI のボタンは utilities の層にあるので、この部品も utility にする（components の層に書くと負ける） */
+@utility btn-plain {
+  --btn-color: var(--color-base-100);
+  border-color: var(--color-base-300);
+
+  &:hover {
+    --btn-bg: var(--color-row-hover);
+  }
+}

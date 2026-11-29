@@ -27,14 +27,14 @@
           <%= form.search_field :q, value: @query, id: "admin-search-q", placeholder: "曲名・アーティスト・曲番号など", autocomplete: "off", data: { search_input_target: "input" },
                                     aria: { label: "原曲紐付けを検索（曲名・アーティスト・曲番号・読み・原曲名）" } %>
         </label>
-        <button type="submit" class="btn">検索</button>
+        <button type="submit" class="btn btn-plain">検索</button>
       <% end %>
       <%# 押すとすぐ切り替わるリンク。選ばれているものは aria-current で伝える（aria-pressed はボタン用で、リンクでは読み上げに伝わらない） %>
       <div class="join" role="group" aria-label="表示対象">
         <% karaoke_song_bulk_edit_status_options.each do |value, label| %>
           <% active = value == @status %>
           <%= link_to label, admin_karaoke_song_bulk_edit_path(status: value, q: @query.presence),
-                      class: ["btn btn-sm join-item", (active ? "btn-primary" : "border-base-300 bg-base-100")],
+                      class: ["btn btn-sm join-item", (active ? "btn-primary" : "btn-plain")],
                       aria: { current: ("true" if active) }, data: { admin_status: value } %>
         <% end %>
       </div>

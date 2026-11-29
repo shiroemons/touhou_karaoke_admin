@@ -13,12 +13,12 @@
       <div class="join" role="group" aria-label="<%= resource.list.segment.label %>">
         <% segment.each do |option| %>
           <%= admin_list_button(resource, option.params, pressed: option.active, label: option.label,
-                                class: ["btn btn-sm join-item", (option.active ? "btn-primary" : "border-base-300 bg-base-100")], data: { admin_segment: option.label }) %>
+                                class: ["btn btn-sm join-item", (option.active ? "btn-primary" : "btn-plain")], data: { admin_segment: option.label }) %>
         <% end %>
       </div>
     <% end %>
     <% list.chips.each do |chip| %>
-      <%= admin_list_button(resource, chip.params, pressed: chip.active, class: ["btn btn-sm rounded-full", (chip.active ? "btn-primary" : "border-base-300 bg-base-100")],
+      <%= admin_list_button(resource, chip.params, pressed: chip.active, class: ["btn btn-sm rounded-full", (chip.active ? "btn-primary" : "btn-plain")],
                                                    data: { admin_chip: chip.label }) do %>
         <%= chip.label %><% if chip.count %><span class="tabular-nums"><%= number_with_delimiter(chip.count) %></span><% end %>
       <% end %>
