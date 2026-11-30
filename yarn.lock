@@ -631,10 +631,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"daisyui@npm:^5.8.1":
-  version: 5.8.1
-  resolution: "daisyui@npm:5.8.1"
-  checksum: 10c0/2b2984ad2b1efa8d5eb79e23eb697756ab68fd6a341f0ab2fafc3b1105ed26ac21470db14dce4f1bd3bc908579d82d2d65efcd25e6783dc35c95d368a33c2b1e
+"daisyui@npm:^5.8.3":
+  version: 5.8.3
+  resolution: "daisyui@npm:5.8.3"
+  checksum: 10c0/00d3dafb2f0da6fee2ffd223319f43cb40de1397a6c88c2be7f3ed7a2cd8c8ea40339753c405a897eb239afd3df64d878bdcaefb5e7b139e85791557a5ebe60f
   languageName: node
   linkType: hard
 
@@ -1110,7 +1110,7 @@ __metadata:
     "@hotwired/turbo": "npm:8.0.23"
     "@playwright/cli": "npm:0.1.24"
     "@tailwindcss/cli": "npm:^4.3.5"
-    daisyui: "npm:^5.8.1"
+    daisyui: "npm:^5.8.3"
     esbuild: "npm:^0.28.2"
     lucide-static: "npm:^1.73.0"
     tailwindcss: "npm:^4.3.5"
