@@ -1,8 +1,8 @@
-<%# 外部サービスの URL が設定済みのものだけを短い名前で並べる。列の幅に収まるよう 3 つまでにし、残りは「+N」にまとめる
+<%# 外部サービスの URL が設定済みのものだけを短い名前で並べる。行が 2 段にならないよう 2 つまでにし、残りは「+N」にまとめる
     （全部の名前はホバーの title と読み上げで分かる） %>
 <% services = Admin::RecordsHelper::SONG_SERVICES.select { |column, _label| record.public_send(column).present? }.values %>
 <% if services.any? %>
-  <% shown, rest = services.first(3), services.drop(3) %>
+  <% shown, rest = services.first(2), services.drop(2) %>
   <span class="flex flex-wrap items-center gap-1" title="<%= services.map(&:last).join("・") %>" data-admin-services="<%= services.size %>">
     <% shown.each do |short, label| %><span class="badge badge-ghost badge-sm"><%= admin_abbr(short, label) %></span><% end %>
     <% if rest.any? %>

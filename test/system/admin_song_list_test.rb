@@ -77,19 +77,32 @@ class AdminSongListTest < ApplicationSystemTestCase
     assert_scroll_position list_position
   end
 
-  # 「一覧へ戻る」は、見ていた行へ戻す。上に留めたヘッダーに隠れず、キーボードの続きもその行から始まる
+  # 「一覧へ戻る」は、見ていた行へ戻す。上に留めたヘッダーと表の見出しに隠れず、キーボードの続きもその行から始まる
   test 'the link back to the list returns to the row' do
     Prosopite.pause { 60.times { |i| create_song(title: format('並びの曲 %02d', i)) } }
     visit admin_songs_path
-    title, row = page.evaluate_script("[...document.querySelectorAll('a.row-link')].map((link) => [link.textContent.trim(), link.closest('tr').id])[30]")
+    title, row = page.evaluate_script("[...document.querySelectorAll('a.row-link')].map((link) => [link.textContent.trim(), link.closest('tr').id])[15]")
 
     click_on title
     assert_selector 'h1', text: title
     click_on '一覧へ戻る'
 
     assert_active_element "##{row}"
-    top = "document.getElementById('#{row}').getBoundingClientRect().top - document.querySelector('.app-header').getBoundingClientRect().bottom"
+    top = "document.getElementById('#{row}').getBoundingClientRect().top - document.querySelector('.record-table th').getBoundingClientRect().bottom"
     assert_in_delta 0, eventually_script(top) { |value| value.abs <= 1 }, 1
+    assert_operator page.evaluate_script("document.querySelector('.record-table th').getBoundingClientRect().top"), :>=, 47
+  end
+
+  # 検索のボタンは見た目だけ隠してある。キーボードで来たときは見えて、押せる
+  test 'the search button appears when the keyboard reaches it' do
+    visit admin_songs_path
+    width = "document.querySelector('[role=\"search\"] button[type=\"submit\"]').offsetWidth"
+    assert_equal 1, page.evaluate_script(width)
+
+    find('#admin-search-q').send_keys(:tab)
+
+    assert_active_element '[role="search"] button[type="submit"]'
+    assert_operator page.evaluate_script(width), :>, 24
   end
 
   # 「連続」は下まで読むと続きを足す。読んだ範囲は URL に残るので、詳細を見て戻っても同じところから続けられる
@@ -166,6 +179,22 @@ class AdminSongListTest < ApplicationSystemTestCase
     assert_current_path(/original_link/)
   end
 
+  # 表の見出しは上に留まるので、下まで読んでから並べ替えられる
+  test 'sorting from the middle of the list shows the first row, and back returns to the middle' do
+    Prosopite.pause { 60.times { |i| create_song(title: format('並びの曲 %02d', i)) } }
+    page.driver.browser.manage.window.resize_to(1400, 900)
+    visit admin_songs_path
+    page.execute_script('window.scrollTo(0, 900)')
+    assert_scroll_position 900
+
+    after_turbo_load { find('button[data-admin-sort="title"]').click }
+    gap = "document.querySelector('tr[data-admin-record]').getBoundingClientRect().top - document.querySelector('.record-table th').getBoundingClientRect().bottom"
+    assert_in_delta 0, eventually_script(gap) { |value| value.abs <= 1 }, 1
+
+    page.go_back
+    assert_scroll_position 900
+  end
+
   test 'a chip or a sort pressed from the keyboard keeps the focus after the results change' do
     visit admin_songs_path
 
@@ -196,6 +225,18 @@ class AdminSongListTest < ApplicationSystemTestCase
     assert_selector 'th', text: '原曲'
     # 曲番号の列は隠れるが、タイトルの 2 行目に出る（曲番号で探したときに確かめられるように）
     assert_selector '[data-admin-song-number]', text: '1111-22'
+  end
+
+  # 「＋条件」は、幅によって画面の右端の近くに来る
+  test 'the more-conditions menu stays inside the window' do
+    visit admin_songs_path
+    [820, 1024, 1300, 1440].each do |width|
+      page.driver.browser.execute_cdp('Emulation.setDeviceMetricsOverride', width:, height: 900, deviceScaleFactor: 1, mobile: false)
+      find('[data-admin-more-filters] summary').click
+      over = "document.querySelector('[data-admin-more-filters] .dropdown-content').getBoundingClientRect().right - document.documentElement.clientWidth"
+      assert_operator eventually_script(over) { |value| value <= 0 }, :<=, 0, "#{width}px"
+      find('[data-admin-more-filters] summary').click
+    end
   end
 
   # スマホの「＋条件」は画面の下から出るシート。閉じるボタン・Esc・外を押すで閉じ、ボタンと Esc は「＋条件」へフォーカスを戻す

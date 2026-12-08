@@ -3,10 +3,11 @@
 <%# 一覧の検索バーがあるので、ヘッダーの検索窓は出さない（検索窓のない短い一覧はヘッダーの検索窓を残す） %>
 <% content_for :list_search, true if searchable %>
 <%# search-input は検索窓のない一覧でも付ける（枠を作り直したあとのフォーカスを戻すため） %>
-<div class="page-stack" data-controller="search-input" data-action="turbo:before-fetch-request@document->search-input#syncQuery keydown@document->search-input#shortcut">
+<%# 並べ方は list-layout が決める（スマホは上から順、md 以上は結果の枠の中の件数と絞り込みを、枠の外の見出しと検索の隣に置く） %>
+<div class="page-stack list-layout" data-controller="search-input" data-action="turbo:before-fetch-request@document->search-input#syncQuery keydown@document->search-input#shortcut">
   <% if @resource.list.tabs.any? %>
     <%# 同じ仲間の一覧への切り替え。状態を持たないただのリンクなので、タブの役割（tablist）は付けない %>
-    <nav class="tabs tabs-border" aria-label="<%= @resource.label %>の切り替え" data-admin-list-tabs>
+    <nav class="tabs tabs-border list-tabs" aria-label="<%= @resource.label %>の切り替え" data-admin-list-tabs>
       <% @resource.list.tabs.each do |key| %>
         <% tab = Admin::ResourceRegistry.fetch(key) %>
         <%= link_to tab.label, admin_resources_path(tab), class: ["tab", ("tab-active" if tab.key == @resource.key)],
@@ -14,9 +15,9 @@
       <% end %>
     </nav>
   <% end %>
-  <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-    <h1 class="text-xl font-bold"><%= title %></h1>
-    <div class="flex flex-wrap items-center gap-2">
+  <div class="list-head">
+    <h1 class="list-title text-xl font-bold"><%= title %></h1>
+    <div class="list-actions">
       <% @resource.list.header_links.each do |link| %>
         <%= link_to link[:label], public_send(link[:path]), class: ["btn btn-sm btn-ghost", ("hidden md:inline-flex" if link[:pc_only])],
                                                             data: { admin_header_link: link[:path] } %>
@@ -32,16 +33,17 @@
   <%= render "admin/records/summaries/#{@resource.list.summary}", resource: @resource if @resource.list.summary %>
 
   <% if searchable %>
-    <%= form_with url: admin_resources_path(@resource), method: :get, id: Admin::RecordsHelper::LIST_FORM, class: "flex gap-2", html: { role: "search" },
+    <%= form_with url: admin_resources_path(@resource), method: :get, id: Admin::RecordsHelper::LIST_FORM, class: "list-search", html: { role: "search" },
                   data: { turbo_frame: Admin::RecordsHelper::LIST_FRAME, turbo_action: "replace", search_input_target: "form" } do %>
-      <label class="input w-full">
+      <label class="input">
         <%= admin_icon("search") %>
         <%= search_field_tag :q, @list.q, id: "admin-search-q", placeholder: @resource.list.search_placeholder, autocomplete: "off",
                              aria: { label: "#{@resource.label}を検索（#{@resource.list.search_placeholder}）", keyshortcuts: "/" },
                              data: { search_input_target: "input",
                                      action: "input->search-input#input compositionstart->search-input#compositionStart compositionend->search-input#compositionEnd keydown->search-input#keydown keydown.esc->search-input#blur" } %>
       </label>
-      <button type="submit" class="btn hidden btn-plain md:inline-flex">検索</button>
+      <%# 打てば結果が変わるので、ふだんは見せない。読み上げとキーボードのために残し、Tab で来たときは検索窓の右端に見せる %>
+      <button type="submit" class="btn btn-xs btn-plain absolute end-1.5 top-1/2 -translate-y-1/2 not-focus-visible:sr-only">検索</button>
     <% end %>
   <% end %>
 

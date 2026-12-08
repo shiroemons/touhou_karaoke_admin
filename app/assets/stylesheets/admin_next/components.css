@@ -17,6 +17,13 @@
     scroll-padding-block-start: var(--header-height);
   }
 
+  /* md 以上は、一覧の表の見出しもヘッダーの下に留める */
+  @media (width >= 48rem) {
+    html {
+      scroll-padding-block-start: calc(var(--header-height) + var(--list-head-height));
+    }
+  }
+
   .app-body {
     background: var(--color-canvas);
     color: var(--color-base-content);
@@ -546,6 +553,162 @@
     }
   }
 
+  /* 一覧のページの並べ方。見出し・検索・絞り込み・件数・表・足もとを置く。どの一覧でも使い、ない部品の行は高さ 0 になる。
+     Tailwind の grid・flex・gap-* はこの層に勝つので、list-* を付けた要素には付けない。
+     スマホは上から順に並べる */
+  .list-head {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    justify-content: space-between;
+  }
+
+  .list-actions,
+  .list-filters,
+  .list-conditions {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  /* 見た目だけ隠した検索ボタンの位置の基準 */
+  .list-search {
+    position: relative;
+  }
+
+  .list-results {
+    display: grid;
+    gap: 0.75rem;
+    grid-template-columns: minmax(0, 1fr);
+    min-inline-size: 0;
+  }
+
+  /* 1 行目に切り替え（左）と件数（右）、2 行目に条件の札 */
+  .list-status {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 0.75rem;
+  }
+
+  .list-count {
+    color: var(--color-muted);
+    margin-inline-start: auto;
+    white-space: nowrap;
+  }
+
+  .list-status .view-switch {
+    order: -1;
+  }
+
+  .list-conditions {
+    inline-size: 100%;
+    min-inline-size: 0;
+    order: 1;
+  }
+
+  /* 条件の札は 20rem で省略する（アーティスト名は 60 字を超えるものがある）。
+     幅はフォーム（flex の項目）で止める。ボタンで止めると、省略する前の幅で折り返す */
+  .list-conditions > form {
+    max-inline-size: min(100%, 20rem);
+    min-inline-size: 0;
+  }
+
+  /* md 以上: 結果の枠を display: contents にして、枠の中の件数と絞り込みを、枠の外の見出しと検索の隣に置く。
+     ない部品の行にすき間が残らないよう、縦のすき間は gap でなく各部品の余白で取る */
+  @media (width >= 48rem) {
+    .list-layout {
+      column-gap: 0.75rem;
+      grid-template-areas:
+        "tabs tabs tabs"
+        "title . actions"
+        "summary summary summary"
+        "search search search"
+        "filters filters filters"
+        "status status status"
+        "before before before"
+        "table table table"
+        "foot foot foot";
+      grid-template-columns: max-content minmax(0, 1fr) max-content;
+      row-gap: 0;
+    }
+
+    .list-head,
+    .list-results {
+      display: contents;
+    }
+
+    .list-tabs { grid-area: tabs; margin-block-end: 0.5rem; }
+    .list-title { align-self: center; grid-area: title; }
+    .list-actions { grid-area: actions; min-block-size: 2.75rem; }
+    .list-summary { grid-area: summary; margin-block: 0.5rem; }
+    .list-search { grid-area: search; margin-block: 0.25rem; }
+    .list-filters { grid-area: filters; padding-block: 0.25rem; }
+    .list-before { grid-area: before; }
+    .list-table,
+    .list-empty { grid-area: table; }
+    .list-foot { grid-area: foot; }
+
+    /* 件数｜条件の札（余りの幅で折り返す）｜切り替え */
+    .list-status {
+      display: grid;
+      gap: 0.75rem;
+      grid-area: status;
+      grid-template-columns: max-content minmax(0, 1fr) max-content;
+      min-block-size: 2.75rem;
+    }
+
+    .list-count {
+      grid-column: 1;
+      margin: 0;
+    }
+
+    .list-conditions {
+      gap: 0.25rem 0.5rem;
+      grid-column: 2;
+      inline-size: auto;
+      order: 0;
+    }
+
+    .list-status .view-switch {
+      grid-column: 3;
+      grid-row: 1;
+      order: 0;
+    }
+  }
+
+  /* xl 以上: 件数を見出しの隣に、検索と絞り込みを 1 行に置く。検索と絞り込みは同じ場所に重ね、絞り込みを検索の幅だけ右へずらす
+     （列で分けると、見出しの列が検索の幅まで広がって、件数が見出しから離れる） */
+  @media (width >= 80rem) {
+    .list-layout {
+      grid-template-areas:
+        "tabs tabs tabs"
+        "title status actions"
+        "summary summary summary"
+        "filters filters filters"
+        "before before before"
+        "table table table"
+        "foot foot foot";
+    }
+
+    .list-search {
+      align-self: start;
+      grid-area: filters;
+      inline-size: 22.5rem;
+      margin-block: 0.5rem;
+    }
+
+    .list-filters {
+      padding-block: 0.5rem;
+    }
+
+    .list-search ~ .list-results .list-filters {
+      margin-inline-start: 23rem;
+    }
+  }
+
   /* 一覧の表の包みと列幅（種類は Admin::List の説明を参照）。「中央」と「全幅」で表の幅が変わるので、画面でなく表の幅で切り替える。
      89rem 未満は名前の列を割合で取り、幅のない列が残りを等分する */
   .list-table {
@@ -597,6 +760,19 @@
     min-block-size: 3rem;
   }
 
+  /* 表の見出しをヘッダーの下に留める。包みが overflow: auto や hidden だと包みの中で留まるので、clip にする（角丸も切れる） */
+  @media (width >= 48rem) {
+    .list-table {
+      overflow: clip;
+    }
+
+    .record-table thead th {
+      inset-block-start: var(--header-height);
+      position: sticky;
+      z-index: 5;
+    }
+  }
+
   /* 一覧の行: タイトルのリンクを行ぜんぶに広げる。行の中のほかのリンク（未紐付けなど）は row-action で上に出す */
   .record-table tbody tr { position: relative; }
   .record-table tbody tr:hover { background: var(--color-row-hover); }
@@ -606,6 +782,18 @@
   .row-link:focus-visible { outline: none; }
   .row-link:focus-visible::after { outline: 2px solid var(--color-primary); outline-offset: -2px; }
   .row-action { position: relative; z-index: 1; }
+
+  /* 行の中のほかのリンクは、行の高さいっぱいと左右 12px まで押せるようにする。大きめに広げて、セルで切る（行の高さは一定でないため）。
+     セルの幅いっぱいにはしない（行を押したつもりで、別の画面へ行ってしまう） */
+  .record-table td:has(> .row-action) {
+    overflow: clip;
+  }
+
+  .row-action::after {
+    content: "";
+    inset: -1.5rem -0.75rem;
+    position: absolute;
+  }
 
   /* 横に流れる表の包み。中身は表 1 つだけにする（flex なので、ほかの要素は表の横に並ぶ）。端の向こうに列が続くときだけ、
      その端に影を出す（入力が端まで続くので fade ではなく影）。影は両端の疑似要素を sticky で表示域の端に留め、スクロールの
@@ -761,9 +949,69 @@
   /* 押すと外れる、一覧の条件の札 */
   .condition-chip {
     cursor: pointer;
+    max-inline-size: 100%;
 
     &:hover {
       background: var(--color-base-200);
+    }
+
+    .admin-icon {
+      block-size: 0.75rem;
+      inline-size: 0.75rem;
+    }
+  }
+
+  /* 一覧の検索窓。md 以上は、並ぶ絞り込みのボタンと同じ 32px にする */
+  .list-search .input {
+    inline-size: 100%;
+  }
+
+  @media (width >= 48rem) {
+    .list-search .input {
+      block-size: 2rem;
+    }
+  }
+
+  /* 一覧の表の線と見出し。既定の線（本文の色の 5%）は、行を詰めると見分けにくい */
+  .record-table thead th,
+  .record-table tbody tr:not(:last-child) > td {
+    border-block-end: 1px solid var(--color-base-300);
+  }
+
+  .record-table thead th {
+    background: var(--color-base-200);
+    font-size: var(--text-xs);
+  }
+
+  .record-table thead .admin-icon {
+    block-size: 0.75rem;
+    inline-size: 0.75rem;
+  }
+
+  /* 一覧の表の密度。14px と 12px の 2 行が 44px に収まる。入力欄の並ぶ一括編集の表（record-table ではない）は詰めない */
+  @media (width >= 48rem) {
+    .record-table thead th {
+      block-size: var(--list-head-height);
+      padding: 0 0.75rem;
+    }
+
+    .record-table tbody td {
+      block-size: 2.75rem;
+      line-height: 1.3;
+      padding: 0.1875rem 0.75rem;
+    }
+
+    .record-table tbody td .text-xs {
+      line-height: 1rem;
+    }
+
+    /* 名前と 2 行目の間の gap-0.5 */
+    .record-table tbody td > .grid {
+      row-gap: 0;
+    }
+
+    .record-table .row-link {
+      font-weight: 600;
     }
   }
 }

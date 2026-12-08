@@ -102,8 +102,15 @@ export default class extends Controller {
     }
   }
 
+  // 表の見出しは上に留まるので、下まで読んでから並べ替えられる。新しい結果は先頭から見せる
+  showFirstRow() {
+    const table = this.frameTarget.querySelector('[role="region"]')
+    if (table && table.getBoundingClientRect().top < 0) table.scrollIntoView()
+  }
+
   // 枠が新しくなったら、検索窓を枠の検索語にそろえる（検索語のチップで外したときなど）。打っている最中は触らない
   loaded() {
+    this.showFirstRow()
     this.restoreFocus()
     if (!this.hasInputTarget || document.activeElement === this.inputTarget) return
 

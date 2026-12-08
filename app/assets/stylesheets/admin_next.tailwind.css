@@ -88,4 +88,6 @@
   --sidebar-width: 13rem; /* --adm-side-w */
   /* 中央に置くときのページの幅。配信曲の列の合計（89rem）と、表の枠線が収まる */
   --page-width: 90rem;
+  /* 一覧の表の見出し（md 以上はヘッダーの下に留める） */
+  --list-head-height: 2rem;
 }
