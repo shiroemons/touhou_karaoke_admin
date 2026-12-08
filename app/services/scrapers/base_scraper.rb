@@ -50,6 +50,11 @@ module Scrapers
 
       @browser_manager.restart
       @browser_use_count = 0
+    rescue Ferrum::Error => e
+      # 曲の処理は終わっているので、後始末の失敗をその曲の失敗に数えない。ブラウザは手放し、次の曲で起動し直す
+      Rails.logger.warn("ブラウザの後始末に失敗したため、次の処理で起動し直します: #{e.class}: #{e.message}")
+      @browser_manager.close
+      @browser_use_count = 0
     end
 
     def save_song(song_attrs)

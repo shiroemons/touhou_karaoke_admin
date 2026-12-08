@@ -135,6 +135,16 @@ module Scrapers
       BaseScraper.const_set(:SCRAPING_BROWSER_MAX_USES, original_max_uses)
     end
 
+    test 'track_browser_use lets go of a crashed browser without raising' do
+      fake_manager = FakeBrowserManager.new(persistent: true)
+      fake_manager.define_singleton_method(:reset_session) { raise Ferrum::DeadBrowserError }
+      scraper = TestScraper.new(browser_manager: fake_manager)
+
+      assert_nothing_raised { scraper.call_track_browser_use }
+
+      assert_equal 1, fake_manager.close_calls
+    end
+
     test 'track_browser_use restarts the browser and resets the counter once the limit is reached' do
       original_max_uses = BaseScraper::SCRAPING_BROWSER_MAX_USES
       BaseScraper.send(:remove_const, :SCRAPING_BROWSER_MAX_USES)
