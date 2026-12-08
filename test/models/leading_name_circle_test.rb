@@ -21,6 +21,17 @@ class LeadingNameCircleTest < ActiveSupport::TestCase
     assert_equal other, circle_for('発熱巫女〜ず feat.ランコ')
   end
 
+  # 「女」と「f」の間は、正規表現の単語の境目（\b）にならない
+  test 'cuts before feat even without a space, but not inside a word' do
+    circle = Circle.create!(name: '豚乙女')
+    Circle.create!(name: 'de')
+    Circle.create!(name: 'Cra')
+
+    assert_equal circle, circle_for('豚乙女feat.ランコ')
+    assert_equal circle, circle_for('豚乙女ｆｔ．ランコ')
+    %w[defeat Craft 豚乙女feature].each { |name| assert_nil circle_for(name), name }
+  end
+
   test 'prefers the longest name when the circle name has a delimiter in it' do
     short = Circle.create!(name: 'EastNewSound')
     long = Circle.create!(name: 'EastNewSound×Halozy')

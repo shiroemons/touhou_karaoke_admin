@@ -148,5 +148,16 @@ module Admin
 
       assert_not DisplayArtistCircles.new(artist, actor_name: 'tester').link_if_empty(@old)
     end
+
+    test 'link_if_empty skips a circle deleted in the meantime' do
+      artist = create_display_artist
+      circle = Circle.create!(name: '消されるサークル')
+      Circle.find(circle.id).destroy!
+
+      assert_no_difference -> { ChangeLog.count } do
+        assert_not DisplayArtistCircles.new(artist, actor_name: 'tester').link_if_empty(circle)
+      end
+      assert_empty artist.reload.circles
+    end
   end
 end

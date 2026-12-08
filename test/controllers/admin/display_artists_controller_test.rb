@@ -349,7 +349,7 @@ module Admin
       get operation_admin_display_artists_path(operation: 'link_leading_name_circles')
 
       assert_response :success
-      assert_equal [lost_word, buta].map(&:id).sort, css_select('input[name="target_ids[]"][checked]').pluck('value').sort
+      assert_equal LeadingNameCircle.candidates.map(&:id).sort, css_select('input[name="target_ids[]"][checked]').pluck('value').sort
       assert_select "tr[data-admin-target=\"#{lost_word.id}\"]", text: /東方LostWord feat\.ランコ.*東方LostWord/m
       assert_select "tr[data-admin-target=\"#{buta.id}\"]", text: /豚乙女 × ランコ.*豚乙女/m
       assert_select 'button[type="submit"]', text: /実行する（2件）/
@@ -370,16 +370,35 @@ module Admin
 
       # 対象でないアーティストの ID が来ても、付けない。名前からサークルを作ることもない
       assert_no_difference -> { Circle.count } do
-        post operation_admin_display_artists_path(operation: 'link_leading_name_circles'), params: { target_ids: [checked.id, changed.id, other.id] }
+        post operation_admin_display_artists_path(operation: 'link_leading_name_circles'),
+             params: { target_ids: [checked, changed, other].map { |artist| "#{artist.id}:#{circle.id}" } }
       end
 
       assert_redirected_to admin_display_artists_path(q: '豚乙女')
       follow_redirect!
-      assert_select '[data-admin-flash="notice"]', text: '1件のアーティストにサークルを紐づけました。2件は、ページを開いたあとに対象から外れたので、変えていません。'
+      assert_select '[data-admin-flash="notice"]', text: '1件のアーティストにサークルを紐づけました。2件は、ページを開いたあとに対象や付けるサークルが変わったので、変えていません。'
       assert_equal [checked], circle.display_artists.to_a
       assert_empty unchecked.reload.circles
       assert_equal [manual], changed.reload.circles.to_a
       assert_equal [[checked.id, 'Anonymous user']], ChangeLog.where(resource_key: 'display_artist').pluck(:record_id, :actor_name)
+    end
+
+    # 画面で確かめたサークルだけを付ける
+    test 'the leading-name circle operation never links a circle other than the one shown' do
+      artist = create_display_artist(name: '豚乙女 × 幽閉サテライト feat.ランコ')
+      Circle.create!(name: '豚乙女')
+      get operation_admin_display_artists_path(operation: 'link_leading_name_circles')
+      shown = css_select('input[name="target_ids[]"]').pluck('value')
+      # ページを開いたあとに、もっと長く一致するサークルができた
+      Circle.create!(name: '豚乙女×幽閉サテライト')
+
+      assert_no_difference [-> { DisplayArtistsCircle.count }, -> { ChangeLog.count }] do
+        post operation_admin_display_artists_path(operation: 'link_leading_name_circles'), params: { target_ids: shown }
+      end
+
+      follow_redirect!
+      assert_select '[data-admin-flash="notice"]', text: '変更はありませんでした。1件は、ページを開いたあとに対象や付けるサークルが変わったので、変えていません。'
+      assert_empty artist.reload.circles
     end
 
     test 'the leading-name circle operation links nothing when nothing is checked' do

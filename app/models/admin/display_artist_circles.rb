@@ -29,6 +29,9 @@ module Admin
     # サークルがまだなければ付けて、付けたかを返す。押さえてから確かめるので、対象を読んだあとに手で付けたサークルには足さない
     def link_if_empty(circle)
       add([circle], only_empty: true)
+    rescue ActiveRecord::InvalidForeignKey
+      # 対象を読んだあとに、サークルが消された。1 組ずつ付けるので、残りは続ける
+      false
     end
 
     # まだ付いていないサークルだけを足して、足したかを返す。いまのサークルは外さない

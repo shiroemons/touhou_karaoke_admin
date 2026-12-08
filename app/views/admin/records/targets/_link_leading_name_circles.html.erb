@@ -14,7 +14,7 @@
       <% artist = target.artist %>
       <% input_id = "admin-target-#{artist.id}" %>
       <tr data-admin-target="<%= artist.id %>">
-        <td class="checklist-check"><%= check_box_tag "target_ids[]", artist.id, true, id: input_id, class: "checkbox checkbox-sm", data: { checklist_target: "item" } %></td>
+        <td class="checklist-check"><%= check_box_tag "target_ids[]", target.id, true, id: input_id, class: "checkbox checkbox-sm", data: { checklist_target: "item" } %></td>
         <td>
           <div class="grid min-w-0 gap-0.5">
             <label for="<%= input_id %>" class="row-link wrap-anywhere font-medium"><%= artist.name %></label>
