@@ -28,7 +28,8 @@ module Admin
         search_placeholder: options.fetch(:search_placeholder, nil),
         searchable: options.fetch(:searchable, true),
         tabs: options.fetch(:tabs, []),
-        summary: options.fetch(:summary, nil)
+        summary: options.fetch(:summary, nil),
+        bulk: options.fetch(:bulk, nil)
       )
     end
 

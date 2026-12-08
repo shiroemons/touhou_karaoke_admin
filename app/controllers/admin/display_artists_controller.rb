@@ -28,7 +28,27 @@ module Admin
       end
     end
 
+    # 一覧で選んだアーティスト（record_ids[]）全部に、サークルを足す。サークルの値の形は circles と同じ。
+    # 送るのは一覧のダイアログ（admin/records/bulk/_circles）だけ。できたら一覧をその場で読み直し、できなければダイアログの中に理由を出す
+    def bulk_circles
+      authorize DisplayArtist, :update?
+      input = params.fetch(:circles, {}).permit(ids: [], new_names: [])
+      authorize Circle, :create? if input[:new_names].present?
+
+      artists = policy_scope(DisplayArtist).where(id: Array(params[:record_ids]).grep(String))
+      result = BulkDisplayArtistCircles.new(artists, actor_name: current_user.name).add(ids: input[:ids], new_names: input[:new_names])
+      return refresh_after_edit_dialog(bulk_circles_notice(result)) if result.ok?
+
+      render turbo_stream: turbo_stream.update(Admin::RecordsHelper::BULK_ERROR, html: helpers.safe_join(result.errors, helpers.tag.br)), status: :unprocessable_content
+    end
+
     private
+
+    def bulk_circles_notice(result)
+      names = result.circle_names.map { |name| "「#{name}」" }.join
+      unchanged = "#{result.unchanged_count}件は、もう付いていたので、そのままです。" if result.unchanged_count.positive?
+      "#{result.added_count}件のアーティストに#{names}を付けました。#{unchanged}"
+    end
 
     def set_record_for_circles
       set_record

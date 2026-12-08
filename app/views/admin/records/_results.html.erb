@@ -80,6 +80,9 @@
         <caption id="admin-list-caption" class="sr-only"><%= resource.label %>の一覧（<%= continuous ? "下まで読むと続きを読み込みます" : "#{list.page_label} ページ" %>）</caption>
         <thead>
           <tr>
+            <% if resource.list.bulk %>
+              <th scope="col" class="select-cell"><label class="row-action"><%= check_box_tag nil, nil, false, id: nil, class: "checkbox checkbox-sm", autocomplete: "off", aria: { label: "表示中の行をすべて選ぶ" }, data: { checklist_target: "all", action: "checklist#toggleAll" } %></label></th>
+            <% end %>
             <% list.columns.each do |column| %>
               <% sorted = list.sorted_direction(column) %>
               <%= tag.th(scope: "col", class: admin_list_column_class(column), aria: { sort: { asc: "ascending", desc: "descending" }[sorted] }) do %>

@@ -15,6 +15,7 @@ import OriginalSongPickerController from "./admin_next/controllers/original_song
 import PreferenceController from "./admin_next/controllers/preference_controller"
 import ProgressPollController from "./admin_next/controllers/progress_poll_controller"
 import SearchInputController from "./admin_next/controllers/search_input_controller"
+import SelectionDialogController from "./admin_next/controllers/selection_dialog_controller"
 import ToastsController from "./admin_next/controllers/toasts_controller"
 
 // data-turbo-confirm は、ブラウザの confirm ではなく画面の <dialog> で確かめる
@@ -35,4 +36,5 @@ application.register("original-song-picker", OriginalSongPickerController)
 application.register("preference", PreferenceController)
 application.register("progress-poll", ProgressPollController)
 application.register("search-input", SearchInputController)
+application.register("selection-dialog", SelectionDialogController)
 application.register("toasts", ToastsController)

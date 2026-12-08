@@ -19,6 +19,7 @@ module Admin
   # - searchable: 検索窓を出すか（全件を出す短い一覧は false）
   # - tabs: 一覧の上に出す、同じ仲間の一覧への切り替え（リソースキーの並び。状態は持たないただのリンク）
   # - summary: 一覧の上に出す要約（admin/records/summaries/_<名前> のパーシャル）。一覧の条件に関係なく全体を出す
+  # - bulk: 行をチェックで選んで、まとめて行うこと（admin/records/bulk/_<名前> のパーシャル）。あれば表の先頭にチェックの列を出す
   List = Data.define(:columns, :segment, :chips, :more, :select, :includes, :header_links, :empty_links, :per_page, :search_placeholder,
-                     :searchable, :tabs, :summary)
+                     :searchable, :tabs, :summary, :bulk)
 end

@@ -9,6 +9,7 @@ module Admin
       def display_artist_list
         list(
           search_placeholder: 'アーティスト名・読み',
+          bulk: :circles,
           columns: [
             column(:name, label: 'アーティスト', priority: :primary, sort: :name, cell: :display_artist_name, width: :main),
             column(:circles, label: 'サークル', priority: :primary, cell: :display_artist_circles),

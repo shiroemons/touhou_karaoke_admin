@@ -287,6 +287,57 @@ module Admin
       assert_select '[data-admin-flash="notice"]', text: /TSVは出力していません/
     end
 
+    # --- 一覧で選んで、サークルをまとめて付ける ---
+
+    test 'the list has a checkbox on every row, also in the rows read on' do
+      artist = create_display_artist(name: '選べるアーティスト')
+
+      get admin_display_artists_path
+
+      assert_select 'th.select-cell input[aria-label="表示中の行をすべて選ぶ"]', 1
+      assert_select "tr[data-admin-record='#{artist.id}'] input[type='checkbox'][name='record_ids[]'][form='admin-bulk'][value='#{artist.id}']:not([checked])", 1
+      assert_select "form#admin-bulk[action='#{bulk_circles_admin_display_artists_path}'][method='post']", 1
+      # 1 件も選んでいない間は、バーを出さない
+      assert_select '.selection-bar[hidden]', 1
+
+      get admin_display_artists_path, headers: { ResourcesController::CONTINUATION_HEADER => 'true' }
+      assert_select "input[name='record_ids[]'][value='#{artist.id}']", 1
+    end
+
+    test 'lists without a bulk action have no checkboxes' do
+      Circle.create!(name: '選べないサークル')
+
+      get admin_circles_path
+
+      assert_select '.select-cell, .selection-bar, #admin-bulk', 0
+    end
+
+    test 'the chosen artists get the circles, and the list is refreshed in place' do
+      chosen = [create_display_artist, create_display_artist]
+      other = create_display_artist
+      circle = Circle.create!(name: '前からのサークル')
+      chosen.last.circles << circle
+
+      post bulk_circles_admin_display_artists_path, params: { record_ids: chosen.map(&:id), circles: { ids: [circle.id] } }, as: :turbo_stream
+
+      assert_response :success
+      assert_select 'turbo-stream[action="refresh"][method="morph"][scroll="preserve"]', 1
+      assert_select '[data-toasts-message]', text: '1件のアーティストに「前からのサークル」を付けました。1件は、もう付いていたので、そのままです。'
+      assert_equal chosen.map(&:id).sort, circle.display_artists.ids.sort
+      assert_empty other.reload.circles
+    end
+
+    test 'a refused bulk change tells why in the dialog' do
+      artist = create_display_artist
+
+      assert_no_difference -> { DisplayArtistsCircle.count } do
+        post bulk_circles_admin_display_artists_path, params: { record_ids: [artist.id] }, as: :turbo_stream
+      end
+
+      assert_response :unprocessable_content
+      assert_select 'turbo-stream[action="update"][target="admin-bulk-error"]', text: /付けるサークルを、候補から選んでください。/
+    end
+
     test 'the leading-name circle page lists every candidate checked, for any registered circle' do
       lost_word = create_display_artist(name: '東方LostWord feat.ランコ', karaoke_type: 'JOYSOUND')
       buta = create_display_artist(name: '豚乙女 × ランコ')

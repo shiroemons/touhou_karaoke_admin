@@ -795,6 +795,29 @@
     position: absolute;
   }
 
+  /* 一覧で選んだ行の件数と、まとめて行うこと。1 件でも選んでいる間、画面の下に留める */
+  .selection-bar {
+    align-items: center;
+    background: var(--color-base-100);
+    border: 1px solid var(--color-control);
+    border-radius: var(--radius-box);
+    box-shadow: var(--shadow-raised);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    inline-size: fit-content;
+    inset-block-end: max(1rem, env(safe-area-inset-bottom));
+    margin: 1rem auto 0;
+    max-inline-size: 100%;
+    padding: 0.5rem 0.75rem;
+    position: sticky;
+    z-index: 10;
+  }
+
+  .record-table tbody tr:has(> .select-cell :checked) {
+    background: var(--color-row-selected);
+  }
+
   /* 対象を選んで実行する表（admin/records/_operation_targets）。パネルの端まで広げ、実行のボタンは画面の下に留める
      （最後の行まで下りなくても、外したらすぐ押せるように）。外した行は文字を薄くして、付かないことを見せる */
   .checklist {
@@ -1056,5 +1079,12 @@
   .checklist .checklist-check {
     inline-size: calc(var(--checklist-padding) + 2rem);
     padding-inline: var(--checklist-padding) 0;
+  }
+
+  /* 一覧の行を選ぶチェックの列 */
+  .record-table .select-cell {
+    inline-size: 2.75rem;
+    overflow: clip;
+    padding-inline: 0.75rem 0;
   }
 }

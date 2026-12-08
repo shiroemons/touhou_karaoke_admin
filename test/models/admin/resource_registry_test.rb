@@ -230,6 +230,7 @@ module Admin
         list = resource.list
         where = "#{resource.key}.list"
         assert lookup.exists?("admin/records/details/#{resource.key}", [], true), "#{where}: the detail partial is missing"
+        assert lookup.exists?("admin/records/bulk/#{list.bulk}", [], true), "#{where}: bulk #{list.bulk} is missing" if list.bulk
 
         list.columns.each do |column|
           assert lookup.exists?("admin/records/cells/#{column.cell}", [], true), "#{where}.#{column.key}: cell #{column.cell} is missing" if column.cell

@@ -22,8 +22,10 @@ export default class extends Controller {
     this.activeIndex = -1
     this.requestSequence = 0
     this.submitLabel = this.submitTarget.textContent
+    // 開いているときだけ閉じる。ダイアログを開くボタンのクリックは、欄にフォーカスが移ったあとでここに届くので、
+    // いつも閉じると、始まったばかりの候補の取得まで止めてしまう（欄を離れたときの後始末は blur がする）
     this.closeOnOutsideClick = (event) => {
-      if (!this.element.contains(event.target)) this.close()
+      if (!this.optionsTarget.hidden && !this.element.contains(event.target)) this.close()
     }
     document.addEventListener("click", this.closeOnOutsideClick)
     this.updateSubmitLabel()

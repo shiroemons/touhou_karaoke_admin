@@ -7,6 +7,9 @@ module Admin
     LIST_FORM = 'admin-search'
     # 編集のダイアログ（admin/ui/_edit_dialog）の中の枠。編集ボタンはこの枠に編集ページを読み込ませる
     EDIT_DIALOG_FRAME = 'admin-edit-dialog-frame'
+    # 一覧で選んだ行を送るフォームと、その中のエラーの置き場（admin/records/bulk）。行のチェックは枠の中にあるので、form 属性でフォームにつなぐ
+    BULK_FORM = 'admin-bulk'
+    BULK_ERROR = 'admin-bulk-error'
     PRIORITY_CLASSES = { primary: nil, secondary: 'hidden md:table-cell', wide: 'hidden xl:table-cell' }.freeze
     # 配信曲の「外部」列: 列 => [短い名前, 読み上げる名前]
     SONG_SERVICES = {

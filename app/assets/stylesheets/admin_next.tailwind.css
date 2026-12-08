@@ -68,6 +68,7 @@
   --color-muted: light-dark(#565a60, #a3a7ad); /* --adm-ink-2 */
   --color-placeholder: light-dark(#666a70, #8a8e95); /* --adm-ink-3 */
   --color-row-hover: var(--color-base-200); /* --adm-sunken */
+  --color-row-selected: color-mix(in oklab, var(--color-primary) 10%, var(--color-base-100));
   /* 種別の色（向こうの --adm-svc-* の役）。点と棒だけに使い、文字には使わない（赤い文字はホバーした行とダークで 4.5:1 を切る）。
      DAM は黒（オーナーのイメージで、公開側の検索サイトの DAM と同じ）で、ダークの地には溶けるので白に反転する。
      JOYSOUND はサイトのヘッダー、うたスキはミュージックポストのロゴの公式の赤。うたスキは JOYSOUND の一部なので

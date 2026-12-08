@@ -41,6 +41,7 @@ Rails.application.routes.draw do
       post :operation, on: :collection
       get :operation_progress, on: :collection
       patch :circles, on: :member
+      post :bulk_circles, on: :collection
     end
     resources :dam_songs do
       get :operation, on: :collection

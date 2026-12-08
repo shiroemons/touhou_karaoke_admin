@@ -1,0 +1,15 @@
+<%# サークルを検索して選ぶ欄（circle-picker のフォームの中に置く）。フォーカスしただけで名前順の候補が出て、なければその場で新しく足せる。
+    値はチップの中の隠し値で送る：登録済みは circles[ids][]、新しいサークルは circles[new_names][]。
+    locals: (circles:, options_class:, autofocus: false)。options_class は候補の一覧の置き方（ダイアログの中では、重ねると切れるので流れの中に置く） %>
+<ul class="flex flex-wrap gap-1.5 empty:hidden" aria-label="選んだサークル" data-circle-picker-target="chips"><% circles.each do |circle| %><%= render "admin/records/details/circle_chip", id: circle.id, name: circle.name %><% end %></ul>
+<label class="text-sm font-medium" for="admin-circle-search">サークルを検索して追加（見つからなければ、新しく追加できます）</label>
+<div class="relative">
+  <input type="text" id="admin-circle-search" class="input w-full" autocomplete="off" placeholder="サークルを検索"<%= " autofocus" if local_assigns[:autofocus] %>
+         role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="admin-circle-options" aria-describedby="admin-circle-status"
+         data-circle-picker-target="input"
+         data-action="focus->circle-picker#search input->circle-picker#search keydown->circle-picker#keydown blur->circle-picker#close">
+  <ul id="admin-circle-options" role="listbox" aria-label="サークルの候補" hidden
+      class="<%= options_class %> mt-1 grid overflow-y-auto rounded-lg border border-base-300 bg-base-100 p-1.5"
+      data-circle-picker-target="options" data-action="mousedown->circle-picker#keepFocus click->circle-picker#choose"></ul>
+</div>
+<p id="admin-circle-status" class="min-h-4 text-xs text-muted" role="status" aria-live="polite" data-circle-picker-target="status"></p>
