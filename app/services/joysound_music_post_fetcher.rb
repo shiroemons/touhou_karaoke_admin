@@ -18,7 +18,7 @@ class JoysoundMusicPostFetcher
     end
 
     def fetch_music_post_song_joysound_url(progress: nil)
-      browser = Ferrum::Browser.new(timeout: 10, window_size: [1440, 2000], browser_options: { 'no-sandbox': nil }, pending_connection_errors: true)
+      browser = Ferrum::Browser.new(timeout: 10, window_size: [1440, 2000], browser_options: { 'no-sandbox': nil })
       search_option = "?sortOrder=new&orderBy=desc&startIndex=0#songList"
 
       artist_names = JoysoundMusicPost.where(joysound_url: [nil, ""]).distinct.pluck(:artist)
@@ -33,7 +33,7 @@ class JoysoundMusicPostFetcher
       display_artists.each.with_index(1) do |display_artist, index|
         reporter&.advance(current: index - 1, total: total_count, force: true)
         url = display_artist.url + search_option
-        browser.goto(url)
+        browser.go_to!(url)
         sleep(1.0)
 
         loop do

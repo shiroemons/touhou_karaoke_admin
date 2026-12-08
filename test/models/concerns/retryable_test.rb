@@ -54,6 +54,26 @@ class RetryableTest < ActiveSupport::TestCase
     assert_equal 3, attempt
   end
 
+  test 'ページの読み込みの時間切れと、読み取り中のページの移動はリトライ対象になる' do
+    stub_sleep_and_rand(DummyRetryable)
+    errors = [
+      Ferrum::NavigationTimeoutError.new('https://example.com'),
+      Ferrum::NodeNotFoundError.new({ 'message' => 'No node with given id found' }),
+      Ferrum::ExecutionContextDestroyedError.new({ 'message' => 'Inspected target navigated or closed' }),
+      Ferrum::ForeignObjectError.new({ 'message' => 'Argument should belong to the same JavaScript world as target object' })
+    ]
+
+    errors.each do |error|
+      attempt = 0
+      DummyRetryable.with_retry(max_retries: 1) do
+        attempt += 1
+        raise error if attempt == 1
+      end
+
+      assert_equal 2, attempt, "#{error.class} で開き直すこと"
+    end
+  end
+
   test '最大リトライ回数を超えると元の例外がraiseされる' do
     stub_sleep_and_rand(DummyRetryable)
 

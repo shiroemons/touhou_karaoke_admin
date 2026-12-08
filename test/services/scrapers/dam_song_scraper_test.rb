@@ -8,7 +8,7 @@ module Scrapers
     class FailingBrowser
       attr_reader :quit_called
 
-      def goto(_url)
+      def go_to!(_url)
         raise 'navigation failed'
       end
 

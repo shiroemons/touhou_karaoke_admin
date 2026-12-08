@@ -2,14 +2,14 @@ require 'test_helper'
 require 'support/html_browser_manager'
 
 class JoysoundMusicPostTest < ActiveSupport::TestCase
-  FakeJoysoundBrowser = Struct.new(:pages, :current_url, :quit_called, :screenshot_path, keyword_init: true) do
-    def goto(url)
-      self.current_url = url
+  FakeJoysoundBrowser = Struct.new(:pages, :url, :quit_called, :screenshot_path, keyword_init: true) do
+    def go_to!(url)
+      self.url = url
       pages.fetch(url)
     end
 
     def css(selector)
-      pages.fetch(current_url).fetch(selector, [])
+      pages.fetch(url).fetch(selector, [])
     end
 
     def screenshot(path:)

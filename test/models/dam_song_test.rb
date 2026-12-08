@@ -6,9 +6,9 @@ class DamSongTest < ActiveSupport::TestCase
       self
     end
 
-    def goto(_url); end
+    def go_to!(_url); end
 
-    def wait_for_idle(duration:); end
+    def wait_idle(interval:); end
 
     def css(_selector)
       raise Ferrum::NodeNotFoundError, 'missing list'

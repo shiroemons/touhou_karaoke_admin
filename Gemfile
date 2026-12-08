@@ -38,7 +38,7 @@ end
 gem 'acts_as_list'
 gem 'algoliasearch-rails'
 gem 'csv'
-gem 'ferrum'
+gem 'ferrum', '~> 1.0'
 gem 'ostruct'
 gem 'parallel', '~> 2.1'
 gem 'pundit'

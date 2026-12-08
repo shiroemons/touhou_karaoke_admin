@@ -30,9 +30,9 @@ module Scrapers
     end
 
     def fetch_song_direct(url:)
-      browser = Ferrum::Browser.new(timeout: 30, window_size: [1440, 900], browser_options: { 'no-sandbox': nil }, pending_connection_errors: true)
-      browser.goto(url)
-      browser.network.wait_for_idle(duration: 1.0)
+      browser = Ferrum::Browser.new(timeout: 30, window_size: [1440, 900], browser_options: { 'no-sandbox': nil })
+      browser.go_to!(url)
+      browser.network.wait_idle(interval: 1.0)
 
       display_title = browser.at_css(DIRECT_TITLE_SELECTOR)&.text
       return if display_title.blank?

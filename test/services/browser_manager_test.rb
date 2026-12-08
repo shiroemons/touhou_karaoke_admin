@@ -2,29 +2,41 @@ require 'test_helper'
 
 class BrowserManagerTest < ActiveSupport::TestCase
   class FakeNetwork
-    attr_reader :clear_calls, :wait_for_idle_calls
+    attr_reader :clear_traffic_calls, :wait_idle_calls
 
     def initialize
-      @clear_calls = []
-      @wait_for_idle_calls = []
+      @clear_traffic_calls = 0
+      @wait_idle_calls = []
     end
 
-    def clear(type)
-      @clear_calls << type
+    def clear_traffic
+      @clear_traffic_calls += 1
     end
 
-    def wait_for_idle(duration:, timeout: nil)
-      @wait_for_idle_calls << { duration:, timeout: }
+    def wait_idle(interval:, timeout: nil)
+      @wait_idle_calls << { interval:, timeout: }
+    end
+  end
+
+  class FakeContexts
+    attr_reader :reset_calls
+
+    def initialize
+      @reset_calls = 0
+    end
+
+    def reset
+      @reset_calls += 1
     end
   end
 
   class FakeBrowser
-    attr_reader :quit_calls, :reset_calls, :goto_calls, :network
+    attr_reader :quit_calls, :go_to_calls, :contexts, :network
 
     def initialize
       @quit_calls = 0
-      @reset_calls = 0
-      @goto_calls = []
+      @go_to_calls = []
+      @contexts = FakeContexts.new
       @network = FakeNetwork.new
     end
 
@@ -32,12 +44,8 @@ class BrowserManagerTest < ActiveSupport::TestCase
       @quit_calls += 1
     end
 
-    def reset
-      @reset_calls += 1
-    end
-
-    def goto(url)
-      @goto_calls << url
+    def go_to!(url)
+      @go_to_calls << url
     end
   end
 
@@ -47,8 +55,8 @@ class BrowserManagerTest < ActiveSupport::TestCase
     with_stubbed_browser_new(created) do
       manager = BrowserManager.new
 
-      manager.with_browser { |browser| browser.goto('https://example.com/1') }
-      manager.with_browser { |browser| browser.goto('https://example.com/2') }
+      manager.with_browser { |browser| browser.go_to!('https://example.com/1') }
+      manager.with_browser { |browser| browser.go_to!('https://example.com/2') }
 
       assert_equal 2, created.size
       assert(created.all? { |browser| browser.quit_calls == 1 })
@@ -62,8 +70,8 @@ class BrowserManagerTest < ActiveSupport::TestCase
     with_stubbed_browser_new(created) do
       manager = BrowserManager.new(persistent: true)
 
-      manager.with_browser { |browser| browser.goto('https://example.com/1') }
-      manager.with_browser { |browser| browser.goto('https://example.com/2') }
+      manager.with_browser { |browser| browser.go_to!('https://example.com/1') }
+      manager.with_browser { |browser| browser.go_to!('https://example.com/2') }
 
       assert_equal 1, created.size
       assert_equal 0, created.first.quit_calls
@@ -77,7 +85,7 @@ class BrowserManagerTest < ActiveSupport::TestCase
 
     with_stubbed_browser_new(created) do
       manager = BrowserManager.new(persistent: true)
-      manager.with_browser { |browser| browser.goto('https://example.com') }
+      manager.with_browser { |browser| browser.go_to!('https://example.com') }
 
       manager.close
 
@@ -91,7 +99,7 @@ class BrowserManagerTest < ActiveSupport::TestCase
 
     with_stubbed_browser_new(created) do
       manager = BrowserManager.new(persistent: true)
-      manager.with_browser { |browser| browser.goto('https://example.com') }
+      manager.with_browser { |browser| browser.go_to!('https://example.com') }
       first_browser = created.first
 
       manager.restart
@@ -107,12 +115,12 @@ class BrowserManagerTest < ActiveSupport::TestCase
 
     with_stubbed_browser_new(created) do
       manager = BrowserManager.new(persistent: true)
-      manager.with_browser { |browser| browser.goto('https://example.com') }
+      manager.with_browser { |browser| browser.go_to!('https://example.com') }
 
       manager.reset_session
 
-      assert_equal 1, created.first.reset_calls
-      assert_equal [:traffic], created.first.network.clear_calls
+      assert_equal 1, created.first.contexts.reset_calls
+      assert_equal 1, created.first.network.clear_traffic_calls
     end
   end
 
@@ -169,11 +177,11 @@ class BrowserManagerTest < ActiveSupport::TestCase
 
     with_stubbed_browser_new(created) do
       manager = BrowserManager.new(persistent: true)
-      manager.with_browser { manager.visit('https://example.com', wait_duration: 2.0) }
+      manager.with_browser { manager.visit('https://example.com', wait_interval: 2.0) }
 
       browser = created.first
-      assert_equal ['https://example.com'], browser.goto_calls
-      assert_equal [{ duration: 2.0, timeout: 10 }], browser.network.wait_for_idle_calls
+      assert_equal ['https://example.com'], browser.go_to_calls
+      assert_equal [{ interval: 2.0, timeout: 10 }], browser.network.wait_idle_calls
     end
   end
 
@@ -184,17 +192,17 @@ class BrowserManagerTest < ActiveSupport::TestCase
     with_stubbed_browser_new(created) do
       with_stubbed_rate_limiter_throttle(throttle_calls, yields: true) do
         manager = BrowserManager.new(persistent: true)
-        manager.with_browser { manager.visit('https://example.com', wait_duration: 2.0) }
+        manager.with_browser { manager.visit('https://example.com', wait_interval: 2.0) }
 
         browser = created.first
         assert_equal ['https://example.com'], throttle_calls
-        assert_equal ['https://example.com'], browser.goto_calls
-        assert_equal [{ duration: 2.0, timeout: 10 }], browser.network.wait_for_idle_calls
+        assert_equal ['https://example.com'], browser.go_to_calls
+        assert_equal [{ interval: 2.0, timeout: 10 }], browser.network.wait_idle_calls
       end
     end
   end
 
-  test 'visit does not goto/wait_for_idle unless ScrapingRateLimiter.throttle yields' do
+  test 'visit does not go_to!/wait_idle unless ScrapingRateLimiter.throttle yields' do
     created = []
     throttle_calls = []
 
@@ -205,8 +213,8 @@ class BrowserManagerTest < ActiveSupport::TestCase
 
         browser = created.first
         assert_equal ['https://example.com'], throttle_calls
-        assert_empty browser.goto_calls
-        assert_empty browser.network.wait_for_idle_calls
+        assert_empty browser.go_to_calls
+        assert_empty browser.network.wait_idle_calls
       end
     end
   end
@@ -226,8 +234,8 @@ class BrowserManagerTest < ActiveSupport::TestCase
   end
 
   # ScrapingRateLimiter.throttle をスタブし、visit が実際にそのブロック経由で
-  # goto/wait_for_idle を呼び出していることを検証できるようにする。
-  # yields: false の場合はブロックを呼ばず、goto等がthrottleの外側で呼ばれていないことを確認できる。
+  # go_to!/wait_idle を呼び出していることを検証できるようにする。
+  # yields: false の場合はブロックを呼ばず、go_to!等がthrottleの外側で呼ばれていないことを確認できる。
   def with_stubbed_rate_limiter_throttle(recorded_urls, yields:)
     original_throttle = ScrapingRateLimiter.method(:throttle)
     ScrapingRateLimiter.define_singleton_method(:throttle) do |url, &block|

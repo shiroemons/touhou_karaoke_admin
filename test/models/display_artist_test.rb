@@ -2,28 +2,28 @@ require 'test_helper'
 
 class DisplayArtistTest < ActiveSupport::TestCase
   FakeNetwork = Struct.new(:cleared) do
-    def wait_for_idle(duration: nil); end
+    def wait_idle(interval: nil); end
 
-    def clear(_type)
+    def clear_traffic
       self.cleared = true
     end
   end
 
-  FakeBrowser = Struct.new(:pages, :current_url, :network, :quit_called, keyword_init: true) do
-    def goto(url)
-      self.current_url = url
+  FakeBrowser = Struct.new(:pages, :url, :network, :quit_called, keyword_init: true) do
+    def go_to!(url)
+      self.url = url
       pages.fetch(url)
     end
 
     def at_css(selector)
-      return FakeBodyNode.new(pages.fetch(current_url).fetch(:body)) if selector == 'body'
+      return FakeBodyNode.new(pages.fetch(url).fetch(:body)) if selector == 'body'
 
       nil
     end
 
     def css(selector)
-      return pages.fetch(current_url).fetch(:links, []) if selector == 'a[href^="/web/search/artist/"]'
-      return pages.fetch(current_url).fetch(:paragraphs, []).map { |paragraph| FakeBodyNode.new(paragraph) } if selector == Scrapers::JoysoundArtistScraper::ARTIST_READING_SELECTOR
+      return pages.fetch(url).fetch(:links, []) if selector == 'a[href^="/web/search/artist/"]'
+      return pages.fetch(url).fetch(:paragraphs, []).map { |paragraph| FakeBodyNode.new(paragraph) } if selector == Scrapers::JoysoundArtistScraper::ARTIST_READING_SELECTOR
 
       []
     end
@@ -178,6 +178,34 @@ class DisplayArtistTest < ActiveSupport::TestCase
     assert_equal artist_url, registered_artist.url
     assert_equal 'イグザクトミュージックポストアーティスト', registered_artist.name_reading
     assert JoysoundMusicPost.exists?(artist: artist_name)
+    assert_not JoysoundMusicPost.exists?(artist: missing_artist_name)
+    assert browser.quit_called
+  end
+
+  test 'searches a music post artist again when the page navigates while being read' do
+    missing_artist_name = "Navigating Music Post Artist #{SecureRandom.hex(4)}"
+    JoysoundMusicPost.create!(
+      artist: missing_artist_name,
+      title: '削除対象曲',
+      producer: 'producer',
+      delivery_deadline_on: 1.month.from_now.to_date,
+      url: "https://musicpost.example/#{SecureRandom.hex(4)}"
+    )
+    search_url = DisplayArtist.joysound_artist_search_url(missing_artist_name)
+    browser = FakeBrowser.new(pages: { search_url => { body: '「該当データがありません」' } }, network: FakeNetwork.new)
+    interruptions = [Ferrum::ExecutionContextDestroyedError.new({ 'message' => 'Inspected target navigated or closed' })]
+    browser.define_singleton_method(:at_css) do |selector|
+      raise interruptions.shift if interruptions.any?
+
+      super(selector)
+    end
+
+    with_singleton_method(Ferrum::Browser, :new, ->(**_options) { browser }) do
+      DisplayArtist.register_joysound_music_post_artists
+    end
+
+    assert_empty interruptions
+    assert browser.network.cleared
     assert_not JoysoundMusicPost.exists?(artist: missing_artist_name)
     assert browser.quit_called
   end

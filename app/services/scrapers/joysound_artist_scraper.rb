@@ -133,22 +133,22 @@ module Scrapers
       rescue_count = 0
 
       begin
-        browser.goto(self.class.search_url(artist))
-        browser.network.wait_for_idle(duration: 1.0)
+        browser.go_to!(self.class.search_url(artist))
+        browser.network.wait_idle(interval: 1.0)
 
         if self.class.search_no_data?(browser)
           remove_missing_music_post_artist(artist)
         else
           upsert_music_post_artist(browser, artist)
         end
-      rescue Ferrum::NodeNotFoundError => e
+      rescue *STALE_PAGE_ERRORS => e
         rescue_count += 1
         if rescue_count > 3
           Admin::OperationLogger.log(level: :error, event: :external_fetch, action: :error, resource: :display_artist, name: artist, retry_count: rescue_count, max_retries: 3, error: e.message)
           browser.screenshot(path: "tmp/music_post_#{artist.tr('/', '／')}.png")
           error_artist << artist
         else
-          browser.network.clear(:traffic)
+          browser.network.clear_traffic
           Admin::OperationLogger.log(level: :warn, event: :external_fetch, action: :retry, resource: :display_artist, name: artist, retry_count: rescue_count, max_retries: 3, error: e.message)
           retry
         end
@@ -171,12 +171,12 @@ module Scrapers
 
       artist_url = self.class.absolute_joysound_url(artist_link.attribute("href").to_s)
 
-      browser.goto(artist_url)
-      browser.network.wait_for_idle(duration: 1.0)
+      browser.go_to!(artist_url)
+      browser.network.wait_idle(interval: 1.0)
       resolution = display_artist_resolver.resolve(
         name: artist,
         karaoke_type: "JOYSOUND(うたスキ)",
-        url: browser.current_url
+        url: browser.url
       )
       display_artist = resolution.artist
       display_artist.name_reading = self.class.name_reading(browser, artist)
