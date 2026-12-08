@@ -1,4 +1,6 @@
 class DisplayArtist < ApplicationRecord
+  include ParallelProcessor
+
   has_many :display_artists_circles, -> { order(:created_at, :id) }, dependent: :destroy, inverse_of: :display_artist
   has_many :circles, through: :display_artists_circles
   has_many :songs, dependent: :destroy

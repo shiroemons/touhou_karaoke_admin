@@ -2,7 +2,10 @@
 
 module Scrapers
   class JoysoundArtistScraper
-    ARTIST_READING_SELECTOR = "#jp-cmp-main > section:nth-child(2) > header > div.jp-cmp-h1-003-title > h1 > span"
+    include Retryable
+
+    # アーティスト名（h1）と同じ区画にある「(ヨミ)」。下に続く曲の一覧の文字は含めない
+    ARTIST_READING_SELECTOR = "main section:has(h1) p"
 
     def initialize(
       browser_manager_factory: BrowserManager.method(:new),
@@ -12,20 +15,18 @@ module Scrapers
       @display_artist_resolver = display_artist_resolver
     end
 
+    # 読めなかったアーティストは失敗として数え、残りを続ける（「変更なし」に紛れさせない）
     def fetch_artist_readings(progress: nil)
-      records = DisplayArtist.joysound.name_reading_empty
-      total_count = records.count
-      reporter = progress_reporter(progress, status: "JOYSOUNDアーティスト取得中", label: "JOYSOUNDアーティスト読みを取得しています")
-
-      with_browser(timeout: 30) do |browser|
-        records.each.with_index(1) do |display_artist, index|
-          Rails.logger.debug { "#{index}/#{total_count}: #{((index / total_count.to_f) * 100).floor}%" }
-          reporter&.advance(current: index - 1, total: total_count, force: true)
-          browser.goto(display_artist.url)
-          browser.network.wait_for_idle(duration: 1.0)
-          update_artist_reading(display_artist, browser)
-          reporter&.advance(current: index, total: total_count, force: true)
-        end
+      DisplayArtist.process_with_progress(
+        DisplayArtist.joysound.name_reading_empty.to_a,
+        label: "JOYSOUNDアーティスト読み",
+        progress:,
+        progress_options: { status: "JOYSOUNDアーティスト取得中", label: "JOYSOUNDアーティスト読みを取得しています" },
+        worker_factory: -> { browser_manager_factory.call({ timeout: 30 }, persistent: true) },
+        worker_teardown: ->(browser_manager) { browser_manager.close },
+        continue_on_error: true
+      ) do |display_artist, browser_manager|
+        update_artist_reading(display_artist, browser_manager)
       end
     end
 
@@ -69,7 +70,7 @@ module Scrapers
     end
 
     def self.name_reading(browser, artist)
-      reading = browser.css("main section p").map { |node| node.inner_text.to_s.strip }.find do |text|
+      reading = browser.css(ARTIST_READING_SELECTOR).map { |node| node.inner_text.to_s.strip }.find do |text|
         text.match?(/\A[（(].+[）)]\z/)
       end
       lines = browser.at_css("body")&.inner_text.to_s.lines.map(&:strip).compact_blank
@@ -99,13 +100,27 @@ module Scrapers
       Admin::ProgressReporter.new(progress:, status:, label:)
     end
 
-    def update_artist_reading(display_artist, browser)
-      artist_el = browser.at_css(ARTIST_READING_SELECTOR)
-      name_reading = artist_el&.inner_text&.gsub(/[（）]/, "")
-      return if name_reading.blank?
+    def update_artist_reading(display_artist, browser_manager)
+      with_retry(
+        errors: RETRYABLE_ERRORS + [BaseScraper::PageNotReadyError],
+        on_retry: ->(error, _count) { browser_manager.restart if error.is_a?(Ferrum::DeadBrowserError) }
+      ) do
+        browser_manager.with_browser do |browser|
+          browser_manager.visit(display_artist.url)
+          name_reading = self.class.name_reading(browser, display_artist.name)
 
-      Rails.logger.debug(name_reading)
-      display_artist.update!(name_reading:)
+          if name_reading.present?
+            display_artist.update!(name_reading:)
+          elsif !missing_page?(browser)
+            raise BaseScraper::PageNotReadyError, "JOYSOUNDアーティストの読みを読み取れません: #{display_artist.url}"
+          end
+        end
+      end
+    end
+
+    def missing_page?(browser)
+      text = browser.at_css("body")&.inner_text.to_s
+      JoysoundScraper::MISSING_PAGE_MESSAGES.any? { |message| text.include?(message) }
     end
 
     def unregistered_music_post_artists

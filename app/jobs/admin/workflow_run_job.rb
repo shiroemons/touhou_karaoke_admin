@@ -123,7 +123,8 @@ module Admin
             operation:,
             record: nil,
             params: operation_params,
-            scope: resource.model.all
+            scope: resource.model.all,
+            karaoke_type: WorkflowDefinition::LANE_KARAOKE_TYPES[branch.key]
           ).run
           child_progress = OperationProgress.read(child_progress_id)
           detail = child_progress[:detail]

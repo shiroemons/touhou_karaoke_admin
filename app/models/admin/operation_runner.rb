@@ -4,18 +4,20 @@ module Admin
 
     Result = Data.define(:message, :download_data, :download_filename, :download_content_type, :metadata)
 
-    def initialize(resource:, operation:, record:, params:, scope:)
+    # karaoke_type は、増減を数える種別（OperationChangeSummary を参照）。渡さなければ全部の種別を数える
+    def initialize(resource:, operation:, record:, params:, scope:, karaoke_type: nil) # rubocop:disable Metrics/ParameterLists
       @resource = resource
       @operation = operation
       @record = record
       @params = params
       @scope = scope
+      @karaoke_type = karaoke_type
       @progress_id = params[:operation_progress_id]
     end
 
     def run
       started_at = Time.current
-      change_summary = OperationChangeSummary.new
+      change_summary = OperationChangeSummary.new(karaoke_type: @karaoke_type)
       change_baseline = change_summary.snapshot
       OperationProgress.start!(progress_id, label: operation.label, operation_key: "#{@resource.key}:#{operation.key}")
       result = operation.handler.blank? ? run_method_operation : run_handler_operation
