@@ -97,6 +97,19 @@
         <dd class="min-w-0"><%= admin_copyable_link(url, label) %></dd>
       <% end %>
     </dl>
+    <%# 公式のプレーヤー。形の分からない URL は、上のリンクだけになる %>
+    <% players = admin_song_players(record) %>
+    <% if players.any? %>
+      <ul class="player-grid" aria-label="埋め込みのプレーヤー" data-admin-detail-players="<%= players.size %>"
+          data-controller="players" data-action="turbo:before-morph-attribute->players#keepSource">
+        <% players.each do |label, preview| %>
+          <li>
+            <p class="text-xs text-muted" aria-hidden="true"><%= label %></p>
+            <%= admin_embedded_player(preview, title: "#{label}: #{record.title}") %>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
   <% else %>
     <p class="mt-3 text-sm text-muted">未設定</p>
   <% end %>

@@ -891,6 +891,22 @@
     min-block-size: var(--player-height, 200px);
   }
 
+  /* 配信曲の詳細の埋め込み。プレビューと同じ 384px の列を、入るだけ並べる（LINE MUSIC は、幅を URL で決めておくしかない。
+     Admin::LinkPreview）。スマホでは画面の幅に縮む */
+  .player-grid {
+    align-items: start;
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(auto-fill, min(100%, 24rem));
+    margin-block-start: 1rem;
+  }
+
+  .player-grid > li {
+    display: grid;
+    gap: 0.25rem;
+    min-inline-size: 0;
+  }
+
   /* プレビューのあるリンクの包み。長い URL が折り返しても、行と行のすき間でマウスが離れたことにならないよう、四角い 1 つの箱にする */
   [data-link-preview] {
     display: inline-block;

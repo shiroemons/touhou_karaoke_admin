@@ -331,11 +331,41 @@ module Admin
       assert_select 'form[data-admin-delete-confirmation]', 0
     end
 
+    # 埋め込めるリンクはプレーヤーも出す。リンクはそのまま残し、URL をコピーできる。プレーヤーは画面に見えるまで読み込まない
+    test 'the detail page embeds the players of the links and keeps the links' do
+      song = create_song(title: '埋め込みの曲', youtube_url: 'https://www.youtube.com/watch?v=D1HAsA0_tBQ',
+                         youtube_music_url: 'https://music.youtube.com/watch?v=Ep7RPVcQVxY',
+                         spotify_url: 'https://open.spotify.com/track/1pG5tdUY3ohex2yLvGn6hn', apple_music_url: 'https://music.example/1')
+
+      get admin_song_path(song)
+
+      assert_select '[data-admin-detail-services="4"] dd button[data-controller="clipboard"]', 4
+      assert_select 'dd a[href="https://www.youtube.com/watch?v=D1HAsA0_tBQ"]'
+      # 形の分からない URL（Apple Music）は、リンクだけ
+      assert_select '[data-admin-detail-players="3"] > li > iframe:not([src])', 3 do |iframes|
+        assert_equal(['YouTube: 埋め込みの曲', 'YouTube Music: 埋め込みの曲', 'Spotify: 埋め込みの曲'], iframes.pluck('title'))
+        assert_equal 'https://www.youtube-nocookie.com/embed/D1HAsA0_tBQ', iframes.first['data-player-src']
+        assert_equal iframes.size, iframes.pluck('id').uniq.size
+      end
+      # プレビューの置き場は、ページに 1 つ
+      assert_select '#admin-link-preview[popover="manual"]', 1
+    end
+
+    test 'the detail page embeds the same video only once' do
+      song = create_song(youtube_url: 'https://www.youtube.com/watch?v=D1HAsA0_tBQ', youtube_music_url: 'https://music.youtube.com/watch?v=D1HAsA0_tBQ')
+
+      get admin_song_path(song)
+
+      assert_select '[data-admin-detail-services="2"]'
+      assert_select '[data-admin-detail-players="1"] > li', text: 'YouTube / YouTube Music', count: 1
+    end
+
     test 'the admin pages only let the known hosts into a frame' do
       get admin_song_path(create_song)
 
       frame_src = response.headers['Content-Security-Policy'][/frame-src ([^;]+)/, 1].split
       assert_equal LinkPreview::FRAME_HOSTS.map { |host| "https://#{host}" }, frame_src
+      assert_select '[data-admin-detail-players]', 0
     end
 
     # いちばん多い仕事は未紐付けの曲に原曲を付けることなので、未紐付けなら原曲ピッカーを最初から開いておく

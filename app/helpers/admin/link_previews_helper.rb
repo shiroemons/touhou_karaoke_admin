@@ -27,6 +27,23 @@ module Admin
       end
     end
 
+    # 配信曲の詳細に埋め込むプレーヤー（[名前, LinkPreview] の並び）。動画を先に、音楽をあとに並べ、高さの違うものを隣に置かない。
+    # YouTube と YouTube Music が同じ動画のことがあるので、同じものは 1 つにまとめる
+    def admin_song_players(song)
+      columns = %i[youtube_url nicovideo_url youtube_music_url apple_music_url spotify_url line_music_url]
+      columns.filter_map { |column| LinkPreview.for(song.public_send(column)) }
+             .select(&:player?)
+             .group_by(&:src)
+             .map { |_src, same| [same.map(&:label).join(' / '), same.first] }
+    end
+
+    # 画面に見えるまで読み込まない（players が data-player-src を src に入れる）。
+    # id は中身ごとに変える。保存のあとの読み直し（morph）で、URL の変わらないプレーヤーは残り、変えたものは作り直される
+    def admin_embedded_player(preview, title:)
+      admin_preview_iframe(preview, title:, id: "admin-player-#{preview.service.to_s.dasherize}-#{preview.id}",
+                                    data: { player_src: preview.src, players_target: 'player' })
+    end
+
     # referrerpolicy は、オリジンだけを送る（送らないと、YouTube が再生を断る）
     def admin_preview_iframe(preview, **)
       player = preview.player?
