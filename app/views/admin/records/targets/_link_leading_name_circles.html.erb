@@ -1,0 +1,32 @@
+<%# 名前の label を行ぜんぶに広げて（row-link）、行のどこを押してもチェックを切り替えられるようにする。
+    スマホは列を分けると名前が何行にも折れるので、付けるサークルを名前の下に出す %>
+<table class="table record-table table-fixed">
+  <caption class="sr-only">サークルを紐づけるアーティスト</caption>
+  <thead>
+    <tr>
+      <th scope="col" class="checklist-check"><%= check_box_tag nil, nil, true, id: nil, class: "checkbox checkbox-sm", aria: { label: "すべて選ぶ" }, data: { checklist_target: "all", action: "checklist#toggleAll" } %></th>
+      <th scope="col">アーティスト<span class="md:hidden"> → 付けるサークル</span></th>
+      <th scope="col" class="w-56 max-md:hidden">付けるサークル</th>
+    </tr>
+  </thead>
+  <tbody>
+    <% targets.each do |target| %>
+      <% artist = target.artist %>
+      <% input_id = "admin-target-#{artist.id}" %>
+      <tr data-admin-target="<%= artist.id %>">
+        <td class="checklist-check"><%= check_box_tag "target_ids[]", target.id, true, id: input_id, class: "checkbox checkbox-sm", data: { checklist_target: "item" } %></td>
+        <td>
+          <div class="grid min-w-0 gap-0.5">
+            <label for="<%= input_id %>" class="row-link wrap-anywhere font-medium"><%= artist.name %></label>
+            <span class="flex min-w-0 items-center gap-2 text-xs">
+              <%= admin_kind_badge(artist.karaoke_type) %>
+              <span class="truncate text-muted max-md:hidden"><%= artist.name_reading %></span>
+              <span class="min-w-0 wrap-anywhere md:hidden">→ <%= target.circle.name %></span>
+            </span>
+          </div>
+        </td>
+        <td class="max-md:hidden"><span class="badge badge-ghost max-w-full" title="<%= target.circle.name %>"><span class="truncate"><%= target.circle.name %></span></span></td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>

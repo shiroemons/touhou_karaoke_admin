@@ -158,6 +158,10 @@ module Admin
         builder.send(:operation, '一覧の条件で書き出す', async: true, selection: :list)
       end
 
+      assert_raises(ArgumentError) do
+        builder.send(:operation, '選んだ対象だけ書き換える', async: true, targets: -> { [] })
+      end
+
       # 旧一覧の選択（:required）はもうない。黙って :none として動かさない
       assert_raises(ArgumentError) do
         builder.send(:operation, '選んだ行だけ書き出す', selection: :required)
@@ -226,6 +230,7 @@ module Admin
         list = resource.list
         where = "#{resource.key}.list"
         assert lookup.exists?("admin/records/details/#{resource.key}", [], true), "#{where}: the detail partial is missing"
+        assert lookup.exists?("admin/records/bulk/#{list.bulk}", [], true), "#{where}: bulk #{list.bulk} is missing" if list.bulk
 
         list.columns.each do |column|
           assert lookup.exists?("admin/records/cells/#{column.cell}", [], true), "#{where}.#{column.key}: cell #{column.cell} is missing" if column.cell
@@ -235,7 +240,6 @@ module Admin
         if (segment = list.segment)
           filter = resource.filter_by_name(segment.filter)
           assert filter&.options.present?, "#{where}: segment #{segment.filter} has no choices"
-          assert_empty segment.labels.keys - filter.options.keys.map(&:to_s), "#{where}: segment labels name unknown choices"
         end
 
         # チップと「＋条件」の値は、一覧のクエリが受け付ける形でなければならない（受け付けないと押しても何も変わらない）

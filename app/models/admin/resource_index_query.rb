@@ -14,10 +14,12 @@ module Admin
     end
 
     def records
-      paged = page_window.paginate(ordered_scope)
-      return paged if list.select.blank?
+      records_in(page_window)
+    end
 
-      paged.select(model.arel_table[Arel.star], *list.select.map { |name, sql| Arel.sql("(#{sql}) AS #{model.connection.quote_column_name(name)}") })
+    # 窓の最後の 1 ページの行（続きの読み込み）
+    def tail_records
+      records_in(page_window.tail)
     end
 
     # いまの並べ替え [列, 向き]。一覧の見出しの aria-sort に使う（指定がなければ nil）
@@ -40,9 +42,9 @@ module Admin
       filtered_scope.except(:includes).count
     end
 
-    # ページ番号の丸めは一括編集 2 画面と同じ（Admin::PageWindow）
+    # ページ番号の丸めは一括編集 2 画面と同じ（Admin::PageWindow）。出す範囲は URL（page・through）だけで決める
     def page_window
-      @page_window ||= PageWindow.new(requested: scalar_param(:page), total_count:, per_page:)
+      @page_window ||= PageWindow.new(requested: scalar_param(:page), through: scalar_param(:through), total_count:, per_page:)
     end
 
     delegate :page, :total_pages, to: :page_window
@@ -74,6 +76,13 @@ module Admin
     private
 
     attr_reader :resource, :params, :scope, :list
+
+    def records_in(window)
+      paged = window.paginate(ordered_scope)
+      return paged if list.select.blank?
+
+      paged.select(model.arel_table[Arel.star], *list.select.map { |name, sql| Arel.sql("(#{sql}) AS #{model.connection.quote_column_name(name)}") })
+    end
 
     def model
       resource.model

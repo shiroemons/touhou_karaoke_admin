@@ -1,0 +1,23 @@
+<%# テーマの切り替え。ふだんは OS に合わせ、合わないときに手で選ぶ。<html> に付けるのは、背景幕やスクロールバーにも効かせるため。
+    Turbo はページを移っても <html> の属性を更新しないので、描くたびに preference が cookie の値にそろえる。
+    ボタンの印は、選んでいるものだけを見せる（値は preference が書き換える） %>
+<% current = admin_preference(:color_scheme) %>
+<% choices = { "system" => ["OSに合わせる", "monitor", "group-data-[preference-choice-value=system]:block"],
+               "light" => ["ライト", "sun", "group-data-[preference-choice-value=light]:block"],
+               "dark" => ["ダーク", "moon", "group-data-[preference-choice-value=dark]:block"] } %>
+<details class="group dropdown dropdown-end" data-admin-theme-menu
+         <%= tag.attributes(data: { controller: "dropdown preference", action: "keydown.esc->dropdown#escape",
+                                    preference_cookie_value: admin_preference_cookie(:color_scheme), preference_choice_value: current,
+                                    preference_selector_value: "html", preference_attribute_value: "data-color-scheme" }) %>>
+  <summary class="btn btn-sm btn-ghost btn-square" aria-label="テーマ" title="テーマ">
+    <% choices.each_value do |(_label, icon, shown)| %><%= admin_icon(icon, class: "hidden #{shown}") %><% end %>
+  </summary>
+  <div class="dropdown-content join join-vertical z-10 mt-1 w-40 rounded-field shadow-raised" role="group" aria-label="テーマ">
+    <% choices.each do |choice, (label, icon, _shown)| %>
+      <%= tag.button(type: "button", class: "btn btn-sm join-item justify-start max-md:min-h-11 #{choice == current ? 'btn-neutral' : 'btn-plain'}", aria: { pressed: choice == current },
+                     data: { preference_target: "button", action: "preference#choose dropdown#close", preference_choice_param: choice }) do %>
+        <%= admin_icon(icon) %><%= label %>
+      <% end %>
+    <% end %>
+  </div>
+</details>

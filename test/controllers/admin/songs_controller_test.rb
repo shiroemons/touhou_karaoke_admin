@@ -250,7 +250,7 @@ module Admin
       end
     end
 
-    test 'the services cell shows three services and folds the rest into +N' do
+    test 'the services cell shows two services and folds the rest into +N' do
       song = create_song(youtube_url: 'https://www.youtube.com/watch?v=a', nicovideo_url: 'https://www.nicovideo.jp/watch/sm1',
                          apple_music_url: 'https://music.apple.com/a', spotify_url: 'https://open.spotify.com/track/a',
                          line_music_url: 'https://music.line.me/a')
@@ -258,9 +258,9 @@ module Admin
       get admin_songs_path, headers: RESULTS_FRAME
 
       assert_select "tr[data-admin-record='#{song.id}'] [data-admin-services='5']" do
-        assert_select '.badge', 3
-        assert_select '[data-admin-more-count="2"] [aria-hidden="true"]', text: '+2'
-        assert_select '[data-admin-more-count="2"] .sr-only', text: 'ほかにSpotify・LINE MUSIC'
+        assert_select '.badge', 2
+        assert_select '[data-admin-more-count="3"] [aria-hidden="true"]', text: '+3'
+        assert_select '[data-admin-more-count="3"] .sr-only', text: /\Aほかに.*Spotify・LINE MUSIC\z/
       end
     end
 
@@ -320,7 +320,7 @@ module Admin
         assert_select 'dt', text: 'YouTube'
         assert_select 'a[href="https://youtube.example/v"][rel="noopener"]'
       end
-      assert_select 'nav[aria-label="現在地"] a[href=?]', admin_songs_path(q: '詳細')
+      assert_select 'nav[aria-label="現在地"] a[href=?]', admin_songs_path(q: '詳細', anchor: "record-#{song.id}")
       # 外部リンクの編集は、外部リンクの欄から入る（見出しの下に置くと、読み取り専用の配信ページ URL を直すボタンに見える）
       assert_select '[data-admin-detail-services] a[href=?]', edit_admin_song_path(song), text: /外部リンクを編集/
       assert_select 'a[href=?]', edit_admin_song_path(song), count: 1
@@ -337,7 +337,7 @@ module Admin
 
       get admin_song_path(song)
 
-      assert_select '[data-admin-detail-originals="0"] [data-admin-status="failed"]', text: /未紐付け/
+      assert_select '[data-admin-detail-originals="0"] [data-admin-status="partial"]', text: /未紐付け/
       assert_select '[data-admin-original-songs-form][open] [data-admin-original-song-picker] input[type="hidden"][name="original_songs"][value=""]'
     end
 
@@ -362,7 +362,7 @@ module Admin
 
       get admin_song_path(song)
 
-      assert_select '[data-admin-detail-originals="0"] [data-admin-status="failed"]', text: /未紐付け/
+      assert_select '[data-admin-detail-originals="0"] [data-admin-status="partial"]', text: /未紐付け/
       assert_select '[data-admin-detail-services="0"] dt', false
       assert_select '[data-admin-detail-services="0"]', text: /未設定/
       # 未設定の欄からも、そのまま設定へ進める

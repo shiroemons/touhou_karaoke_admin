@@ -1,70 +1,88 @@
 <%# 検索の結果の枠。条件を変えるボタン（チップ・並べ替え・ページ）はこの枠の中に置き、枠ごと新しくする（押下状態が古いまま残らないように）。
-    枠の外へ出るリンク（詳細など）はページ全体を移る（target="_top"） %>
+    枠の外へ出るリンク（詳細など）はページ全体を移る（target="_top"）。
+    出す行の範囲は URL だけで決まる。続きの出し方（連続・ページ）で変わるのは、切り替えの押下状態と足もとだけ %>
 <% resource = list.resource %>
-<%= turbo_frame_tag Admin::RecordsHelper::LIST_FRAME, target: "_top", class: "grid min-w-0 gap-3",
-                    data: { search_input_target: "frame", action: "turbo:frame-load->search-input#loaded" } do %>
+<% continuous = admin_preference(:list_paging) == "continuous" && list.total_pages > 1 %>
+<% segment, options = list.segment, list.more_options %>
+<%= turbo_frame_tag Admin::RecordsHelper::LIST_FRAME, target: "_top", class: "list-results",
+                    data: { search_input_target: "frame", controller: "continuous-list",
+                            action: "turbo:frame-load->search-input#loaded turbo:before-fetch-request@document->continuous-list#cancel turbo:morph@document->continuous-list#resume" } do %>
   <%# 枠の要素そのものの属性は読み直しても変わらないので、検索語は中の要素に持たせる %>
   <span hidden data-search-input-target="query" data-query="<%= list.q %>"></span>
   <%= admin_hidden_fields(list.state.except(:q), form: Admin::RecordsHelper::LIST_FORM) %>
 
-  <div class="flex flex-wrap items-center gap-2" data-admin-list-filters>
-    <% if (segment = list.segment).any? %>
-      <%# 角丸と重なりは join が直下の子（button_to のフォーム）に変数で配り、ボタンが受け継ぐ。フォームには join-item を付けない（枠が二重になる） %>
-      <div class="join" role="group" aria-label="<%= resource.list.segment.label %>">
-        <% segment.each do |option| %>
-          <%= admin_list_button(resource, option.params, pressed: option.active, label: option.label,
-                                class: ["btn btn-sm join-item", (option.active ? "btn-primary" : "btn-plain")], data: { admin_segment: option.label }) %>
-        <% end %>
-      </div>
-    <% end %>
-    <% list.chips.each do |chip| %>
-      <%= admin_list_button(resource, chip.params, pressed: chip.active, class: ["btn btn-sm rounded-full", (chip.active ? "btn-primary" : "btn-plain")],
-                                                   data: { admin_chip: chip.label }) do %>
-        <%= chip.label %><% if chip.count %><span class="tabular-nums"><%= number_with_delimiter(chip.count) %></span><% end %>
-      <% end %>
-    <% end %>
-    <% if (options = list.more_options).any? %>
-      <%# md 未満は「＋条件」の位置によっては横にはみ出すので、画面の下から出るシートにする（見出しと閉じるボタン付き） %>
-      <details class="dropdown" data-admin-more-filters data-controller="dropdown" data-action="keydown.esc->dropdown#escape">
-        <summary class="btn btn-sm btn-ghost">＋条件</summary>
-        <div class="dropdown-content z-10 mt-1 w-64 rounded-box border border-base-300 bg-base-100 p-1 shadow-sm
-                    max-md:fixed max-md:inset-x-2 max-md:top-auto max-md:bottom-2 max-md:mt-0 max-md:w-auto max-md:shadow-lg">
-          <div class="flex items-center justify-between gap-2 px-3 py-1 md:hidden">
-            <p class="text-sm font-semibold">条件を足す</p>
-            <button type="button" class="btn btn-ghost btn-square btn-sm" aria-label="閉じる" data-action="dropdown#close"><%= admin_icon("x") %></button>
-          </div>
-          <ul class="menu w-full p-0">
-            <% options.each do |option| %>
-              <li><%= admin_list_button(resource, option.params, pressed: option.active, label: option.label, class: "w-full text-start") %></li>
-            <% end %>
-          </ul>
+  <% if segment.any? || list.chips.any? || options.any? %>
+    <div class="list-filters" data-admin-list-filters>
+      <% if segment.any? %>
+        <%# 角丸と重なりは join が直下の子（button_to のフォーム）に変数で配り、ボタンが受け継ぐ。フォームには join-item を付けない（枠が二重になる） %>
+        <div class="join" role="group" aria-label="<%= resource.list.segment.label %>">
+          <% segment.each do |option| %>
+            <%= admin_list_button(resource, option.params, pressed: option.active, label: option.label,
+                                  class: ["btn btn-sm join-item", (option.active ? "btn-neutral" : "btn-plain")], data: { admin_segment: option.label }) %>
+          <% end %>
         </div>
-      </details>
-    <% end %>
-  </div>
-
-  <div class="flex flex-wrap items-center gap-2 text-sm">
-    <% list.active_conditions.each do |condition| %>
-      <%= admin_list_button(resource, condition.params, keep_query: false, class: "badge badge-outline gap-1 whitespace-nowrap", aria: { label: "#{condition.label} を外す" },
-                                                        data: { admin_active_condition: condition.label }) do %>
-        <%= condition.label %><%= admin_icon("x") %>
       <% end %>
-    <% end %>
-    <% if list.filtering? %>
-      <%= admin_list_button(resource, list.cleared_params, keep_query: false, label: "すべて解除", class: "btn btn-xs btn-ghost") %>
-    <% end %>
-    <p class="ms-auto text-muted" data-admin-list-count="<%= list.filtered_count %>">
+      <% list.chips.each do |chip| %>
+        <%= admin_list_button(resource, chip.params, pressed: chip.active, class: ["btn btn-sm rounded-full", (chip.active ? "btn-neutral" : "btn-plain")],
+                                                     data: { admin_chip: chip.label }) do %>
+          <%= chip.label %><% if chip.count %><span class="tabular-nums"><%= number_with_delimiter(chip.count) %></span><% end %>
+        <% end %>
+      <% end %>
+      <% if options.any? %>
+        <%# md 未満は「＋条件」の位置によっては横にはみ出すので、画面の下から出るシートにする（見出しと閉じるボタン付き） %>
+        <details class="dropdown" data-admin-more-filters data-controller="dropdown" data-action="keydown.esc->dropdown#escape">
+          <summary class="btn btn-sm btn-ghost">＋条件</summary>
+          <div class="dropdown-content z-10 mt-1 w-64 rounded-box border border-base-300 bg-base-100 p-1 shadow-raised
+                      max-md:fixed max-md:inset-x-2 max-md:top-auto max-md:bottom-2 max-md:mt-0 max-md:w-auto">
+            <div class="flex items-center justify-between gap-2 px-3 py-1 md:hidden">
+              <p class="text-sm font-semibold">条件を足す</p>
+              <button type="button" class="btn btn-ghost btn-square btn-sm" aria-label="閉じる" data-action="dropdown#close"><%= admin_icon("x") %></button>
+            </div>
+            <ul class="menu w-full p-0">
+              <% options.each do |option| %>
+                <li><%= admin_list_button(resource, option.params, pressed: option.active, label: option.label, class: "w-full text-start") %></li>
+              <% end %>
+            </ul>
+          </div>
+        </details>
+      <% end %>
+    </div>
+  <% end %>
+
+  <div class="list-status text-sm">
+    <p class="list-count" data-admin-list-count="<%= list.filtered_count %>">
       <% if list.filtering? %>全<%= admin_count(list.total_count, "件") %>中 <% end %><strong class="text-base-content"><%= admin_count(list.filtered_count, "件") %></strong>
     </p>
+    <% if list.filtering? %>
+      <div class="list-conditions">
+        <% list.active_conditions.each do |condition| %>
+          <%= admin_list_button(resource, condition.params, keep_query: false, class: "badge badge-outline condition-chip", title: condition.label, aria: { label: "#{condition.label} を外す" },
+                                                            data: { admin_active_condition: condition.label }) do %>
+            <span class="truncate"><%= condition.label %></span><%= admin_icon("x") %>
+          <% end %>
+        <% end %>
+        <%= admin_list_button(resource, list.cleared_params, keep_query: false, label: "すべて解除", class: "btn btn-xs btn-ghost") %>
+      </div>
+    <% end %>
+    <%= render("admin/records/paging_switch", list:) if list.total_pages > 1 %>
   </div>
 
   <% if list.records.any? %>
-    <div class="panel overflow-x-auto" role="region" aria-labelledby="admin-list-caption" tabindex="0">
+    <% if continuous && (previous_params = list.previous_range_params) %>
+      <div class="list-before">
+        <span><%= number_with_delimiter(list.first_position) %>件目から表示</span>
+        <%= link_to safe_join([admin_icon("chevron-up"), "前の範囲へ"]), admin_resources_path(resource, previous_params), class: "btn btn-sm btn-plain", data: { admin_previous_range: true } %>
+      </div>
+    <% end %>
+    <div class="panel list-table max-md:overflow-x-auto" role="region" aria-labelledby="admin-list-caption" tabindex="0">
       <%# md 以上は固定幅で組む（打つたびに結果が変わっても列がずれないように）。幅は列の定義の width から %>
       <table class="table record-table md:table-fixed">
-        <caption id="admin-list-caption" class="sr-only"><%= resource.label %>の一覧（<%= list.page %> / <%= list.total_pages %> ページ）</caption>
+        <caption id="admin-list-caption" class="sr-only"><%= resource.label %>の一覧（<%= continuous ? "下まで読むと続きを読み込みます" : "#{list.page_label} ページ" %>）</caption>
         <thead>
           <tr>
+            <% if resource.list.bulk %>
+              <th scope="col" class="select-cell"><label class="row-action"><%= check_box_tag nil, nil, false, id: nil, class: "checkbox checkbox-sm", autocomplete: "off", aria: { label: "表示中の行をすべて選ぶ" }, data: { checklist_target: "all", action: "checklist#toggleAll" } %></label></th>
+            <% end %>
             <% list.columns.each do |column| %>
               <% sorted = list.sorted_direction(column) %>
               <%= tag.th(scope: "col", class: admin_list_column_class(column), aria: { sort: { asc: "ascending", desc: "descending" }[sorted] }) do %>
@@ -79,26 +97,23 @@
             <% end %>
           </tr>
         </thead>
-        <tbody>
-          <% list.records.each do |record| %>
-            <tr data-admin-record="<%= record.id %>">
-              <% list.columns.each do |column| %>
-                <td class="<%= admin_list_column_class(column) %>"><%= admin_list_cell(column, record, resource) %></td>
-              <% end %>
-            </tr>
-          <% end %>
-        </tbody>
+        <tbody data-continuous-list-target="rows"><%= render "admin/records/rows", list:, records: list.records %></tbody>
       </table>
     </div>
-    <%= render "admin/ui/pagination", list: %>
+    <% if continuous %>
+      <p class="sr-only" role="status" data-continuous-list-target="status"></p>
+      <%= render "admin/records/continuation", list: %>
+    <% else %>
+      <%= render "admin/ui/pagination", list: %>
+    <% end %>
   <% else %>
-    <div class="panel panel-section grid justify-items-center gap-3 text-center" data-admin-empty>
+    <div class="panel panel-section list-empty grid justify-items-center gap-3 text-center" data-admin-empty>
       <p class="font-medium">条件に一致する<%= resource.label %>はありません。</p>
       <%# 絞り込みがあれば、それだけを外して検索語は残す（検索語がいちばんの手がかりなので）。検索語だけなら検索語を外す %>
       <% if list.filters.any? %>
-        <%= admin_list_button(resource, list.cleared_params.merge(q: list.q).compact, label: "絞り込みを外す", class: "btn btn-sm", data: { admin_clear: "filters" }) %>
+        <%= admin_list_button(resource, list.cleared_params.merge(q: list.q).compact, label: "絞り込みを外す", class: "btn btn-sm btn-plain", data: { admin_clear: "filters" }) %>
       <% elsif list.q %>
-        <%= admin_list_button(resource, list.cleared_params, keep_query: false, label: "検索語を外す", class: "btn btn-sm", data: { admin_clear: "query" }) %>
+        <%= admin_list_button(resource, list.cleared_params, keep_query: false, label: "検索語を外す", class: "btn btn-sm btn-plain", data: { admin_clear: "query" }) %>
       <% end %>
       <% if list.q && resource.list.empty_links.any? %>
         <p class="flex flex-wrap justify-center gap-x-4 gap-y-1 text-sm">

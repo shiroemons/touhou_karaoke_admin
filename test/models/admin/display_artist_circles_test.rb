@@ -119,5 +119,45 @@ module Admin
       assert_equal '古いサークル/別のタブで足したサークル', log.changed_fields['circles']['before']
       assert_equal '古いサークル/このタブで足すサークル', log.changed_fields['circles']['after']
     end
+
+    test 'link_if_empty links the circle and logs it' do
+      artist = create_display_artist(name: 'サークルのないアーティスト')
+
+      assert DisplayArtistCircles.new(artist, actor_name: 'tester').link_if_empty(@old)
+
+      assert_equal [@old], artist.reload.circles.to_a
+      log = ChangeLog.where(resource_key: 'display_artist', record_id: artist.id).sole
+      assert_equal 'tester', log.actor_name
+      assert_equal({ 'label' => 'サークル', 'before' => nil, 'after' => '古いサークル' }, log.changed_fields['circles'])
+    end
+
+    test 'link_if_empty leaves a circle linked in the meantime' do
+      artist = create_display_artist
+      artist.circles.load
+      DisplayArtist.find(artist.id).circles << @old
+
+      assert_no_difference -> { ChangeLog.count } do
+        assert_not DisplayArtistCircles.new(artist, actor_name: 'tester').link_if_empty(Circle.create!(name: '後から付けるサークル'))
+      end
+      assert_equal [@old], artist.reload.circles.to_a
+    end
+
+    test 'link_if_empty skips an artist deleted in the meantime' do
+      artist = create_display_artist
+      DisplayArtist.find(artist.id).destroy!
+
+      assert_not DisplayArtistCircles.new(artist, actor_name: 'tester').link_if_empty(@old)
+    end
+
+    test 'link_if_empty skips a circle deleted in the meantime' do
+      artist = create_display_artist
+      circle = Circle.create!(name: '消されるサークル')
+      Circle.find(circle.id).destroy!
+
+      assert_no_difference -> { ChangeLog.count } do
+        assert_not DisplayArtistCircles.new(artist, actor_name: 'tester').link_if_empty(circle)
+      end
+      assert_empty artist.reload.circles
+    end
   end
 end

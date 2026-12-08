@@ -7,9 +7,10 @@ module Admin
     LIST_FORM = 'admin-search'
     # 編集のダイアログ（admin/ui/_edit_dialog）の中の枠。編集ボタンはこの枠に編集ページを読み込ませる
     EDIT_DIALOG_FRAME = 'admin-edit-dialog-frame'
+    # 一覧で選んだ行を送るフォームと、その中のエラーの置き場（admin/records/bulk）。行のチェックは枠の中にあるので、form 属性でフォームにつなぐ
+    BULK_FORM = 'admin-bulk'
+    BULK_ERROR = 'admin-bulk-error'
     PRIORITY_CLASSES = { primary: nil, secondary: 'hidden md:table-cell', wide: 'hidden xl:table-cell' }.freeze
-    # 列幅の種類（Admin::ListBuilder::COLUMN_WIDTHS）。表は md 以上で固定幅に組み、幅のない列が残りを等分する
-    WIDTH_CLASSES = { main: 'md:w-2/5', code: 'md:w-28', date: 'md:w-32', icons: 'xl:w-40' }.freeze
     # 配信曲の「外部」列: 列 => [短い名前, 読み上げる名前]
     SONG_SERVICES = {
       youtube_url: %w[YT YouTube], nicovideo_url: %w[ニコ ニコニコ動画], apple_music_url: ['Apple', 'Apple Music'],
@@ -39,17 +40,19 @@ module Admin
       link_to safe_join(parts), path, class: ['row-action link', REGISTERED_MARK_CLASS], data: { admin_registered: true }
     end
 
+    # 列幅は、種類（Admin::ListBuilder::COLUMN_WIDTHS）ごとの部品 col-* が決める（components.css）
     def admin_list_column_class(column)
-      [PRIORITY_CLASSES.fetch(column.priority), WIDTH_CLASSES[column.width], ('text-end' if column.align == :end)].compact.join(' ')
+      [PRIORITY_CLASSES.fetch(column.priority), ("col-#{column.width}" if column.width), ('text-end' if column.align == :end)].compact.join(' ')
     end
 
     # 一覧の条件を 1 か所変えるボタン。結果の枠だけを読み直し、履歴に積む（戻るで前の条件に戻れる）。
     # 検索窓に打ちかけの語は、押したときに引数へ入れ直す（search-input#syncQuery）。検索語を外すボタンは keep_query: false。
-    # options のうち label・pressed（aria-pressed）・keep_query はここで使い、残りはボタンの属性になる
+    # options のうち label・pressed（aria-pressed）・keep_query・history（"replace" で履歴に積まない）はここで使い、残りはボタンの属性になる
     def admin_list_button(resource, params, **options, &)
       label, pressed = options.extract!(:label, :pressed).values_at(:label, :pressed)
       skip_query = options.delete(:keep_query) == false
-      form_options = { data: { turbo_frame: LIST_FRAME, turbo_action: 'advance', search_input_skip: (true if skip_query) }.compact }
+      turbo_action = options.delete(:history) || 'advance'
+      form_options = { data: { turbo_frame: LIST_FRAME, turbo_action:, search_input_skip: (true if skip_query) }.compact }
       options[:aria] = { pressed: (pressed.to_s unless pressed.nil?) }.compact.merge(options[:aria] || {})
       path = admin_resources_path(resource)
       html_options = options.merge(method: :get, params:, form: form_options)
@@ -63,7 +66,14 @@ module Admin
     # 文言はリソースの定義（edit_label）から作る（開いたダイアログの見出しと同じ文言にする）
     def admin_edit_link(resource, record)
       link_to safe_join([admin_icon('pencil'), resource.edit_button_label]), edit_admin_resource_path(resource, record),
-              class: 'btn btn-sm', data: { turbo_frame: EDIT_DIALOG_FRAME, admin_edit_link: true }
+              class: 'btn btn-sm btn-plain', data: { turbo_frame: EDIT_DIALOG_FRAME, admin_edit_link: true }
+    end
+
+    # 「追加」のボタン。編集と同じダイアログで開き、保存したら開いていたページをその場で読み直す。
+    # 権限（policy(resource.model).new?）は呼ぶ側で確かめる
+    def admin_new_link(resource, label: '追加', **)
+      link_to safe_join([admin_icon('plus'), label]), new_admin_resource_path(resource),
+              data: { turbo_frame: EDIT_DIALOG_FRAME, admin_new_link: true }, **
     end
 
     def admin_list_link(label, resource, params, **)

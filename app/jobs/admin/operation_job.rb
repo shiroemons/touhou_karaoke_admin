@@ -26,7 +26,8 @@ module Admin
         record:,
         params: params.with_indifferent_access,
         # 一覧の条件で対象を絞る操作はリクエストの中で動かすので（ResourceRegistryBuilder）、ジョブは全件を渡す
-        scope: resource.model.all
+        scope: resource.model.all,
+        actor_name: actor
       ).run
 
       Rails.logger.info(

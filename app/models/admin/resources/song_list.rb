@@ -11,14 +11,14 @@ module Admin
           # 375 の幅で切れない長さにする。読みと原曲名でも当たる（「など」に含める）
           search_placeholder: '曲名・アーティスト・曲番号など',
           columns: [
-            column(:title, label: 'タイトル', priority: :primary, sort: :title, cell: :song_title, width: :main),
-            column(:original_songs, label: '原曲', priority: :primary, cell: :song_originals),
+            column(:title, label: 'タイトル', priority: :primary, sort: :title, cell: :song_title, width: :title),
+            column(:original_songs, label: '原曲', priority: :primary, cell: :song_originals, width: :text),
             column(:song_number, label: '曲番号', sort: :song_number, width: :code),
             column(:created_at, label: '追加日', sort: :created_at, format: :date, width: :date),
-            column(:circles, label: 'サークル', priority: :wide, cell: :song_circles),
+            column(:circles, label: 'サークル', priority: :wide, cell: :song_circles, width: :group),
             column(:services, label: '外部', priority: :wide, cell: :song_services, width: :icons)
           ],
-          segment: segment(:karaoke_type, label: '種別', all_label: '全種別', labels: { joysound: 'JOY' }),
+          segment: segment(:karaoke_type, label: '種別', all_label: '全種別'),
           chips: [
             chip(metric: :original_missing, label: '原曲未紐付け'),
             chip(:created_since, :last_7_days, label: '直近7日の追加')

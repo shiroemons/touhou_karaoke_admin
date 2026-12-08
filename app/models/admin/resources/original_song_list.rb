@@ -22,11 +22,11 @@ module Admin
           search_placeholder: '原曲名',
           tabs: %i[original_song original],
           columns: [
-            column(:title, label: '原曲', priority: :primary, sort: :title, cell: :original_song_name, width: :main),
+            column(:title, label: '原曲', priority: :primary, sort: :title, cell: :original_song_name, width: :narrow),
             column(:songs_used, label: '使用曲数', priority: :primary, cell: :original_song_songs_count, align: :end, width: :code),
             column(:track_number, label: 'No.', format: :number, align: :end, width: :code),
-            column(:composer, label: '作曲者', priority: :wide),
-            column(:code, label: 'コード', sort: :code, priority: :wide, width: :code)
+            column(:composer, label: '作曲者', priority: :wide, width: :group),
+            column(:code, label: 'コード', sort: :code, priority: :wide)
           ],
           chips: [chip(:songs, :blank, label: '使われていない')],
           more: { is_duplicate: %w[true_value] },

@@ -26,34 +26,23 @@
   <% else %>
     <p><%= admin_status_badge(:partial, label: "未設定") %></p>
   <% end %>
-  <%# サークルは登録済みから検索して選び（フォーカスしただけで名前順の候補が出る）、なければその場で新しく足せる（circle-picker）。
+  <%# サークルは登録済みから検索して選び、なければその場で新しく足せる（circle-picker。欄は circle_picker_fields）。
       新しいサークルは保存のときに作る。いちばん多い仕事は未設定のアーティストに付けることなので、未設定なら開閉のボタンを出さずにフォームをそのまま出す
       （開いた状態で「サークルを変更」を出すと、押して始めるつもりがフォームを閉じてしまう）。
       検索語が空のときは、アーティスト名に含まれるサークルを先に出してもらう（near）。
-      値はチップの中の隠し値で送る：登録済みは circles[ids][]、新しいサークルは circles[new_names][]。全部外したときのために、空の ids を 1 つ必ず送る %>
+      全部外したときのために、空の ids を 1 つ必ず送る %>
   <% if policy(record).update? %>
     <% circles_form = capture do %>
       <%= form_with url: circles_admin_display_artist_path(record), method: :patch, class: "grid max-w-xl gap-2#{' mt-3' if circles.any?}",
                     data: { controller: "circle-picker", circle_picker_options_url_value: options_admin_circles_path, circle_picker_near_value: record.name } do %>
         <%= hidden_field_tag "circles[ids][]", "", id: nil %>
-        <ul class="flex flex-wrap gap-1.5 empty:hidden" aria-label="選んだサークル" data-circle-picker-target="chips"><% circles.each do |circle| %><%= render "admin/records/details/circle_chip", id: circle.id, name: circle.name %><% end %></ul>
-        <label class="text-sm font-medium" for="admin-circle-search">サークルを検索して追加（見つからなければ、新しく追加できます）</label>
-        <div class="relative">
-          <input type="text" id="admin-circle-search" class="input w-full" autocomplete="off" placeholder="サークルを検索"
-                 role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="admin-circle-options" aria-describedby="admin-circle-status"
-                 data-circle-picker-target="input"
-                 data-action="focus->circle-picker#search input->circle-picker#search keydown->circle-picker#keydown blur->circle-picker#close">
-          <ul id="admin-circle-options" role="listbox" aria-label="サークルの候補" hidden
-              class="absolute inset-x-0 top-full z-50 mt-1 grid max-h-72 overflow-y-auto rounded-lg border border-base-300 bg-base-100 p-1.5 shadow-lg"
-              data-circle-picker-target="options" data-action="mousedown->circle-picker#keepFocus click->circle-picker#choose"></ul>
-        </div>
-        <p id="admin-circle-status" class="min-h-4 text-xs text-muted" role="status" aria-live="polite" data-circle-picker-target="status"></p>
+        <%= render "admin/records/circle_picker_fields", circles:, options_class: "absolute inset-x-0 top-full z-50 max-h-72 shadow-raised" %>
         <p><button type="submit" class="btn btn-sm btn-primary" data-circle-picker-target="submit">サークルを保存</button></p>
       <% end %>
     <% end %>
     <% if circles.any? %>
       <details data-admin-circles-form>
-        <summary class="btn btn-sm w-fit [&::-webkit-details-marker]:hidden"><%= admin_icon("pencil") %>サークルを変更</summary>
+        <summary class="btn btn-sm btn-plain w-fit [&::-webkit-details-marker]:hidden"><%= admin_icon("pencil") %>サークルを変更</summary>
         <%= circles_form %>
       </details>
     <% else %>
@@ -70,7 +59,7 @@
     <% end %>
   </div>
   <% if recent_songs.any? %>
-    <ul class="grid gap-1">
+    <ul class="kind-rows grid gap-1">
       <% recent_songs.each do |song| %>
         <li class="flex min-w-0 items-center gap-2">
           <%= admin_kind_badge(song.karaoke_type) %>

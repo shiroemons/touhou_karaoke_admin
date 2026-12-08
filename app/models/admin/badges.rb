@@ -8,7 +8,7 @@ module Admin
 
     KINDS = {
       'DAM' => Kind.new(label: 'DAM', tone: 'dam'),
-      'JOYSOUND' => Kind.new(label: 'JOY', tone: 'joy'),
+      'JOYSOUND' => Kind.new(label: 'JOYSOUND', tone: 'joy'),
       'JOYSOUND(うたスキ)' => Kind.new(label: 'うたスキ', tone: 'utasuki')
     }.freeze
 

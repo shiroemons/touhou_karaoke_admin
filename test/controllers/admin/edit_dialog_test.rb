@@ -1,7 +1,7 @@
 require 'test_helper'
 
 module Admin
-  # 詳細ページの編集ボタンから開く、編集のダイアログ。枠（Turbo-Frame）つきの要求のときだけ、外枠なしのフォームを返す
+  # 編集ボタンと追加ボタンから開くダイアログ。枠（Turbo-Frame）つきの要求のときだけ、外枠なしのフォームを返す
   class EditDialogTest < ActionDispatch::IntegrationTest
     include ResourcePathHelper
 
@@ -67,6 +67,44 @@ module Admin
       get edit_admin_song_path(id: SecureRandom.uuid), headers: DIALOG
 
       assert_redirected_to admin_root_path
+    end
+
+    # --- 追加（枠つき） ---
+
+    test 'every add button opens the dialog, and the dialog holds the form' do
+      %i[circle karaoke_delivery_model dam_artist_url].each do |key|
+        resource = ResourceRegistry.fetch(key)
+        with_request_scoped_prosopite_scan { get admin_resources_path(resource) }
+        assert_select "a[data-admin-new-link][data-turbo-frame='#{DIALOG_FRAME}'][href='#{new_admin_resource_path(resource)}']", 1, key
+
+        get new_admin_resource_path(resource), headers: DIALOG
+        assert_select '#admin-main', 0
+        assert_select "turbo-frame##{DIALOG_FRAME} h1#admin-edit-dialog-title", text: "#{resource.label}を追加"
+        assert_select '[autofocus]', 1, key
+      end
+    end
+
+    test 'a dialog create refreshes the page and tells what was added' do
+      assert_difference [-> { Circle.count }, -> { Admin::ChangeLog.where(event: 'create').count }], 1 do
+        post admin_circles_path, params: { circle: { name: 'ダイアログで足すサークル' } }, headers: DIALOG
+      end
+
+      assert_equal 'text/vnd.turbo-stream.html', response.media_type
+      assert_select 'turbo-stream[action="refresh"][method="morph"][scroll="preserve"]', 1
+      assert_select '[data-admin-toast] [data-toasts-message]', text: /サークルを追加しました。\s*ダイアログで足すサークル/
+    end
+
+    test 'a refused dialog create stays in the dialog' do
+      Circle.create!(name: '先にあるサークル')
+
+      assert_no_difference -> { Circle.count } do
+        post admin_circles_path, params: { circle: { name: '先にあるサークル' } }, headers: DIALOG
+      end
+
+      assert_response :unprocessable_content
+      assert_select '#admin-main', 0
+      assert_select "turbo-frame##{DIALOG_FRAME} h1#admin-edit-dialog-title", text: 'サークルを追加'
+      assert_select '[data-admin-form-error-summary][autofocus]'
     end
 
     # --- 保存（枠つき） ---

@@ -3,47 +3,58 @@
 <%# 一覧の検索バーがあるので、ヘッダーの検索窓は出さない（検索窓のない短い一覧はヘッダーの検索窓を残す） %>
 <% content_for :list_search, true if searchable %>
 <%# search-input は検索窓のない一覧でも付ける（枠を作り直したあとのフォーカスを戻すため） %>
-<div class="page-stack" data-controller="search-input" data-action="turbo:before-fetch-request@document->search-input#syncQuery keydown@document->search-input#shortcut">
-  <% if @resource.list.tabs.any? %>
-    <%# 同じ仲間の一覧への切り替え。状態を持たないただのリンクなので、タブの役割（tablist）は付けない %>
-    <nav class="tabs tabs-border" aria-label="<%= @resource.label %>の切り替え" data-admin-list-tabs>
-      <% @resource.list.tabs.each do |key| %>
-        <% tab = Admin::ResourceRegistry.fetch(key) %>
-        <%= link_to tab.label, admin_resources_path(tab), class: ["tab", ("tab-active" if tab.key == @resource.key)],
-                                                          aria: { current: ("page" if tab.key == @resource.key) } %>
-      <% end %>
-    </nav>
-  <% end %>
-  <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-    <h1 class="text-xl font-bold"><%= title %></h1>
-    <div class="flex flex-wrap items-center gap-2">
-      <% @resource.list.header_links.each do |link| %>
-        <%= link_to link[:label], public_send(link[:path]), class: ["btn btn-sm btn-ghost", ("hidden md:inline-flex" if link[:pc_only])],
-                                                            data: { admin_header_link: link[:path] } %>
-      <% end %>
-      <%= render "admin/records/operations_menu", resource: @resource if @resource.operations.any? %>
-      <% if policy(@resource.model).new? %>
-        <%= link_to safe_join([admin_icon("plus"), "追加"]), new_admin_resource_path(@resource), class: "btn btn-sm btn-primary", data: { admin_new_link: true } %>
-      <% end %>
-    </div>
-  </div>
-
-  <%# 要約は結果の枠の外に置く（条件を変えても読み直さない。全体の見通しなので） %>
-  <%= render "admin/records/summaries/#{@resource.list.summary}", resource: @resource if @resource.list.summary %>
-
-  <% if searchable %>
-    <%= form_with url: admin_resources_path(@resource), method: :get, id: Admin::RecordsHelper::LIST_FORM, class: "flex gap-2", html: { role: "search" },
-                  data: { turbo_frame: Admin::RecordsHelper::LIST_FRAME, turbo_action: "replace", search_input_target: "form" } do %>
-      <label class="input w-full">
-        <%= admin_icon("search") %>
-        <%= search_field_tag :q, @list.q, id: "admin-search-q", placeholder: @resource.list.search_placeholder, autocomplete: "off",
-                             aria: { label: "#{@resource.label}を検索（#{@resource.list.search_placeholder}）", keyshortcuts: "/" },
-                             data: { search_input_target: "input",
-                                     action: "input->search-input#input compositionstart->search-input#compositionStart compositionend->search-input#compositionEnd keydown->search-input#keydown keydown.esc->search-input#blur" } %>
-      </label>
-      <button type="submit" class="btn hidden btn-plain md:inline-flex">検索</button>
+<%# 並べ方は list-layout が決める（スマホは上から順、md 以上は結果の枠の中の件数と絞り込みを、枠の外の見出しと検索の隣に置く） %>
+<%# 行を選ぶチェックは結果の枠の中、まとめて行うことのバーとダイアログは外にあるので、両方を包む要素で受け持つ。
+    選択を消すのは、付け終わったとき（selection-dialog:done）と、行が入れ替わったときだけ。読み直し（morph）では消さない %>
+<% bulk_actions = "change->checklist#update turbo:morph@document->checklist#update turbo:before-morph-attribute->checklist#keepChecks " \
+                  "keydown.enter->checklist#holdEnter keydown.enter->selection-dialog#openFromRow " \
+                  "selection-dialog:done->checklist#clear" %>
+<%= tag.div data: ({ controller: "checklist selection-dialog", action: bulk_actions } if @resource.list.bulk) do %>
+  <div class="page-stack list-layout" data-controller="search-input" data-action="turbo:before-fetch-request@document->search-input#syncQuery keydown@document->search-input#shortcut">
+    <% if @resource.list.tabs.any? %>
+      <%# 同じ仲間の一覧への切り替え。状態を持たないただのリンクなので、タブの役割（tablist）は付けない %>
+      <nav class="tabs tabs-border list-tabs" aria-label="<%= @resource.label %>の切り替え" data-admin-list-tabs>
+        <% @resource.list.tabs.each do |key| %>
+          <% tab = Admin::ResourceRegistry.fetch(key) %>
+          <%= link_to tab.label, admin_resources_path(tab), class: ["tab", ("tab-active" if tab.key == @resource.key)],
+                                                            aria: { current: ("page" if tab.key == @resource.key) } %>
+        <% end %>
+      </nav>
     <% end %>
-  <% end %>
+    <div class="list-head">
+      <h1 class="list-title text-xl font-bold"><%= title %></h1>
+      <div class="list-actions">
+        <% @resource.list.header_links.each do |link| %>
+          <%= link_to link[:label], public_send(link[:path]), class: ["btn btn-sm btn-ghost", ("hidden md:inline-flex" if link[:pc_only])],
+                                                              data: { admin_header_link: link[:path] } %>
+        <% end %>
+        <%= render "admin/records/operations_menu", resource: @resource if @resource.operations.any? %>
+        <% if policy(@resource.model).new? %>
+          <%= admin_new_link(@resource, class: "btn btn-sm btn-primary") %>
+        <% end %>
+      </div>
+    </div>
 
-  <%= render "admin/records/results", list: @list %>
-</div>
+    <%# 要約は結果の枠の外に置く（条件を変えても読み直さない。全体の見通しなので） %>
+    <%= render "admin/records/summaries/#{@resource.list.summary}", resource: @resource if @resource.list.summary %>
+
+    <% if searchable %>
+      <%= form_with url: admin_resources_path(@resource), method: :get, id: Admin::RecordsHelper::LIST_FORM, class: "list-search", html: { role: "search" },
+                    data: { turbo_frame: Admin::RecordsHelper::LIST_FRAME, turbo_action: "replace", search_input_target: "form" } do %>
+        <label class="input">
+          <%= admin_icon("search") %>
+          <%= search_field_tag :q, @list.q, id: "admin-search-q", placeholder: @resource.list.search_placeholder, autocomplete: "off",
+                               aria: { label: "#{@resource.label}を検索（#{@resource.list.search_placeholder}）", keyshortcuts: "/" },
+                               data: { search_input_target: "input",
+                                       action: "input->search-input#input compositionstart->search-input#compositionStart compositionend->search-input#compositionEnd keydown->search-input#keydown keydown.esc->search-input#blur turbo:before-morph-attribute->search-input#keepTyped" } %>
+        </label>
+        <%# 打てば結果が変わるので、ふだんは見せない。読み上げとキーボードのために残し、Tab で来たときは検索窓の右端に見せる %>
+        <button type="submit" class="btn btn-xs btn-plain absolute end-1.5 top-1/2 -translate-y-1/2 not-focus-visible:sr-only">検索</button>
+      <% end %>
+    <% end %>
+
+    <%= render "admin/records/results", list: @list %>
+  </div>
+  <%# 下に留めるバーは、一覧の並べ方（list-layout の grid）の外に置く（grid の中では、自分の段の中でしか留まらない） %>
+  <%= render "admin/records/bulk/#{@resource.list.bulk}" if @resource.list.bulk %>
+<% end %>

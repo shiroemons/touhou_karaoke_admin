@@ -3,7 +3,12 @@ module Admin
     class HandlerRegistry
       SONG_TSV_HANDLERS = %i[export_songs export_missing_original_songs import_songs_with_original_songs].freeze
       SONG_INTEGRITY_HANDLERS = %i[reconcile_joysound_song_duplicates].freeze
-      DISPLAY_ARTIST_HANDLERS = %i[validate_display_artist_urls cleanup_invalid_display_artists cleanup_orphan_display_artists].freeze
+      DISPLAY_ARTIST_HANDLERS = %i[
+        link_leading_name_circles
+        validate_display_artist_urls
+        cleanup_invalid_display_artists
+        cleanup_orphan_display_artists
+      ].freeze
       CIRCLE_HANDLERS = %i[cleanup_empty_circles].freeze
       JOYSOUND_MUSIC_POST_HANDLERS = %i[
         fetch_joysound_music_post_song
@@ -18,9 +23,10 @@ module Admin
       ].freeze
       KARAOKE_CANDIDATE_HANDLERS = %i[fetch_dam_song fetch_joysound_detail].freeze
 
-      def initialize(params:, scope:)
+      def initialize(params:, scope:, actor_name: nil)
         @params = params
         @scope = scope
+        @actor_name = OperationLogContext.actor_name(actor_name)
       end
 
       def resolve(handler)
@@ -42,7 +48,7 @@ module Admin
 
       private
 
-      attr_reader :params, :scope
+      attr_reader :params, :scope, :actor_name
 
       def song_tsv_operation
         @song_tsv_operation ||= SongTsvOperation.new(params:, scope:)
@@ -53,7 +59,7 @@ module Admin
       end
 
       def display_artist_operation
-        @display_artist_operation ||= DisplayArtistOperation.new(params:)
+        @display_artist_operation ||= DisplayArtistOperation.new(params:, actor_name:)
       end
 
       def circle_operation

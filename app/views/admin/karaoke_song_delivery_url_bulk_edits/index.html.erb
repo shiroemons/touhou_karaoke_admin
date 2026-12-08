@@ -3,6 +3,8 @@
   <li><%= link_to "配信曲", admin_songs_path %></li>
   <li aria-current="page"><%= title %></li>
 <% end %>
+<%# URL の欄が 6 列あって横に流れるので、いつも画面いっぱいに出す %>
+<% content_for :page_width, "full" %>
 <%# 画面に検索窓があるので、ヘッダーの検索窓は出さない（「/」で配信曲一覧へ移る窓に入って、この画面から出ていかないように。
     画面の検索窓も移り直す。反映していない入力があれば、移る前に bulk-edit コントローラーが確かめる） %>
 <% content_for :list_search, true %>
@@ -22,7 +24,7 @@
   <%# 入力欄が横に広いので PC 専用。スマホでは配信曲一覧へ案内する %>
   <div class="panel panel-section grid gap-3 md:hidden" data-admin-delivery-url-editing-mobile>
     <p class="text-sm">配信URL編集は PC で開いてください。</p>
-    <%= link_to "配信曲一覧へ", admin_songs_path, class: "btn btn-sm w-fit" %>
+    <%= link_to "配信曲一覧へ", admin_songs_path, class: "btn btn-sm btn-plain w-fit" %>
   </div>
 
   <div class="hidden min-w-0 gap-4 md:grid">
@@ -47,7 +49,7 @@
             <% ([[nil, "全種別"]] + karaoke_song_delivery_url_karaoke_type_options.map { |type| [type, Admin::Badges.kind(type).label] }).each do |value, label| %>
               <% active = value == @karaoke_type %>
               <%= button_tag label, type: :submit, name: :karaoke_type, value: value.to_s,
-                                    class: ["btn btn-sm join-item", (active ? "btn-primary" : "btn-plain")],
+                                    class: ["btn btn-sm join-item", (active ? "btn-neutral" : "btn-plain")],
                                     aria: { pressed: active }, data: { admin_kind_segment: value.to_s } %>
             <% end %>
           </div>

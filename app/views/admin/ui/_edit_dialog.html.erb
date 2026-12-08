@@ -1,4 +1,4 @@
-<%# 詳細ページの編集ボタン（admin_edit_link）で開く、編集のダイアログ。中身は枠が編集ページ（admin/records/edit_dialog）から読み込む。
+<%# 編集ボタン（admin_edit_link）と追加ボタン（admin_new_link）で開くダイアログ。中身は枠が編集・追加のページ（admin/records/edit_dialog）から読み込む。
     押したらすぐ開いて「読み込み中」を出し、読み込めたらフォームに入れ替える（押しても何も起きない間に、何度も押させない）。
     閉じるのは右上の ×・キャンセル・Esc だけ。外側のクリックでは閉じない（入れた値が、押し間違いで消えないように）。
     変えた値があるときは、閉じる前に確認ダイアログ（admin/ui/_confirm_dialog）で確かめる（edit-dialog コントローラー）。
@@ -6,7 +6,7 @@
     名前（aria-labelledby）は、読み込み中は「読み込み中」、読み込んだあとはフォームの見出し（どちらも id は admin-edit-dialog-title）。
     説明（aria-describedby）は、見出しの上に出す記録の名前（admin/records/_edit_heading。見出しが「外部リンクを編集」のとき、どの曲かを伝える） %>
 <dialog id="admin-edit-dialog" class="edit-dialog" aria-labelledby="admin-edit-dialog-title" aria-describedby="admin-edit-dialog-record" data-controller="edit-dialog"
-        data-action="keydown->edit-dialog#keydown cancel->edit-dialog#cancel close->edit-dialog#reset
+        data-action="keydown->edit-dialog#keydown keydown@document->edit-dialog#holdEscape cancel->edit-dialog#cancel close->edit-dialog#reset
                      beforeunload@window->edit-dialog#warnBeforeUnload turbo:before-morph-element->edit-dialog#keepWhileOpen
                      turbo:before-fetch-request->edit-dialog#open turbo:before-fetch-response->edit-dialog#leaveOnRedirect
                      turbo:before-frame-render->edit-dialog#remember turbo:frame-missing->edit-dialog#leaveOnMissing

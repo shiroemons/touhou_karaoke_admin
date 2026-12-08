@@ -5,9 +5,27 @@ module Admin
     class DisplayArtistOperation < BaseOperation
       DISPLAY_ARTIST_EXPORT_COLUMNS = %w[id name karaoke_type url].freeze
 
-      def initialize(params:)
+      def initialize(params:, actor_name:)
         super()
         @params = params
+        @actor_name = actor_name
+      end
+
+      # 操作ページでチェックの残った組（アーティストと、表に出したサークル）を紐づける。
+      # ページを開いたあとにサークルが付いた・当たるサークルが変わったアーティストは、選ばれていても変えない
+      def link_leading_name_circles
+        ids = Array(@params[:target_ids]).map(&:to_s).uniq
+        raise OperationRunner::InputError, 'アーティストが選ばれていません。' if ids.empty?
+
+        selected = LeadingNameCircle.candidates.select { |candidate| ids.include?(candidate.id) }
+        # 1 件ずつ押さえて確かめ直すのは本質的に逐次なので、N+1 検知の対象外にする
+        linked_count = NPlusOneDetection.pause do
+          selected.count { |candidate| DisplayArtistCircles.new(candidate.artist, actor_name: @actor_name).link_if_empty(candidate.circle) }
+        end
+        skipped_count = ids.size - linked_count
+        linked_note = linked_count.positive? ? "#{linked_count}件のアーティストにサークルを紐づけました。" : '変更はありませんでした。'
+        skipped_note = "#{skipped_count}件は、ページを開いたあとに対象や付けるサークルが変わったので、変えていません。" if skipped_count.positive?
+        message("#{linked_note}#{skipped_note}")
       end
 
       def validate_display_artist_urls(progress: nil)

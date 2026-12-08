@@ -24,11 +24,12 @@ test("確定したあとの Enter はすぐ送り、ほかのキーは扱わな�
 })
 
 test("条件を変えるボタンの行き先に、打ってある語を入れ直し、語が変わったらページを 1 に戻す", () => {
-  const url = new URL("http://example.test/admin/songs?q=old&filters%5Bkaraoke_type%5D=dam&page=3")
+  const url = new URL("http://example.test/admin/songs?q=old&filters%5Bkaraoke_type%5D=dam&page=3&through=5")
   withQuery(url, " 新しい語 ")
   assert.equal(url.searchParams.get("q"), "新しい語")
   assert.equal(url.searchParams.get("filters[karaoke_type]"), "dam")
   assert.equal(url.searchParams.has("page"), false)
+  assert.equal(url.searchParams.has("through"), false)
 })
 
 test("語が同じならページは保ち、空なら q を外す", () => {

@@ -2,6 +2,9 @@ module Admin
   class ResourcesController < BaseController
     include IndexReturn
 
+    # 続きの読み込みの印（continuous_list_controller.js が付ける）
+    CONTINUATION_HEADER = 'X-Admin-List-Continuation'.freeze
+
     class_attribute :resource_key
 
     before_action :set_resource
@@ -9,11 +12,17 @@ module Admin
 
     # 結果の Turbo Frame だけを読み直すときは、外枠もメニューの件数も描かない。
     # ただし枠の移動は履歴に積む（ページとして読まれる）ので、本体と同じ <head> を持つ薄いレイアウトで包む（layouts/admin_next_frame）
+    # 続きの読み込み（continuous-list）には、URL の範囲の最後の 1 ページの行と足もとだけを返す
     def index
       authorize model
       scope = policy_scope(model)
       @list = RecordList.new(resource: @resource, query: resource_index_query(scope), scope:, counter: admin_metric_counter)
       remember_index_query(@resource)
+      if request.headers[CONTINUATION_HEADER]
+        # 同じ URL をページとして開くことがあるので、断片を残さない（ブラウザの「戻る」は、残っている応答を使う）
+        no_store
+        return render 'admin/records/continuation', layout: false
+      end
       return render 'admin/records/results_frame', layout: 'admin_next_frame' if turbo_frame_request?
 
       render 'admin/records/index'
@@ -25,9 +34,12 @@ module Admin
       render 'admin/records/show'
     end
 
+    # 一覧などの「追加」（admin_new_link）からは、編集と同じダイアログの枠が読み込む（edit を参照）
     def new
       @record = model.new
       authorize @record
+      return render_edit_dialog if edit_dialog_request?
+
       render 'admin/records/new'
     end
 
@@ -46,8 +58,14 @@ module Admin
 
       if @record.save
         ChangeLog.record_create!(resource: @resource, record: @record, actor_name: current_user.name)
-        redirect_to admin_resource_path(@resource, @record), notice: I18n.t('admin.created', resource: @resource.label)
+        notice = I18n.t('admin.created', resource: @resource.label)
+        # ダイアログから足したときは詳細へ移らないので、何を足したかを通知に入れる
+        return refresh_after_edit_dialog("#{notice}\n#{helpers.admin_record_title(@resource, @record)}") if edit_dialog_request?
+
+        redirect_to admin_resource_path(@resource, @record), notice:
       else
+        return render_edit_dialog(status: :unprocessable_content) if edit_dialog_request?
+
         render 'admin/records/new', status: :unprocessable_content
       end
     end
@@ -105,7 +123,7 @@ module Admin
         return
       end
 
-      result = OperationRunner.new(resource: @resource, operation: @operation, record: @record, params:, scope: operation_scope).run
+      result = OperationRunner.new(resource: @resource, operation: @operation, record: @record, params:, scope: operation_scope, actor_name: current_user.name).run
 
       if result.download_data.present?
         send_data result.download_data,
@@ -114,6 +132,9 @@ module Admin
                   disposition: :attachment
         return
       end
+
+      # 選んで実行したら、一覧へ戻す（操作ページに戻すと、外したものがまたチェックの入った状態で並び、続けて押すと付いてしまう）
+      return redirect_to(admin_index_return_path(@resource), status: :see_other, notice: result.message) if @operation.targets
 
       redirect_back_or_to admin_resources_path(@resource), notice: result.message
     rescue OperationRunner::InputError, ArgumentError => e
@@ -147,7 +168,7 @@ module Admin
       render 'admin/records/edit_dialog', layout: false, status:
     end
 
-    # 保存できたら、開いていたページ（詳細）をその場で読み直す。スクロールの位置はそのままにする（外部リンクの欄は下のほうにある）。
+    # 保存できたら、開いていたページ（編集は詳細、追加は一覧など）をその場で読み直す。スクロールの位置はそのままにする（外部リンクの欄は下のほうにある）。
     # morph で差分だけを入れ替えるので、閉じたダイアログから戻ったフォーカス（編集ボタン）も残る。
     # request-id は付けない（付けると、Turbo は自分が送った要求への refresh として無視する）。
     # 通知は flash ではなく、この応答でトーストの置き場に足す（ページの先頭の通知は、スクロールした先からは見えない。
@@ -159,10 +180,11 @@ module Admin
       ]
     end
 
-    # 操作ページ。実行した直後はその進捗を、一覧の条件で絞る操作は対象の条件と件数を出す
+    # 操作ページ。実行した直後はその進捗を、対象を選ぶ操作は対象の並びを、一覧の条件で絞る操作は対象の条件と件数を出す
     def prepare_operation_page
       progress_id = scalar_param(:operation_progress_id)
       @operation_progress = RunProgress.new(progress_id, OperationProgress.read(progress_id)) if OperationProgress.known?(progress_id)
+      @targets = @operation.targets&.call
       return unless @operation.selection == :list
 
       # 一覧に残した条件を、件数と条件の文で見せる（一覧で打った直後に開くと 1 つ前の条件のことがあるので、中身を出す）

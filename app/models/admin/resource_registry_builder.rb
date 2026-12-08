@@ -42,7 +42,8 @@ module Admin
         repeat_while_created: attributes.fetch(:repeat_while_created, false),
         retry_strategy: attributes.fetch(:retry_strategy, default_retry_strategy(attributes)),
         max_attempts: attributes.fetch(:max_attempts, 1),
-        metric: attributes.fetch(:metric, nil)
+        metric: attributes.fetch(:metric, nil),
+        targets: attributes.fetch(:targets, nil)
       )
     end
 
@@ -94,6 +95,8 @@ module Admin
       invalid_reasons << 'download responses must be returned in the request' if attributes[:response] == :download
       # 一覧の条件（q・filters）はジョブへ渡さないので、一覧の条件で絞る操作はリクエストの中で動かす
       invalid_reasons << 'list-condition targets are resolved in the request' if attributes[:selection] == :list
+      # 画面で選んだ ID も、ジョブへは渡さない
+      invalid_reasons << 'checked targets are resolved in the request' if attributes[:targets]
       return if invalid_reasons.blank?
 
       raise ArgumentError, "#{label} cannot run asynchronously: #{invalid_reasons.join(', ')}"

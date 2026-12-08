@@ -6,7 +6,7 @@ module Admin
   module ListBuilder
     LIST_PER_PAGE = 50
     COLUMN_PRIORITIES = %i[primary secondary wide].freeze
-    COLUMN_WIDTHS = [nil, :main, :code, :date, :icons].freeze
+    COLUMN_WIDTHS = [nil, :main, :narrow, :title, :text, :group, :code, :date, :icons].freeze
     COLUMN_FORMATS = %i[text date number].freeze
 
     private
@@ -28,7 +28,8 @@ module Admin
         search_placeholder: options.fetch(:search_placeholder, nil),
         searchable: options.fetch(:searchable, true),
         tabs: options.fetch(:tabs, []),
-        summary: options.fetch(:summary, nil)
+        summary: options.fetch(:summary, nil),
+        bulk: options.fetch(:bulk, nil)
       )
     end
 
@@ -46,9 +47,9 @@ module Admin
                  format:, align: options.fetch(:align, :start), width:)
     end
 
-    # 排他の選択。labels は選択肢の値ごとの短い名前（なければフィルターの選択肢の名前）
-    def segment(filter, label:, all_label: 'すべて', labels: {})
-      Segment.new(filter:, label:, all_label:, labels: labels.transform_keys(&:to_s))
+    # 排他の選択。選択肢の名前はフィルターの定義から引く
+    def segment(filter, label:, all_label: 'すべて')
+      Segment.new(filter:, label:, all_label:)
     end
 
     # 件数付きのチップは chip(metric: :original_missing, label: ...) と書き、絞り込みを Admin::Metrics の定義から引く。

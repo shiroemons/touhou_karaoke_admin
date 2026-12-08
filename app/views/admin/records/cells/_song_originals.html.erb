@@ -1,13 +1,13 @@
-<%# 原曲。未紐付けは赤いチップで、PC では原曲紐付け画面へ曲名で探しに行く。原曲紐付けは PC 専用なので、
+<%# 原曲。未紐付けは琥珀のチップ（やり残しの色。失敗ではない）で、PC では原曲紐付け画面へ曲名で探しに行く。原曲紐付けは PC 専用なので、
     スマホでは押せないバッジにして、行を押すと詳細（原曲を候補から選べる）へ行く。md 未満はチップか ✓ だけ。
     md〜lg は原曲の列が 60px ほどしかないので、チップは印だけにする（名前はリンクの aria-label と title で伝える） %>
 <% count = record.original_songs_count.to_i %>
 <% if count.zero? %>
-  <%= link_to admin_karaoke_song_bulk_edit_path(q: record.title), class: "row-action status-badge tone-failed hidden whitespace-nowrap md:inline-flex",
+  <%= link_to admin_karaoke_song_bulk_edit_path(q: record.title), class: "row-action status-badge tone-partial hidden whitespace-nowrap md:inline-flex",
                                                                     title: "原曲未紐付け（原曲紐付けで開く）", data: { admin_original_missing: true }, aria: { label: "原曲未紐付け（原曲紐付けで開く）" } do %>
-    <%= admin_icon("circle-alert") %><span class="md:max-lg:sr-only">未紐付け</span>
+    <%= admin_icon("triangle-alert") %><span class="md:max-lg:sr-only">未紐付け</span>
   <% end %>
-  <span class="status-badge tone-failed whitespace-nowrap md:hidden" data-admin-original-missing-mobile><%= admin_icon("circle-alert") %>未紐付け</span>
+  <span class="status-badge tone-partial whitespace-nowrap md:hidden" data-admin-original-missing-mobile><%= admin_icon("triangle-alert") %>未紐付け</span>
 <% else %>
   <span class="hidden min-w-0 items-center gap-1 md:flex" data-admin-original-linked>
     <%# 原曲名は長いものが多いので 2 行まで出す（1 行で切ると同じ書き出しの原曲が見分けられない） %>

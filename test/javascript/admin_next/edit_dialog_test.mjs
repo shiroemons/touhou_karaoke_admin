@@ -358,7 +358,7 @@ test("cancel は、保存を送っている間は、変えていなくても止�
 
 test("open と reset は、送っている印を下ろし、closer を戻す", () => {
   reset()
-  const { controller, frame, closers } = build()
+  const { controller, frame, element, closers } = build()
 
   controller.submitStarted()
   controller.open({ target: frame })
@@ -366,9 +366,40 @@ test("open と reset は、送っている印を下ろし、closer を戻す", (
   assert.deepEqual(closers.map((closer) => closer.disabled), [false, false])
 
   controller.submitStarted()
+  element.close()
   controller.reset()
   assert.equal(controller.submitting, false)
   assert.deepEqual(closers.map((closer) => closer.disabled), [false, false])
+})
+
+test("reset は、close の知らせが届く前に開き直していたら、中身を消さない", () => {
+  reset()
+  const { controller, frame } = build()
+  controller.open({ target: frame })
+  frame.replaceChildren = () => assert.fail("開いているダイアログの中身を消した")
+  frame.removeAttribute = () => assert.fail("開いているダイアログの src を外した")
+
+  controller.reset()
+})
+
+test("holdEscape は、開いて送っている間の Esc だけを止める", () => {
+  reset()
+  const { controller, frame, element } = build()
+  const held = (key) => {
+    const event = preventable({ key })
+    controller.holdEscape(event)
+    return event.defaultPrevented
+  }
+
+  controller.open({ target: frame })
+  assert.equal(held("Escape"), false)
+
+  controller.submitStarted()
+  assert.equal(held("Escape"), true)
+  assert.equal(held("Enter"), false)
+
+  element.close()
+  assert.equal(held("Escape"), false)
 })
 
 test("warnBeforeUnload は、開いていて変えているときだけ止める", () => {

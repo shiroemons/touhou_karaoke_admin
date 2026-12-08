@@ -22,8 +22,10 @@ export default class extends Controller {
     this.activeIndex = -1
     this.requestSequence = 0
     this.submitLabel = this.submitTarget.textContent
+    // 開いているときだけ閉じる。ダイアログを開くボタンのクリックは、欄にフォーカスが移ったあとでここに届くので、
+    // いつも閉じると、始まったばかりの候補の取得まで止めてしまう（欄を離れたときの後始末は blur がする）
     this.closeOnOutsideClick = (event) => {
-      if (!this.element.contains(event.target)) this.close()
+      if (!this.optionsTarget.hidden && !this.element.contains(event.target)) this.close()
     }
     document.addEventListener("click", this.closeOnOutsideClick)
     this.updateSubmitLabel()
@@ -157,7 +159,8 @@ export default class extends Controller {
       case "Enter": {
         // フォームを送らない（保存は「サークルを保存」で）
         event.preventDefault()
-        if (this.optionsTarget.hidden) return
+        // 押しっぱなしでは選ばない（一覧の行の上の Enter でダイアログを開くと、その続きがここに届く）
+        if (event.repeat || this.optionsTarget.hidden) return
 
         const item = this.activeIndex >= 0 ? this.items[this.activeIndex] : this.items.find((candidate) => !candidate.new)
         if (item) {
@@ -250,6 +253,15 @@ export default class extends Controller {
     this.returningFocus = false
     this.updateSubmitLabel()
     this.announce(`「${name}」を外しました。`)
+  }
+
+  // 選んだサークルと打ちかけの語を空にする（一覧でまとめて付けたあと。次に選ぶ行に、前のサークルを付けない）
+  clear() {
+    this.chipsTarget.replaceChildren()
+    this.inputTarget.value = ""
+    this.close()
+    this.updateSubmitLabel()
+    this.announce("")
   }
 
   open() {

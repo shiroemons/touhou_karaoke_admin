@@ -44,6 +44,14 @@ export default class extends Controller {
     this.inputTarget.blur()
   }
 
+  // ダイアログで保存したあとの読み直し（morph）は、検索窓をサーバーの描いた語に戻そうとする。
+  // 打っている最中の語と、打ってまだ送っていない語は残す（消えると、残りの文字だけで検索してしまう）
+  keepTyped(event) {
+    if (event.detail.attributeName !== "value") return
+
+    if (document.activeElement === this.inputTarget || this.inputTarget.value.trim() !== this.submitted) event.preventDefault()
+  }
+
   // 「/」で検索窓へ（一覧ページにはヘッダーの検索窓がないので、ここで拾う。検索窓のない一覧はヘッダーの検索窓に任せる）
   shortcut(event) {
     if (!this.hasInputTarget || !shouldFocusSearch(event)) return
@@ -102,8 +110,15 @@ export default class extends Controller {
     }
   }
 
+  // 表の見出しは上に留まるので、下まで読んでから並べ替えられる。新しい結果は先頭から見せる
+  showFirstRow() {
+    const table = this.frameTarget.querySelector('[role="region"]')
+    if (table && table.getBoundingClientRect().top < 0) table.scrollIntoView()
+  }
+
   // 枠が新しくなったら、検索窓を枠の検索語にそろえる（検索語のチップで外したときなど）。打っている最中は触らない
   loaded() {
+    this.showFirstRow()
     this.restoreFocus()
     if (!this.hasInputTarget || document.activeElement === this.inputTarget) return
 

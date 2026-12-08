@@ -12,12 +12,11 @@ module Admin
           searchable: false,
           per_page: 200,
           columns: [
-            column(:name, label: '機種名', priority: :primary, sort: :name, cell: :delivery_model_name, width: :main),
-            column(:karaoke_type, label: '種別', priority: :primary, cell: :delivery_model_kind, width: :code),
-            column(:order, label: '表示順', sort: :order, cell: :delivery_model_order, align: :end, width: :code)
+            column(:name, label: '機種名', priority: :primary, sort: :name, cell: :delivery_model_name, width: :narrow),
+            column(:order, label: '表示順', sort: :order, cell: :delivery_model_order, align: :end, width: :code),
+            column(:karaoke_type, label: '種別', priority: :primary, cell: :delivery_model_kind)
           ],
-          # 選択肢の名前は種別のバッジと配信曲のセグメントにそろえる（JOYSOUND は「JOY」）
-          segment: segment(:karaoke_type, label: '種別', all_label: '全種別', labels: { JOYSOUND: 'JOY' })
+          segment: segment(:karaoke_type, label: '種別', all_label: '全種別')
         )
       end
     end

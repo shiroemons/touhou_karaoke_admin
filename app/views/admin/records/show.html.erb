@@ -1,6 +1,6 @@
 <% title = admin_page_title(admin_record_title(@resource, @record)) %>
 <% content_for :breadcrumbs do %>
-  <li><%= link_to @resource.label, admin_index_return_path(@resource) %></li>
+  <li><%= link_to @resource.label, admin_index_return_path(@resource, @record) %></li>
   <li aria-current="page"><span class="truncate"><%= title %></span></li>
 <% end %>
 <div class="page-stack max-w-4xl" data-admin-detail="<%= @resource.key %>">
@@ -28,7 +28,7 @@
   <% end %>
 
   <div class="flex flex-wrap items-center justify-between gap-2">
-    <%= link_to safe_join([admin_icon("chevron-left"), "一覧へ戻る"]), admin_index_return_path(@resource), class: "btn btn-ghost btn-sm" %>
+    <%= link_to safe_join([admin_icon("chevron-left"), "一覧へ戻る"]), admin_index_return_path(@resource, @record), class: "btn btn-ghost btn-sm" %>
     <%# 削除できるのは、使われていないもの（曲のないアーティスト・空のサークルなど）だけ。権限が決める %>
     <% if policy(@record).destroy? %>
       <% confirmation = admin_record_destroy_confirmation(@resource, @record) %>

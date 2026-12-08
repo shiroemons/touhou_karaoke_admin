@@ -1,0 +1,3 @@
+<%# 続きの読み込みへの応答: 次の 1 ページの行と、新しい足もと。行は表の中でしか読み取れないので、table で包む %>
+<table><tbody><%= render "admin/records/rows", list: @list, records: @list.tail_records %></tbody></table>
+<%= render "admin/records/continuation", list: @list %>

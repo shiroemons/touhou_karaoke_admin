@@ -4,6 +4,7 @@ module Admin
   class BaseController < ApplicationController
     include Pundit::Authorization
     include ResourcePathHelper
+    include DisplayPreferences
 
     AdminUser = Struct.new(:name, keyword_init: true)
     BASIC_AUTH_USERNAME_ENV = 'TOUHOU_KARAOKE_ADMIN_BASIC_AUTH_USERNAME'.freeze

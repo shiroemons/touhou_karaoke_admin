@@ -9,6 +9,7 @@ module Admin
       def display_artist_list
         list(
           search_placeholder: 'アーティスト名・読み',
+          bulk: :circles,
           columns: [
             column(:name, label: 'アーティスト', priority: :primary, sort: :name, cell: :display_artist_name, width: :main),
             column(:circles, label: 'サークル', priority: :primary, cell: :display_artist_circles),
@@ -16,7 +17,7 @@ module Admin
             column(:songs_count, label: '曲数', cell: :display_artist_songs_count, align: :end, width: :code),
             column(:created_at, label: '追加日', sort: :created_at, format: :date, priority: :wide, width: :date)
           ],
-          segment: segment(:karaoke_type, label: '種別', all_label: '全種別', labels: { joysound: 'JOY' }),
+          segment: segment(:karaoke_type, label: '種別', all_label: '全種別'),
           # 曲のないアーティストは、ホームの件数・削除の操作と同じ「孤立アーティスト」の名前のチップにする（押した先で同じものだと分かるように）
           chips: [
             chip(metric: :circle_missing, label: 'サークル未設定'),

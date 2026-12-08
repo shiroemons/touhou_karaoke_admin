@@ -1,0 +1,20 @@
+<%# 対象を画面で選んでから実行する操作（Operation#targets）の中身。最初は全部にチェックを入れ、チェックの残った ID だけを送る。
+    表そのものが実行前の確認なので、確認のダイアログは重ねない。表の上の案内は targets/_<操作のキー>_note、表は targets/_<操作のキー> が描く。
+    読み直したときにブラウザが前のチェックを戻すと、件数の表示とずれるので、autocomplete は切る。
+    ダイアログで保存したあとの読み直し（morph）では、外したチェックを戻さない（checklist#keepChecks） %>
+<%= render "admin/records/targets/#{operation.key}_note", targets: %>
+<% if targets.any? %>
+  <%= form_with url: admin_operation_path(resource, nil, operation.key), method: :post, class: "checklist", autocomplete: "off",
+                data: { controller: "checklist", action: "change->checklist#update keydown.enter->checklist#holdEnter turbo:before-morph-attribute->checklist#keepChecks turbo:morph@document->checklist#update" } do %>
+    <%= render "admin/records/targets/#{operation.key}", targets: %>
+    <div class="checklist-actions">
+      <%= button_tag type: :submit, class: "btn btn-primary", data: { checklist_target: "submit" } do %>
+        <%= admin_icon("play") %><span>実行する（<span class="tabular-nums" data-checklist-target="count"><%= targets.size %></span>件）</span>
+      <% end %>
+      <%= link_to "一覧へ戻る", admin_index_return_path(resource), class: "btn btn-ghost" %>
+    </div>
+  <% end %>
+<% else %>
+  <p class="mt-4 font-medium" data-admin-empty>いま対象になるものはありません。</p>
+  <%= link_to "一覧へ戻る", admin_index_return_path(resource), class: "btn btn-plain mt-4" %>
+<% end %>

@@ -96,7 +96,7 @@ module Admin
       get admin_display_artists_path(filters: { karaoke_type: 'joysound' }), headers: RESULTS_FRAME
 
       assert_select '[role="group"][aria-label="種別"]' do
-        assert_select 'button[aria-pressed="true"][data-admin-segment="JOY"]'
+        assert_select 'button[aria-pressed="true"][data-admin-segment="JOYSOUND"]'
         assert_select 'button[data-admin-segment="全種別"]'
       end
       assert_select 'a.row-link', text: 'JOY の人'
@@ -187,7 +187,7 @@ module Admin
         assert_select 'a[href=?]', admin_songs_path(filters: { display_artist_id: artist.id }), text: /配信曲で見る/
         assert_select 'li', 2
       end
-      assert_select 'nav[aria-label="現在地"] a[href=?]', admin_display_artists_path(q: '詳細')
+      assert_select 'nav[aria-label="現在地"] a[href=?]', admin_display_artists_path(q: '詳細', anchor: "record-#{artist.id}")
       assert_select 'a[href=?]', edit_admin_display_artist_path(artist)
     end
 
@@ -285,6 +285,185 @@ module Admin
 
       follow_redirect!
       assert_select '[data-admin-flash="notice"]', text: /TSVは出力していません/
+    end
+
+    # --- 一覧で選んで、サークルをまとめて付ける ---
+
+    test 'the list has a checkbox on every row, also in the rows read on' do
+      artist = create_display_artist(name: '選べるアーティスト')
+
+      get admin_display_artists_path
+
+      assert_select 'th.select-cell input[aria-label="表示中の行をすべて選ぶ"]', 1
+      assert_select "tr[data-admin-record='#{artist.id}'] input[type='checkbox'][name='record_ids[]'][form='admin-bulk'][value='#{artist.id}']:not([checked])", 1
+      assert_select "form#admin-bulk[action='#{bulk_circles_admin_display_artists_path}'][method='post']", 1
+      # 1 件も選んでいない間は、バーを出さない
+      assert_select '.selection-bar[hidden]', 1
+
+      get admin_display_artists_path, headers: { ResourcesController::CONTINUATION_HEADER => 'true' }
+      assert_select "input[name='record_ids[]'][value='#{artist.id}']", 1
+    end
+
+    test 'lists without a bulk action have no checkboxes' do
+      Circle.create!(name: '選べないサークル')
+
+      get admin_circles_path
+
+      assert_select '.select-cell, .selection-bar, #admin-bulk', 0
+    end
+
+    test 'the chosen artists get the circles, and the list is refreshed in place' do
+      chosen = [create_display_artist, create_display_artist]
+      other = create_display_artist
+      circle = Circle.create!(name: '前からのサークル')
+      chosen.last.circles << circle
+
+      post bulk_circles_admin_display_artists_path, params: { record_ids: chosen.map(&:id), circles: { ids: [circle.id] } }, as: :turbo_stream
+
+      assert_response :success
+      assert_select 'turbo-stream[action="refresh"][method="morph"][scroll="preserve"]', 1
+      assert_select '[data-toasts-message]', text: '1件のアーティストに「前からのサークル」を付けました。1件は、もう付いていたので、そのままです。'
+      assert_equal chosen.map(&:id).sort, circle.display_artists.ids.sort
+      assert_empty other.reload.circles
+    end
+
+    test 'a refused bulk change tells why in the dialog' do
+      artist = create_display_artist
+
+      assert_no_difference -> { DisplayArtistsCircle.count } do
+        post bulk_circles_admin_display_artists_path, params: { record_ids: [artist.id] }, as: :turbo_stream
+      end
+
+      assert_response :unprocessable_content
+      assert_select 'turbo-stream[action="update"][target="admin-bulk-error"]', text: /付けるサークルを、候補から選んでください。/
+    end
+
+    test 'a bulk change that changes nothing says so' do
+      artist = create_display_artist
+      artist.circles << (circle = Circle.create!(name: '前からのサークル'))
+
+      assert_no_difference [-> { DisplayArtistsCircle.count }, -> { ChangeLog.count }] do
+        post bulk_circles_admin_display_artists_path, params: { record_ids: [artist.id], circles: { ids: [circle.id] } }, as: :turbo_stream
+      end
+
+      assert_select '[data-toasts-message]', text: '変更はありませんでした。選んだ1件には、もう「前からのサークル」が付いています。'
+    end
+
+    test 'a bulk change with circles in a wrong shape is refused, not an error' do
+      artist = create_display_artist
+
+      ['x', ['x']].each do |circles|
+        Prosopite.pause { post bulk_circles_admin_display_artists_path, params: { record_ids: [artist.id], circles: } }
+        assert_response :unprocessable_content
+      end
+      assert_empty artist.reload.circles
+    end
+
+    test 'a bulk change is denied when the policy refuses the update' do
+      artist = create_display_artist
+      circle = Circle.create!(name: '付けられないサークル')
+
+      with_denied_policy(DisplayArtistPolicy, :update?) do
+        assert_no_difference [-> { DisplayArtistsCircle.count }, -> { ChangeLog.count }] do
+          post bulk_circles_admin_display_artists_path, params: { record_ids: [artist.id], circles: { ids: [circle.id] } }, as: :turbo_stream
+        end
+      end
+      assert_redirected_to admin_root_path
+    end
+
+    test 'a bulk change does not create a circle when the circle policy refuses to' do
+      artist = create_display_artist
+
+      with_denied_policy(CirclePolicy, :create?) do
+        assert_no_difference [-> { Circle.count }, -> { DisplayArtistsCircle.count }] do
+          post bulk_circles_admin_display_artists_path, params: { record_ids: [artist.id], circles: { new_names: ['作れないサークル'] } }, as: :turbo_stream
+        end
+      end
+      assert_redirected_to admin_root_path
+    end
+
+    test 'the leading-name circle page lists every candidate checked, for any registered circle' do
+      lost_word = create_display_artist(name: '東方LostWord feat.ランコ', karaoke_type: 'JOYSOUND')
+      buta = create_display_artist(name: '豚乙女 × ランコ')
+      linked = create_display_artist(name: '豚乙女')
+      create_display_artist(name: '登録のないサークル feat.ランコ')
+      Circle.create!(name: '東方LostWord')
+      linked.circles << Circle.create!(name: '豚乙女')
+
+      get operation_admin_display_artists_path(operation: 'link_leading_name_circles')
+
+      assert_response :success
+      assert_equal LeadingNameCircle.candidates.map(&:id).sort, css_select('input[name="target_ids[]"][checked]').pluck('value').sort
+      assert_select "tr[data-admin-target=\"#{lost_word.id}\"]", text: /東方LostWord feat\.ランコ.*東方LostWord/m
+      assert_select "tr[data-admin-target=\"#{buta.id}\"]", text: /豚乙女 × ランコ.*豚乙女/m
+      assert_select 'button[type="submit"]', text: /実行する（2件）/
+      assert_select 'form.checklist [data-turbo-confirm], input[name="operation_fields[dry_run]"]', 0
+      # 表に出ない残りは、サークルを足すか、一覧で選んで付ける
+      assert_select 'a[data-admin-new-link][href=?]', new_admin_circle_path, text: /サークルを追加/
+      assert_select '[data-admin-targets-rest="1"] a[href=?]', admin_display_artists_path(filters: { circles: 'blank' }), text: '1件'
+    end
+
+    test 'the leading-name circle operation links only the checked artists, keeps the log and returns to the list' do
+      checked, unchecked, changed = %w[ランコ めらみぽっぷ いずみん].map { |singer| create_display_artist(name: "豚乙女 feat.#{singer}") }
+      other = create_display_artist(name: '豚乙女なんとか')
+      circle = Circle.create!(name: '豚乙女')
+      manual = Circle.create!(name: '手で選んだサークル')
+      get admin_display_artists_path(q: '豚乙女')
+      # ページを開いたあとに、手でサークルを付けた
+      changed.circles << manual
+
+      # 対象でないアーティストの ID が来ても、付けない。名前からサークルを作ることもない
+      assert_no_difference -> { Circle.count } do
+        post operation_admin_display_artists_path(operation: 'link_leading_name_circles'),
+             params: { target_ids: [checked, changed, other].map { |artist| "#{artist.id}:#{circle.id}" } }
+      end
+
+      assert_redirected_to admin_display_artists_path(q: '豚乙女')
+      follow_redirect!
+      assert_select '[data-admin-flash="notice"]', text: '1件のアーティストにサークルを紐づけました。2件は、ページを開いたあとに対象や付けるサークルが変わったので、変えていません。'
+      assert_equal [checked], circle.display_artists.to_a
+      assert_empty unchecked.reload.circles
+      assert_equal [manual], changed.reload.circles.to_a
+      assert_equal [[checked.id, 'Anonymous user']], ChangeLog.where(resource_key: 'display_artist').pluck(:record_id, :actor_name)
+    end
+
+    # 画面で確かめたサークルだけを付ける
+    test 'the leading-name circle operation never links a circle other than the one shown' do
+      artist = create_display_artist(name: '豚乙女 × 幽閉サテライト feat.ランコ')
+      Circle.create!(name: '豚乙女')
+      get operation_admin_display_artists_path(operation: 'link_leading_name_circles')
+      shown = css_select('input[name="target_ids[]"]').pluck('value')
+      # ページを開いたあとに、もっと長く一致するサークルができた
+      Circle.create!(name: '豚乙女×幽閉サテライト')
+
+      assert_no_difference [-> { DisplayArtistsCircle.count }, -> { ChangeLog.count }] do
+        post operation_admin_display_artists_path(operation: 'link_leading_name_circles'), params: { target_ids: shown }
+      end
+
+      follow_redirect!
+      assert_select '[data-admin-flash="notice"]', text: '変更はありませんでした。1件は、ページを開いたあとに対象や付けるサークルが変わったので、変えていません。'
+      assert_empty artist.reload.circles
+    end
+
+    test 'the leading-name circle operation links nothing when nothing is checked' do
+      create_display_artist(name: '豚乙女 feat.ランコ')
+      Circle.create!(name: '豚乙女')
+
+      assert_no_difference -> { DisplayArtistsCircle.count } do
+        post operation_admin_display_artists_path(operation: 'link_leading_name_circles')
+      end
+
+      follow_redirect!
+      assert_select '[data-admin-flash="alert"]', text: /アーティストが選ばれていません。/
+    end
+
+    test 'the leading-name circle page says so when there is no candidate' do
+      create_display_artist(name: '登録のないサークル feat.ランコ')
+
+      get operation_admin_display_artists_path(operation: 'link_leading_name_circles')
+
+      assert_select '[data-admin-empty]', text: 'いま対象になるものはありません。'
+      assert_select 'form.checklist', 0
     end
 
     test 'the DAM reading operation hands off to the DAM artist URL fetcher and returns to its page with the progress' do
@@ -479,6 +658,16 @@ module Admin
         DisplayArtistPolicy.alias_method :update?, :original_update?
         DisplayArtistPolicy.remove_method :original_update?
       end
+    end
+
+    private
+
+    def with_denied_policy(policy, query)
+      original = policy.instance_method(query)
+      policy.define_method(query) { false }
+      yield
+    ensure
+      policy.define_method(query, original)
     end
   end
 end

@@ -4,14 +4,16 @@ module Admin
 
     Result = Data.define(:message, :download_data, :download_filename, :download_content_type, :metadata)
 
-    # karaoke_type は、増減を数える種別（OperationChangeSummary を参照）。渡さなければ全部の種別を数える
-    def initialize(resource:, operation:, record:, params:, scope:, karaoke_type: nil) # rubocop:disable Metrics/ParameterLists
+    # karaoke_type は、増減を数える種別（OperationChangeSummary を参照）。渡さなければ全部の種別を数える。
+    # actor_name は、変更の履歴に残す名前（渡さなければ system）
+    def initialize(resource:, operation:, record:, params:, scope:, karaoke_type: nil, actor_name: nil) # rubocop:disable Metrics/ParameterLists
       @resource = resource
       @operation = operation
       @record = record
       @params = params
       @scope = scope
       @karaoke_type = karaoke_type
+      @actor_name = actor_name
       @progress_id = params[:operation_progress_id]
     end
 
@@ -67,7 +69,7 @@ module Admin
     end
 
     def handler_registry
-      @handler_registry ||= Operations::HandlerRegistry.new(params:, scope:)
+      @handler_registry ||= Operations::HandlerRegistry.new(params:, scope:, actor_name: @actor_name)
     end
 
     # checked_count は、一覧の取得で確認した件数。「変更なし」が、全部見たうえでの結果だと分かるように結果に添える

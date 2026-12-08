@@ -7,7 +7,7 @@
   <% month_label = ->(month) { "#{month.year}年#{month.month}月" } %>
   <% spoken = outlook.months.map { |month, count| "#{month_label.call(month)} #{count}件" } %>
   <% spoken << "それより先 #{outlook.later_count}件" if outlook.later_count.positive? %>
-  <section class="panel panel-section grid gap-3" aria-labelledby="admin-deadline-months-title" data-admin-deadline-months="<%= outlook.active_count %>">
+  <section class="panel panel-section list-summary grid gap-3" aria-labelledby="admin-deadline-months-title" data-admin-deadline-months="<%= outlook.active_count %>">
     <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
       <h2 id="admin-deadline-months-title" class="font-semibold">月別の配信期限</h2>
       <%# 棒は期限内だけなので、いちばん急ぐ期限切れを横に出す（押すとチップと同じ絞り込み）。
