@@ -23,6 +23,12 @@ export default class extends Controller {
     this.check(target.checked)
   }
 
+  // バーのボタンを押しても、行からフォーカスを外さない。外すと「Enter でも開けます」が消えてバーが縮み、
+  // 押している途中でボタンが動いて、押したことにならない
+  keepFocus(event) {
+    event.preventDefault()
+  }
+
   // バーを隠すと、中のボタンにあったフォーカスが消える。続きから選べるように、最後に選んだ行へ移す
   clear() {
     const last = this.itemTargets.findLast((item) => item.checked)
