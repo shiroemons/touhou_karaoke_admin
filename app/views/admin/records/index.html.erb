@@ -11,16 +11,7 @@
                   "selection-dialog:done->checklist#clear" %>
 <%= tag.div data: ({ controller: "checklist selection-dialog", action: bulk_actions } if @resource.list.bulk) do %>
   <div class="page-stack list-layout" data-controller="search-input" data-action="turbo:before-fetch-request@document->search-input#syncQuery keydown@document->search-input#shortcut">
-    <% if @resource.list.tabs.any? %>
-      <%# 同じ仲間の一覧への切り替え。状態を持たないただのリンクなので、タブの役割（tablist）は付けない %>
-      <nav class="tabs tabs-border list-tabs" aria-label="<%= @resource.label %>の切り替え" data-admin-list-tabs>
-        <% @resource.list.tabs.each do |key| %>
-          <% tab = Admin::ResourceRegistry.fetch(key) %>
-          <%= link_to tab.label, admin_resources_path(tab), class: ["tab", ("tab-active" if tab.key == @resource.key)],
-                                                            aria: { current: ("page" if tab.key == @resource.key) } %>
-        <% end %>
-      </nav>
-    <% end %>
+    <%= render "admin/ui/list_tabs" %>
     <div class="list-head">
       <h1 class="list-title text-xl font-bold"><%= title %></h1>
       <div class="list-actions">

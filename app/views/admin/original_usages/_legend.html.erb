@@ -1,0 +1,7 @@
+<%# マス目の濃さの凡例。読み上げでは、開いた中の原曲ごとの数字が同じことを伝える %>
+<div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted md:ms-auto" aria-hidden="true" data-admin-usage-legend>
+  <span>1マスが原曲1曲</span>
+  <% usage_level_labels.each_with_index do |label, level| %>
+    <span class="inline-flex items-center gap-1 tabular-nums"><span class="usage-cell" data-level="<%= level %>"></span><%= label %></span>
+  <% end %>
+</div>

@@ -15,6 +15,10 @@ Rails.application.routes.draw do
     post "karaoke_song_bulk_edit/resolve_original_songs", to: "karaoke_song_bulk_edits#resolve_original_songs", as: :karaoke_song_bulk_edit_resolve_original_songs
     get :karaoke_song_delivery_url_bulk_edit, to: "karaoke_song_delivery_url_bulk_edits#index"
     post :karaoke_song_delivery_url_bulk_edit, to: "karaoke_song_delivery_url_bulk_edits#update"
+    get :original_usage, to: "original_usages#show"
+    # サーバーが外のページを読むので、決まった種類と数字の ID だけを受ける
+    get "joysound_preview/:kind/:id", to: "joysound_previews#show", as: :joysound_preview,
+                                      constraints: { kind: /song|artist/, id: /\d{1,10}/ }
 
     resources :originals
     resources :original_songs

@@ -1,0 +1,10 @@
+<%# locals: (group:, work:, largest:) -%>
+<%= work.songs.any? ? admin_icon("chevron-right", class: "text-muted") : tag.span %>
+<span class="usage-name font-semibold"><%= group.name(work) %></span>
+<%= usage_bar(work.count, largest) %>
+<span class="usage-count"><%= admin_count(work.count, "曲") %></span>
+<% if work.songs.any? %>
+  <%= usage_cells(work.songs) %>
+<% else %>
+  <span class="usage-cells text-xs text-muted"><%= work.duplicates_only? ? "重複の原曲だけ" : "原曲なし" %></span>
+<% end %>

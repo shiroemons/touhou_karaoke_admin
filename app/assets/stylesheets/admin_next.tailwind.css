@@ -10,8 +10,12 @@
 @source "../../views/admin/records";
 @source "../../views/admin/karaoke_song_bulk_edits";
 @source "../../views/admin/karaoke_song_delivery_url_bulk_edits";
+@source "../../views/admin/original_usages";
+@source "../../views/admin/joysound_previews";
 @source "../../helpers/admin/ui_helper.rb";
 @source "../../helpers/admin/records_helper.rb";
+@source "../../helpers/admin/link_previews_helper.rb";
+@source "../../helpers/admin/original_usages_helper.rb";
 @source "../../javascript/admin_next";
 
 /* 色は touhou_music_discover の管理画面にそろえる。並びも同じにし、行末に向こうの名前（--adm-*）を書く。
@@ -22,7 +26,7 @@
 
 /* 1 つのテーマに light-dark() でライトとダークの値を持つ（どちらになるかは html の color-scheme で決まる）。
    daisyUI 既定のテーマは読まないので、色と大きさを全部書く（書かない色は、値がなくなる）。
-   青は主ボタン・残りの件数・フォーカスの線だけに使い、選択中は ink の反転にする。赤は種別と失敗の色なので、操作の色には使わない */
+   青は主ボタン・残りの件数・フォーカスの線・使用曲数のグラフだけに使い、選択中は ink の反転にする。赤は種別と失敗の色なので、操作の色には使わない */
 @plugin "daisyui/theme" {
   name: "admin";
   default: true;
@@ -76,6 +80,13 @@
   --color-dam: light-dark(#000000, #e8e9eb);
   --color-joy: #d80c18;
   --color-utasuki: #de2126;
+  /* 使用曲数のグラフのマス目の濃さ（多いほど地から離れる）。隣り合う段と、いちばん薄い段の地との差を、ライトとダークの両方で
+     検証した値なので、1 色だけ変えない */
+  --color-usage-1: light-dark(#9bb7e3, #344f74); /* --adm-level-1 */
+  --color-usage-2: light-dark(#6e95d5, #3e6497); /* --adm-level-2 */
+  --color-usage-3: light-dark(#4474c4, #4876b4); /* --adm-level-3 */
+  --color-usage-4: light-dark(#1f5fbf, #5189d2); /* --adm-level-4 */
+  --color-usage-5: light-dark(#164a96, #5b9bf0); /* --adm-level-5 */
   /* ダイアログの幕と、横に流れる表の端の影。ink から作ると、ダークで白くなる */
   --color-scrim: rgb(0 0 0 / 45%);
   --color-edge-shadow: light-dark(rgb(0 0 0 / 15%), rgb(0 0 0 / 50%));

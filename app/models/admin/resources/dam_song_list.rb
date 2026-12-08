@@ -9,7 +9,6 @@ module Admin
       def dam_song_list
         list(
           search_placeholder: 'タイトル・アーティスト名',
-          tabs: %i[dam_song dam_artist_url],
           columns: [
             column(:title, label: 'タイトル', priority: :primary, sort: :title, cell: :dam_song_title, width: :main),
             column(:registration, label: '登録', priority: :primary, cell: :dam_song_registration),

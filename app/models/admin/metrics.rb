@@ -44,7 +44,12 @@ module Admin
       # 更新画面のうたスキのレーンに出す配信期限
       Metric.new(key: :expired_music_posts, label: '期限切れ', unit: '件', resource_key: :joysound_music_post, filters: { delivery_deadline_on: 'expired' }),
       Metric.new(key: :music_posts_within_30_days, label: '残り30日以内', unit: '件', resource_key: :joysound_music_post,
-                 filters: { delivery_deadline_on: 'within_30_days' })
+                 filters: { delivery_deadline_on: 'within_30_days' }),
+      # 使用曲数のグラフの上に出す全体の件数
+      Metric.new(key: :touhou_arrange_songs, label: '東方アレンジ', unit: '曲', resource_key: :song, filters: { original_category: 'touhou_arrange' }),
+      Metric.new(key: :original_or_other_songs, label: 'オリジナル・その他', unit: '曲', resource_key: :song, filters: { original_category: 'original_or_other' }),
+      Metric.new(key: :unused_original_songs, label: '使われていない原曲（重複を除く）', unit: '曲', resource_key: :original_song,
+                 filters: { songs: 'blank', is_duplicate: 'false_value' })
     ].index_by(&:key).freeze
 
     def self.fetch(key)

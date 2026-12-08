@@ -1,0 +1,21 @@
+<%= turbo_frame_tag admin_joysound_frame_id(params[:kind], params[:id]), data: { admin_joysound_preview: @preview.state } do %>
+  <% if @preview.found? %>
+    <div class="preview-card">
+      <p class="text-base font-semibold"><%= @preview.title %></p>
+      <% if @preview.reading %><p class="text-xs text-muted"><%= @preview.reading %></p><% end %>
+      <% if @preview.rows.any? %>
+        <dl class="mt-2 grid grid-cols-[4.5rem_minmax(0,1fr)] gap-x-2 gap-y-1">
+          <% @preview.rows.each do |label, value| %>
+            <dt class="text-muted"><%= label %></dt>
+            <dd><%= value %></dd>
+          <% end %>
+        </dl>
+      <% end %>
+    </div>
+  <% else %>
+    <p class="preview-card flex items-center gap-2">
+      <%= admin_icon("circle-alert", class: "text-warning") %>
+      <%= @preview.state == :missing ? "ページが見つかりません（配信終了の可能性があります）" : "読み込めませんでした" %>
+    </p>
+  <% end %>
+<% end %>

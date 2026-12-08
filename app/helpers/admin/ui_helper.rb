@@ -41,14 +41,6 @@ module Admin
       tag.time(l(local, format:), datetime: local.iso8601)
     end
 
-    # 外のサイトへのリンク（別のタブで開く）。URL は取得や一括編集で入り、形を確かめていないので、http・https のときだけ
-    # リンクにし、それ以外（javascript: など）は文字のまま出す
-    def admin_external_link(url)
-      return url unless url.to_s.match?(%r{\Ahttps?://}i)
-
-      link_to url, url, class: 'link', target: '_blank', rel: 'noopener'
-    end
-
     def admin_days_ago(days)
       days.zero? ? '今日' : "#{days}日前"
     end

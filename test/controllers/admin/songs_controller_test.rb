@@ -175,10 +175,10 @@ module Admin
       assert_select '[data-admin-active-condition="原曲: 参照の原曲"]'
     end
 
-    # 原作・配信機種（全件・検索窓なし）や、原曲＋原作のタブは S5 で使う。ここでは配信曲の定義を差し替えて口の動きを固める
-    test 'a list without a search box keeps the header search, and tabs mark the current list' do
+    # 検索窓のない一覧（原作・配信機種）の動き。配信曲の定義を差し替えて確かめる
+    test 'a list without a search box keeps the header search' do
       song = Admin::ResourceRegistry.fetch(:song)
-      variant = song.with(list: song.list.with(searchable: false, tabs: %i[song]))
+      variant = song.with(list: song.list.with(searchable: false))
       fetch = Admin::ResourceRegistry.method(:fetch)
 
       begin
@@ -192,7 +192,7 @@ module Admin
       assert_select 'form#admin-search', 0
       assert_select '[data-controller="global-search"]'
       assert_select '[data-controller="search-input"] turbo-frame#admin-results'
-      assert_select 'nav[data-admin-list-tabs] a[aria-current="page"]', text: '配信曲'
+      assert_select 'nav[data-admin-list-tabs]', 0
     end
 
     test 'a page beyond the last one shows the last page' do
@@ -329,6 +329,43 @@ module Admin
       assert_select 'a[href=?]:not([data-turbo])', admin_original_song_path(song.original_songs.first)
       # 配信曲は削除できない（権限が許さない）ので、削除のボタンを出さない
       assert_select 'form[data-admin-delete-confirmation]', 0
+    end
+
+    # 埋め込めるリンクはプレーヤーも出す。リンクはそのまま残し、URL をコピーできる。プレーヤーは画面に見えるまで読み込まない
+    test 'the detail page embeds the players of the links and keeps the links' do
+      song = create_song(title: '埋め込みの曲', youtube_url: 'https://www.youtube.com/watch?v=D1HAsA0_tBQ',
+                         youtube_music_url: 'https://music.youtube.com/watch?v=Ep7RPVcQVxY',
+                         spotify_url: 'https://open.spotify.com/track/1pG5tdUY3ohex2yLvGn6hn', apple_music_url: 'https://music.example/1')
+
+      get admin_song_path(song)
+
+      assert_select '[data-admin-detail-services="4"] dd button[data-controller="clipboard"]', 4
+      assert_select 'dd a[href="https://www.youtube.com/watch?v=D1HAsA0_tBQ"]'
+      # 形の分からない URL（Apple Music）は、リンクだけ
+      assert_select '[data-admin-detail-players="3"] > li > iframe:not([src])', 3 do |iframes|
+        assert_equal(['YouTube: 埋め込みの曲', 'YouTube Music: 埋め込みの曲', 'Spotify: 埋め込みの曲'], iframes.pluck('title'))
+        assert_equal 'https://www.youtube-nocookie.com/embed/D1HAsA0_tBQ', iframes.first['data-player-src']
+        assert_equal iframes.size, iframes.pluck('id').uniq.size
+      end
+      # プレビューの置き場は、ページに 1 つ
+      assert_select '#admin-link-preview[popover="manual"]', 1
+    end
+
+    test 'the detail page embeds the same video only once' do
+      song = create_song(youtube_url: 'https://www.youtube.com/watch?v=D1HAsA0_tBQ', youtube_music_url: 'https://music.youtube.com/watch?v=D1HAsA0_tBQ')
+
+      get admin_song_path(song)
+
+      assert_select '[data-admin-detail-services="2"]'
+      assert_select '[data-admin-detail-players="1"] > li', text: 'YouTube / YouTube Music', count: 1
+    end
+
+    test 'the admin pages only let the known hosts into a frame' do
+      get admin_song_path(create_song)
+
+      frame_src = response.headers['Content-Security-Policy'][/frame-src ([^;]+)/, 1].split
+      assert_equal LinkPreview::FRAME_HOSTS.map { |host| "https://#{host}" }, frame_src
+      assert_select '[data-admin-detail-players]', 0
     end
 
     # いちばん多い仕事は未紐付けの曲に原曲を付けることなので、未紐付けなら原曲ピッカーを最初から開いておく

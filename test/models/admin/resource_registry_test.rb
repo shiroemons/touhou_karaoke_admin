@@ -261,12 +261,6 @@ module Admin
         assert_predicate resource.search, :present?, "#{where}: a searchable list needs search:" if list.searchable
         list.empty_links.each { |key| assert_predicate ResourceRegistry.fetch(key).search, :present?, "#{where}: empty link #{key} cannot search" }
         list.header_links.each { |link| assert Rails.application.routes.url_helpers.respond_to?(link[:path]), "#{where}: #{link[:path]}" }
-        next if list.tabs.empty?
-
-        assert_includes list.tabs, resource.key, "#{where}: tabs must include the list itself"
-        list.tabs.each do |key|
-          assert_equal list.tabs, ResourceRegistry.fetch(key).list.tabs, "#{where}: tab #{key} must have the same tabs"
-        end
       end
     end
 

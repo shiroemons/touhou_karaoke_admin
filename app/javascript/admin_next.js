@@ -5,13 +5,16 @@ import { confirmWithDialog } from "./admin_next/lib/confirm"
 import BulkEditController from "./admin_next/controllers/bulk_edit_controller"
 import ChecklistController from "./admin_next/controllers/checklist_controller"
 import CirclePickerController from "./admin_next/controllers/circle_picker_controller"
+import ClipboardController from "./admin_next/controllers/clipboard_controller"
 import ConfirmSubmitController from "./admin_next/controllers/confirm_submit_controller"
 import ContinuousListController from "./admin_next/controllers/continuous_list_controller"
 import DisclosureController from "./admin_next/controllers/disclosure_controller"
 import DropdownController from "./admin_next/controllers/dropdown_controller"
 import EditDialogController from "./admin_next/controllers/edit_dialog_controller"
 import GlobalSearchController from "./admin_next/controllers/global_search_controller"
+import LinkPreviewController from "./admin_next/controllers/link_preview_controller"
 import OriginalSongPickerController from "./admin_next/controllers/original_song_picker_controller"
+import PlayersController from "./admin_next/controllers/players_controller"
 import PreferenceController from "./admin_next/controllers/preference_controller"
 import ProgressPollController from "./admin_next/controllers/progress_poll_controller"
 import SearchInputController from "./admin_next/controllers/search_input_controller"
@@ -31,13 +34,16 @@ const application = Application.start()
 application.register("bulk-edit", BulkEditController)
 application.register("checklist", ChecklistController)
 application.register("circle-picker", CirclePickerController)
+application.register("clipboard", ClipboardController)
 application.register("confirm-submit", ConfirmSubmitController)
 application.register("continuous-list", ContinuousListController)
 application.register("disclosure", DisclosureController)
 application.register("dropdown", DropdownController)
 application.register("edit-dialog", EditDialogController)
 application.register("global-search", GlobalSearchController)
+application.register("link-preview", LinkPreviewController)
 application.register("original-song-picker", OriginalSongPickerController)
+application.register("players", PlayersController)
 application.register("preference", PreferenceController)
 application.register("progress-poll", ProgressPollController)
 application.register("search-input", SearchInputController)

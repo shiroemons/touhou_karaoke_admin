@@ -1,0 +1,44 @@
+<% title = admin_page_title("使用曲数") %>
+<%# 見出しの位置は、タブの組の一覧（原曲・原作）にそろえる（list-layout） %>
+<div class="page-stack list-layout">
+  <%= render "admin/ui/list_tabs" %>
+  <div class="list-head">
+    <h1 class="list-title text-xl font-bold"><%= title %></h1>
+  </div>
+
+  <div class="list-summary page-stack" data-admin-original-usage="<%= @selected[:by] %>">
+    <ul class="flex flex-wrap gap-x-8 gap-y-2" aria-label="全体の件数" data-admin-usage-totals>
+      <% Admin::OriginalUsage::TOTALS.each do |key| %>
+        <% metric = Admin::Metrics.fetch(key) %>
+        <% count = admin_metric_counter.count(key) %>
+        <li>
+          <%= link_to admin_resources_path(metric.resource, metric.path_options), class: "group grid min-h-11 content-center", data: { admin_metric: key, admin_count: count } do %>
+            <span class="text-xs text-muted"><%= metric.label %></span>
+            <span class="text-xl font-bold group-hover:underline"><%= admin_count(count, metric.unit) %></span>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+
+    <% if @usage.empty? %>
+      <p class="panel panel-section text-muted" data-admin-usage-empty>東方の原曲を紐付けた配信曲は、まだありません。</p>
+    <% else %>
+      <div class="flex flex-wrap items-center gap-2">
+        <%= usage_switch(:by, @selected) %>
+        <%= usage_switch(:order, @selected) %>
+        <%= render "legend" if @selected[:by] == :works %>
+      </div>
+      <p class="text-xs text-muted">数字は、その原作・原曲を使っている配信曲の数です。1 曲で複数の原曲を使うことがあるので、足しても全体の曲数にはなりません。</p>
+      <div class="usage-chart page-stack"><%= render usage_chart(@selected), usage: @usage %></div>
+    <% end %>
+
+    <% if @usage.unspecified_songs.any? %>
+      <p class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm" data-admin-usage-unspecified>
+        <span class="text-muted">特定の原曲ではないもの</span>
+        <% @usage.unspecified_songs.each do |song| %>
+          <%= usage_link(song, class: "link") { safe_join([song.record.title, " ", admin_count(song.count, "曲")]) } %>
+        <% end %>
+      </p>
+    <% end %>
+  </div>
+</div>

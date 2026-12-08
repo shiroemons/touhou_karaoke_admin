@@ -9,7 +9,6 @@ module Admin
       def dam_artist_url_list
         list(
           search_placeholder: 'URL・artistCode',
-          tabs: %i[dam_song dam_artist_url],
           columns: [
             column(:url, label: 'アーティスト（URL）', priority: :primary, sort: :url, cell: :dam_artist_url_url, width: :main),
             column(:registration, label: '登録', priority: :primary, cell: :dam_artist_url_registration),

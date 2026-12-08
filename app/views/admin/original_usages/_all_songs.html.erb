@@ -1,0 +1,20 @@
+<%# locals: (usage:) -%>
+<% usage.groups.each do |group| %>
+  <section class="grid gap-2">
+    <h2 class="section-title"><%= group.label %></h2>
+    <div class="panel overflow-clip">
+      <% group.works.each do |work| %>
+        <section>
+          <%# 原曲が数百行続くので、どの原作を見ているかが途中でも分かるよう、見出しをヘッダーの下に留める %>
+          <h3 class="usage-heading">
+            <%= group.name(work) %>
+            <% if work.omitted_count.positive? %>
+              <span class="text-xs font-normal text-muted"><%= work.duplicates_only? ? "重複の原曲だけ" : "重複の原曲 #{work.omitted_count}曲は省いています" %></span>
+            <% end %>
+          </h3>
+          <% if work.songs.any? %><ol><%= render partial: "song", collection: work.songs, locals: { largest: usage.largest_song, with_work: false } %></ol><% end %>
+        </section>
+      <% end %>
+    </div>
+  </section>
+<% end %>

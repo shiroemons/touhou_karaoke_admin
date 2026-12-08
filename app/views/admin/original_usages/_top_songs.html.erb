@@ -1,0 +1,5 @@
+<%# locals: (usage:) -%>
+<section class="grid gap-2">
+  <h2 class="section-title">使用曲数の多い原曲 <%= usage.top_songs.size %>曲</h2>
+  <ol class="panel overflow-clip py-1"><%= render partial: "song", collection: usage.top_songs, locals: { largest: usage.largest_song, with_work: true } %></ol>
+</section>
