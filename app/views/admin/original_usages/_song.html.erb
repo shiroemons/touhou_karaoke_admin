@@ -1,0 +1,13 @@
+<%# locals: (song:, largest:, with_work:) -%>
+<% row = capture do %>
+  <span class="usage-name"><%= song.record.title %><% if with_work %> <span class="inline-block text-xs text-muted"><%= song.original.short_title %></span><% end %></span>
+  <%= usage_bar(song.count, largest) %>
+  <span class="usage-count"><%= admin_count(song.count, "曲") %></span>
+<% end %>
+<li data-admin-usage-song="<%= song.record.code %>">
+  <% if song.used? %>
+    <%= usage_link(song, class: "usage-song") { row } %>
+  <% else %>
+    <div class="usage-song text-muted"><%= row %></div>
+  <% end %>
+</li>

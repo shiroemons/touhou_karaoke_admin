@@ -21,7 +21,8 @@ module Admin
                            controllers: %w[songs karaoke_song_delivery_url_bulk_edits]),
                   Item.new(key: :display_artists, label: 'アーティスト', icon: 'users', path_helper: :admin_display_artists_path, controllers: %w[display_artists]),
                   Item.new(key: :circles, label: 'サークル', icon: 'disc-3', path_helper: :admin_circles_path, controllers: %w[circles]),
-                  Item.new(key: :original_songs, label: '原曲', icon: 'music', path_helper: :admin_original_songs_path, controllers: %w[original_songs originals])
+                  Item.new(key: :original_songs, label: '原曲', icon: 'music', path_helper: :admin_original_songs_path,
+                           controllers: %w[original_songs originals original_usages])
                 ]),
       Group.new(label: '取得データ', collapsible: true, items: [
                   Item.new(key: :joysound_music_posts, label: 'ミュージックポスト', icon: 'mail', path_helper: :admin_joysound_music_posts_path,
@@ -41,7 +42,8 @@ module Admin
     TABS = [
       [
         Tab.new(label: '原曲', path_helper: :admin_original_songs_path, controller: 'original_songs'),
-        Tab.new(label: '原作', path_helper: :admin_originals_path, controller: 'originals')
+        Tab.new(label: '原作', path_helper: :admin_originals_path, controller: 'originals'),
+        Tab.new(label: '使用曲数', path_helper: :admin_original_usage_path, controller: 'original_usages')
       ],
       [
         Tab.new(label: 'DAM候補', path_helper: :admin_dam_songs_path, controller: 'dam_songs'),

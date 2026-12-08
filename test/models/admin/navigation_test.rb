@@ -56,7 +56,7 @@ module Admin
     end
 
     test 'a screen finds the tabs it belongs to' do
-      assert_equal %w[original_songs originals], Navigation.tabs('originals').map(&:controller)
+      assert_equal %w[original_songs originals original_usages], Navigation.tabs('originals').map(&:controller)
       assert_empty Navigation.tabs('songs')
     end
   end

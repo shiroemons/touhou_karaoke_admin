@@ -25,6 +25,10 @@ module Admin
             reference_filter(:original_song_code, label: '原曲', model: OriginalSong, title: :title, key: :code) do |scope, value|
               scope.where(id: SongsOriginalSong.where(original_song_code: value).select(:song_id))
             end,
+            # 使用曲数のグラフから、その原作の原曲を使っている配信曲へ絞って移る。続き物は短縮名が同じなので、正式な名前で出す
+            reference_filter(:original_code, label: '原作', model: Original, title: :title, key: :code) do |scope, value|
+              scope.where(id: SongsOriginalSong.joins(:original_song).where(original_songs: { original_code: value }).select(:song_id))
+            end,
             filter(:original_link, label: '原曲紐付け', type: :radio, options: { linked: 'あり', missing: 'なし' }) do |scope, value|
               case value
               when 'linked'
