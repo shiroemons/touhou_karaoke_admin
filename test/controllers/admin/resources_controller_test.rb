@@ -494,7 +494,7 @@ module Admin
 
     test 'imports songs with original songs tsv from operation' do
       another_original_song = OriginalSong.create!(code: '000102', original: @original, title: 'ほおずきみたいに紅い魂', composer: 'ZUN', track_number: 2)
-      upload = Rack::Test::UploadedFile.new(import_tsv_path(another_original_song), 'text/tab-separated-values')
+      upload = Rack::Test::UploadedFile.new(StringIO.new(import_tsv(another_original_song)), 'text/tab-separated-values', original_filename: 'songs.tsv')
 
       post operation_admin_songs_path, params: {
         operation: operation_index(:song, :import_songs_with_original_songs),
@@ -677,13 +677,11 @@ module Admin
       }
     end
 
-    def import_tsv_path(original_song)
-      path = Rails.root.join("tmp/songs_#{SecureRandom.hex(8)}.tsv")
-      File.write(path, [
+    def import_tsv(original_song)
+      [
         "id\tkaraoke_type\tdisplay_artist_name\ttitle\toriginal_songs\tyoutube_url\tnicovideo_url\tapple_music_url\tyoutube_music_url\tspotify_url\tline_music_url",
         "#{@song.id}\tDAM\tZUN\tKaraoke Song\t#{original_song.title}\thttps://youtube.example/new\t\t\t\t\t"
-      ].join("\n"))
-      path
+      ].join("\n")
     end
 
     def with_stubbed_class_method(klass, method_name, replacement)
