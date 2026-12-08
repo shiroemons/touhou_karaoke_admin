@@ -6,7 +6,7 @@ import { mock, test } from "node:test"
 // Stimulus の Controller は代役にする（ここで確かめるのは、開く・閉じる・残す判断だけ）
 const source = (await readFile(new URL("../../../app/javascript/admin_next/controllers/link_preview_controller.js", import.meta.url), "utf8"))
   .replace(/^import \{ Controller \} from "@hotwired\/stimulus"\n/, "class Controller {}\n")
-const { default: LinkPreviewController, OPEN_DELAY, SWITCH_DELAY, CLOSE_DELAY, CLOSE_DELAY_APART, WINDOW_FEATURES } =
+const { default: LinkPreviewController, OPEN_DELAY, SWITCH_DELAY, CLOSE_DELAY, CLOSE_DELAY_APART } =
   await import(`data:text/javascript;base64,${Buffer.from(source).toString("base64")}`)
 
 const originalDocument = globalThis.document
@@ -340,17 +340,17 @@ test("待っている間にリンクが消えたら開かない。popover のな
   assert.deepEqual(old.content.children, [])
 })
 
-test("別の窓で開いたら閉じて、戻ってきても同じリンクでは開き直さない", (t) => {
-  const opened = []
-  globalThis.window = { open: (...args) => { opened.push(args) } }
-  t.after(() => { delete globalThis.window })
+test("別の窓で開くときは、リンクを Shift+クリックしたことにして閉じ、戻ってきても同じリンクでは開き直さない", (t) => {
+  globalThis.MouseEvent = class { constructor(type, options) { Object.assign(this, { type, ...options }) } }
+  t.after(() => { delete globalThis.MouseEvent })
   const preview = build()
   const link = buildLink("JOYSOUND")
+  const events = []
+  link.dispatchEvent = ({ type, shiftKey }) => { events.push([type, shiftKey]) }
   openWith(preview, link)
 
-  preview.controller.openWindow({ params: { url: "https://www.joysound.com/web/search/song/1" } })
-  assert.deepEqual(opened, [["https://www.joysound.com/web/search/song/1", "_blank", WINDOW_FEATURES]])
-  assert.match(WINDOW_FEATURES, /\bnoopener\b/)
+  preview.controller.openWindow()
+  assert.deepEqual(events, [["click", true]])
   assert.equal(preview.element.open, false)
 
   openWith(preview, link)

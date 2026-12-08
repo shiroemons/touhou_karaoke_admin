@@ -6,9 +6,6 @@ export const CLOSE_DELAY = 200
 // 位置を合わせられないブラウザでは、画面の右下に出る。リンクから離れているので、マウスが移るのを長めに待つ
 export const CLOSE_DELAY_APART = 1000
 
-// スマホ用の表示になる幅
-export const WINDOW_FEATURES = "popup,width=390,height=720,noopener"
-
 const ANCHOR_NAME = "--admin-link-preview"
 const HOST = "[data-link-preview]"
 
@@ -18,7 +15,7 @@ const closeDelay = () => (globalThis.CSS?.supports?.("position-area", "block-end
 // - 通り過ぎただけでは読み込まないよう、マウスを乗せ続けるか、キーボードで移って止まったときに出す。タッチでは出さない
 // - リンクとプレビューのどちらにもいなくなったら閉じる。閉じるたびに中身を捨てる（音も止まる）
 // - 中のプレーヤーを操作したら、マウスが離れても閉じない。Esc・閉じるボタン・外を押したときに閉じる
-// - 中身も、別の窓で開く URL も、サーバーが <template> に入れている。ここではリンクの URL を読まない
+// - 中身は、サーバーが <template> に入れている。ここではリンクの URL を読まない
 export default class extends Controller {
   static targets = ["label", "content"]
 
@@ -88,9 +85,11 @@ export default class extends Controller {
     target.dataset.loaded = ""
   }
 
-  // iframe を断るページ（JOYSOUND）は、別の窓で開く。プレビューは閉じる（押したボタンにフォーカスが残り、離れても閉じなくなるため）
-  openWindow({ params: { url } }) {
-    window.open(url, "_blank", WINDOW_FEATURES)
+  // iframe を断るページ（JOYSOUND）は、別の窓で開く。window.open で小さい窓を頼んでも、Cra や全画面の Chrome はタブで開くので、
+  // リンクを Shift+クリックしたことにする（Cra は今のページに重ねた Peek、Chrome は別の窓で開く）。
+  // プレビューは閉じる（押したボタンにフォーカスが残り、離れても閉じなくなるため）
+  openWindow() {
+    this.link.dispatchEvent(new MouseEvent("click", { shiftKey: true }))
     this.dismiss()
   }
 

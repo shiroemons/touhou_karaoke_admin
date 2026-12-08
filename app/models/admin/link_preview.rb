@@ -8,8 +8,7 @@ module Admin
   # - player: 公式の埋め込みプレーヤー（動画・音楽の 6 サービス）。height は iframe の高さ（動画は 16:9 なので nil）
   # - page: そのページを、スマホの幅の小さい画面で見せる（DAM・おうちカラオケ・ミュージックポスト）。見るだけで、操作はさせない。
   #   width は、スマホ用の表示がないページを描く幅（描いてから縮める）。あるページは nil
-  # - card: ページが iframe を断る（JOYSOUND）ので、サーバーが読んだ文字を出す（Admin::JoysoundPreviewsController）。
-  #   src は iframe に入れず、小さい別の窓で開く
+  # - card: ページが iframe を断る（JOYSOUND）ので、サーバーが読んだ文字を出す（Admin::JoysoundPreviewsController）。src はない
   LinkPreview = Data.define(:kind, :service, :label, :id, :src, :sandbox, :height, :width)
 
   class LinkPreview
@@ -137,7 +136,7 @@ module Admin
         *path, type, id = segments
         return unless path == %w[web search] && type.in?(%w[song artist]) && id.match?(JOYSOUND_ID)
 
-        new(kind: :card, service: :"joysound_#{type}", label: 'JOYSOUND', id:, src: "https://www.joysound.com/web/search/#{type}/#{id}")
+        new(kind: :card, service: :"joysound_#{type}", label: 'JOYSOUND', id:)
       end
 
       def player(service, label, id, src, height: nil)
@@ -149,7 +148,7 @@ module Admin
       end
     end
 
-    def initialize(sandbox: nil, height: nil, width: nil, **)
+    def initialize(src: nil, sandbox: nil, height: nil, width: nil, **)
       super
     end
 
