@@ -2,8 +2,8 @@ require 'application_system_test_case'
 
 class AdminOperationTargetsTest < ApplicationSystemTestCase
   setup do
-    @artists = %w[いずみん めらみぽっぷ ランコ].map { |singer| create_display_artist(name: "豚乙女 feat.#{singer}") }
-    @circle = Circle.create!(name: '豚乙女')
+    @artists = %w[いずみん めらみぽっぷ ランコ].map { |singer| create_display_artist(name: "紐づけ検証のサークル feat.#{singer}") }
+    @circle = Circle.create!(name: '紐づけ検証のサークル')
   end
 
   test 'unchecked rows are left out, and the button tells how many will be linked' do
@@ -11,7 +11,7 @@ class AdminOperationTargetsTest < ApplicationSystemTestCase
     assert_button '実行する（3件）'
 
     # 名前を押しても、行のほかの場所を押しても外れる
-    find('label', text: '豚乙女 feat.めらみぽっぷ').click
+    find('label', text: '紐づけ検証のサークル feat.めらみぽっぷ').click
     assert_button '実行する（2件）'
     assert page.evaluate_script("document.querySelector('[data-checklist-target=all]').indeterminate")
 
@@ -21,7 +21,7 @@ class AdminOperationTargetsTest < ApplicationSystemTestCase
     find('[aria-label="すべて選ぶ"]').click
     assert_button '実行する（0件）', disabled: true
 
-    find('label', text: '豚乙女 feat.ランコ').click
+    find('label', text: '紐づけ検証のサークル feat.ランコ').click
     click_button '実行する（1件）'
 
     assert_text '1件のアーティストにサークルを紐づけました。'
@@ -31,8 +31,8 @@ class AdminOperationTargetsTest < ApplicationSystemTestCase
 
   test 'enter on a checkbox does not run the operation' do
     visit operation_admin_display_artists_path(operation: 'link_leading_name_circles')
-    find_field('豚乙女 feat.ランコ').send_keys(:enter)
-    find_field('豚乙女 feat.ランコ').send_keys(:space)
+    find_field('紐づけ検証のサークル feat.ランコ').send_keys(:enter)
+    find_field('紐づけ検証のサークル feat.ランコ').send_keys(:space)
 
     assert_button '実行する（2件）'
     assert_empty @circle.display_artists

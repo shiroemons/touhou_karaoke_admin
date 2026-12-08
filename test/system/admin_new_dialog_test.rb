@@ -26,11 +26,11 @@ class AdminNewDialogTest < ApplicationSystemTestCase
   end
 
   test 'adding a circle on the linking page brings its artists in and keeps the unchecked rows' do
-    Circle.create!(name: '豚乙女')
-    %w[ランコ めらみぽっぷ].each { |singer| create_display_artist(name: "豚乙女 feat.#{singer}") }
+    Circle.create!(name: '紐づけ検証のサークル')
+    %w[ランコ めらみぽっぷ].each { |singer| create_display_artist(name: "紐づけ検証のサークル feat.#{singer}") }
     newcomer = create_display_artist(name: 'ダイアログ検証のサークル feat.ランコ')
     visit operation_admin_display_artists_path(operation: 'link_leading_name_circles')
-    find('label', text: '豚乙女 feat.ランコ').click
+    find('label', text: '紐づけ検証のサークル feat.ランコ').click
     assert_button '実行する（1件）'
 
     click_on 'サークルを追加'
@@ -42,7 +42,7 @@ class AdminNewDialogTest < ApplicationSystemTestCase
     assert_no_selector 'dialog#admin-edit-dialog[open]'
     assert_selector "tr[data-admin-target='#{newcomer.id}']"
     assert_button '実行する（2件）'
-    assert_unchecked_field '豚乙女 feat.ランコ'
+    assert_unchecked_field '紐づけ検証のサークル feat.ランコ'
     assert_checked_field 'ダイアログ検証のサークル feat.ランコ'
   end
 

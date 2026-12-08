@@ -87,6 +87,8 @@ class AdminBulkCirclesTest < ApplicationSystemTestCase
     choose_row(artist)
     within('.selection-bar') { click_on 'サークルを付ける' }
     within('dialog#admin-bulk-dialog[open]') do
+      # CI の DB には初期データのサークルがあり、検索しないと候補の先頭に出ない
+      fill_in 'admin-circle-search', with: 'まとめて検証のサークル'
       find('[role=option]', text: 'まとめて検証のサークル').click
 
       ["Promise.reject(new TypeError('offline'))", "Promise.resolve(new Response('<h1>error</h1>', { status: 500, headers: { 'Content-Type': 'text/html' } }))"].each do |response|
