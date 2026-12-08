@@ -94,7 +94,8 @@ module Admin
       end
 
       # クエリは公式の埋め込みコードと同じ形（ないと表示が崩れる）。width は中身の幅で、iframe より広いと右が切れるので、
-      # 埋め込みとプレビューの幅（384px）にする。iframe の高さは、クエリの height と別に公式のコードが決めている
+      # 埋め込みとプレビューの幅（384px）にする（狭い画面では、CSS の player-fixed-width が縮める）。
+      # iframe の高さは、クエリの height と別に公式のコードが決めている
       def line_music(_uri, segments)
         *path, track_id = segments
         return unless path == %w[webapp track] && track_id.match?(LINE_MUSIC_ID)

@@ -40,6 +40,14 @@ module Admin
       assert_equal 'Spotifyのプレビュー', iframe['title']
     end
 
+    # 幅を URL で決めるプレーヤーだけ、狭い列では縮めて出す
+    test 'only the player with a fixed width is scaled' do
+      classes = %w[https://open.spotify.com/track/1pG5tdUY3ohex2yLvGn6hn https://music.line.me/webapp/track/mt00000000142e7339]
+                .map { |url| Nokogiri::HTML5.fragment(admin_link_preview(LinkPreview.for(url))).at_css('iframe')['class'] }
+
+      assert_equal ['player', 'player player-fixed-width'], classes
+    end
+
     # 空の sandbox は「何も許さない」。属性ごと消えると、逆に全部許してしまう
     test 'a static page cannot run scripts or be operated' do
       render html: admin_external_link('https://musicpost.joysound.com/music/musicId:111606')

@@ -54,7 +54,7 @@ module Admin
       style = if preview.height then "--player-height: #{preview.height}px"
               elsif preview.width then "--page-width: #{preview.width}"
               end
-      tag.iframe(class: ('player' if player), style:, sandbox: preview.sandbox,
+      tag.iframe(class: class_names(player:, 'player-fixed-width': preview.service == :line_music).presence, style:, sandbox: preview.sandbox,
                  allow: ('encrypted-media; fullscreen' if player), referrerpolicy: 'strict-origin-when-cross-origin', **)
     end
 

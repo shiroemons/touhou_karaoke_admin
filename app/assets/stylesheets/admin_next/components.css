@@ -891,8 +891,18 @@
     min-block-size: var(--player-height, 200px);
   }
 
-  /* 配信曲の詳細の埋め込み。プレビューと同じ 384px の列を、入るだけ並べる（LINE MUSIC は、幅を URL で決めておくしかない。
-     Admin::LinkPreview）。スマホでは画面の幅に縮む */
+  /* 中身の幅を URL で決めておくしかないプレーヤー（LINE MUSIC の 384px。Admin::LinkPreview）。列がそれより狭いと右が切れるので、
+     そのまま描いて列の幅に縮める。縮めても場所の高さは変わらないので、余る分を詰める。プレビューの中では縮まない */
+  .player-fixed-width {
+    --player-scale: min(1, 100cqi / 384px);
+    inline-size: 384px;
+    margin-block-end: calc(var(--player-height) * (var(--player-scale) - 1));
+    max-inline-size: none;
+    scale: var(--player-scale);
+    transform-origin: 0 0;
+  }
+
+  /* 配信曲の詳細の埋め込み。プレビューと同じ 384px の列を、入るだけ並べる。スマホでは画面の幅に縮む */
   .player-grid {
     align-items: start;
     display: grid;
@@ -901,10 +911,13 @@
     margin-block-start: 1rem;
   }
 
+  /* 長さどうしの割り算のないブラウザでは縮まないので、画面が横に動かないように切る */
   .player-grid > li {
+    container-type: inline-size;
     display: grid;
     gap: 0.25rem;
     min-inline-size: 0;
+    overflow-x: clip;
   }
 
   /* プレビューのあるリンクの包み。長い URL が折り返しても、行と行のすき間でマウスが離れたことにならないよう、四角い 1 つの箱にする */
