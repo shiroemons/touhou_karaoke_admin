@@ -40,6 +40,17 @@ module Admin
       assert_equal 'Spotifyのプレビュー', iframe['title']
     end
 
+    # 列の並び（Apple Music が YouTube Music より先）のままだと、高さの違うものが隣り合う
+    test 'the players of a song put the videos before the music' do
+      song = ::Song.new(youtube_url: 'https://www.youtube.com/watch?v=D1HAsA0_tBQ', nicovideo_url: 'https://www.nicovideo.jp/watch/sm44101394',
+                        apple_music_url: 'https://music.apple.com/jp/album/x/1438499549?i=1438499550',
+                        youtube_music_url: 'https://music.youtube.com/watch?v=Ep7RPVcQVxY',
+                        spotify_url: 'https://open.spotify.com/track/1pG5tdUY3ohex2yLvGn6hn',
+                        line_music_url: 'https://music.line.me/webapp/track/mt00000000142e7339')
+
+      assert_equal ['YouTube', 'ニコニコ動画', 'YouTube Music', 'Apple Music', 'Spotify', 'LINE MUSIC'], admin_song_players(song).map(&:first)
+    end
+
     # 幅を URL で決めるプレーヤーだけ、狭い列では縮めて出す
     test 'only the player with a fixed width is scaled' do
       classes = %w[https://open.spotify.com/track/1pG5tdUY3ohex2yLvGn6hn https://music.line.me/webapp/track/mt00000000142e7339]

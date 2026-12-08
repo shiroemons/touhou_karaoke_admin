@@ -156,5 +156,9 @@ module Admin
     def player?
       kind == :player
     end
+
+    def video?
+      player? && height.nil?
+    end
   end
 end

@@ -34,11 +34,12 @@ module Admin
     # 配信曲の詳細に埋め込むプレーヤー（[名前, LinkPreview] の並び）。動画を先に、音楽をあとに並べ、高さの違うものを隣に置かない。
     # YouTube と YouTube Music が同じ動画のことがあるので、同じものは 1 つにまとめる
     def admin_song_players(song)
-      columns = %i[youtube_url nicovideo_url youtube_music_url apple_music_url spotify_url line_music_url]
-      columns.filter_map { |column| LinkPreview.for(song.public_send(column)) }
-             .select(&:player?)
-             .group_by(&:src)
-             .map { |_src, same| [same.map(&:label).join(' / '), same.first] }
+      ::Song::SERVICE_URL_COLUMNS.filter_map { |column| LinkPreview.for(song.public_send(column)) }
+                                 .select(&:player?)
+                                 .group_by(&:src)
+                                 .map { |_src, same| [same.map(&:label).join(' / '), same.first] }
+                                 .partition { |_name, player| player.video? }
+                                 .flatten(1)
     end
 
     # 画面に見えるまで読み込まない（players が data-player-src を src に入れる）。
