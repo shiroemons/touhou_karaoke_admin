@@ -1,8 +1,8 @@
 class JoysoundMusicPostFetcher
-  include Retryable
-
   MUSIC_POST_PAGE_SIZE = 20
-  ARTIST_SONG_LIST_OPTION = "?sortOrder=new&orderBy=desc&startIndex=0#songList".freeze
+  ARTIST_SONG_PAGE_SIZE = 20
+  # 「24件(1-20件目表示)」の総件数
+  ARTIST_SONG_TOTAL_PATTERN = /([0-9,]+)件\s*[(（][0-9,]+-[0-9,]+件目表示/
 
   class << self
     def fetch_music_post(progress: nil)
@@ -20,38 +20,25 @@ class JoysoundMusicPostFetcher
       browser_manager&.close
     end
 
+    # 1 組の曲一覧を読み切れなくても残りのアーティストを続け、失敗した分は実行記録に残す
     def fetch_music_post_song_joysound_url(progress: nil)
-      browser = Ferrum::Browser.new(timeout: 10, window_size: [1440, 2000], browser_options: { 'no-sandbox': nil })
-
       artist_names = JoysoundMusicPost.where(joysound_url: [nil, ""]).distinct.pluck(:artist)
-      display_artists = DisplayArtist.music_post.where(name: artist_names)
-      total_count = display_artists.count
-      reporter = progress_reporter(
+
+      DisplayArtist.process_with_progress(
+        DisplayArtist.music_post.where(name: artist_names).to_a,
+        label: "ミュージックポストのJOYSOUND URL",
         progress:,
-        status: "JOYSOUND URL取得中",
-        label: "ミュージックポストのJOYSOUND URLを検索しています",
-        unit: "アーティスト"
-      )
-      display_artists.each.with_index(1) do |display_artist, index|
-        reporter&.advance(current: index - 1, total: total_count, force: true)
-        with_retry(errors: Retryable::STALE_PAGE_ERRORS) { link_artist_songs(browser, display_artist) }
-        reporter&.advance(current: index, total: total_count, force: true)
+        progress_options: { status: "JOYSOUND URL取得中", label: "ミュージックポストのJOYSOUND URLを検索しています" },
+        worker_factory: -> { BrowserManager.new({ timeout: 10 }, persistent: true) },
+        worker_teardown: ->(browser_manager) { browser_manager.close },
+        continue_on_error: true
+      ) do |display_artist, browser_manager|
+        link_artist_songs(display_artist, browser_manager)
       end
-    rescue StandardError => e
-      Admin::OperationLogger.log(level: :error, event: :external_fetch, action: :error, resource: :joysound_music_post, error: e.message)
-      browser.screenshot(path: "tmp/music_post.png")
-    ensure
-      browser&.quit
     end
 
     def progress_percentage(current, total)
       Admin::ProgressReporter.percentage(current, total)
-    end
-
-    def progress_reporter(progress:, status:, label:, unit: "件")
-      return unless progress
-
-      Admin::ProgressReporter.new(progress:, status:, label:, unit:)
     end
 
     def joysound_song_links(browser)
@@ -67,38 +54,50 @@ class JoysoundMusicPostFetcher
       display_title.split("／").first.to_s.squish
     end
 
-    def joysound_artist_next_song_list_link(browser)
-      browser.css('#songList a[href*="page="]').find do |link|
-        link.inner_text.to_s.include?("次") || link.attribute("href").to_s.include?("#songList")
-      end
-    end
-
     def absolute_joysound_url(path)
       URI.join(Constants::Karaoke::Joysound::BASE_URL, path).to_s
     end
 
     private
 
-    def link_artist_songs(browser, display_artist)
-      browser.go_to!(display_artist.url + ARTIST_SONG_LIST_OPTION)
-      sleep(1.0)
-
-      loop do
-        joysound_song_links(browser).each do |link|
-          title = joysound_song_link_title(link)
-          record = JoysoundMusicPost.find_by(artist: display_artist.name, title:)
-          next unless record
-
-          record.joysound_url = absolute_joysound_url(link.attribute("href").to_s)
-          record.save! if record.changed?
-        end
-
-        next_link = joysound_artist_next_song_list_link(browser)
-        break unless next_link
-
-        next_link.focus.click
-        sleep(1.0)
+    def link_artist_songs(display_artist, browser_manager)
+      list = Scrapers::PagedListCollector::List.new(
+        label: "「#{display_artist.name}」の曲一覧",
+        page_url: ->(page) { "#{display_artist.url}?sortOrder=new&orderBy=desc&page=#{page}" }
+      )
+      failure_summary = browser_manager.with_browser do
+        Scrapers::PagedListCollector.new(
+          browser_manager:,
+          page_size: ARTIST_SONG_PAGE_SIZE,
+          read_total: method(:artist_song_total),
+          read_items: method(:read_artist_songs)
+        ).collect([list]) { |item| link_music_post(display_artist, item) }
       end
+      return unless failure_summary
+
+      raise(failure_summary[:failures].map { |failure| "#{failure[:record]}: #{failure[:error]}" }.join("、"))
+    end
+
+    # 消えたアーティストページには総件数が出ない。紐付ける曲がないだけなので、失敗にせず 0 件とする
+    def artist_song_total(text)
+      return 0 if Scrapers::JoysoundScraper::MISSING_PAGE_MESSAGES.any? { |message| text.include?(message) }
+
+      text[ARTIST_SONG_TOTAL_PATTERN, 1]&.delete(",")&.to_i
+    end
+
+    def read_artist_songs(browser)
+      joysound_song_links(browser).map do |link|
+        { url: absolute_joysound_url(link.attribute("href").to_s), title: joysound_song_link_title(link) }
+      end
+    end
+
+    # 再投稿された曲は、同じ歌手・同じ曲名のポストが新旧で並ぶ。紐付け済みのポストを別の曲の URL で上書きしないように、
+    # まだ空のポストにだけ付ける。曲一覧は新しい順に読むので、ポストも期限の新しいほうから割り当てる
+    def link_music_post(display_artist, item)
+      posts = JoysoundMusicPost.where(artist: display_artist.name, title: item.fetch(:title))
+      return if posts.exists?(joysound_url: item.fetch(:url))
+
+      posts.where(joysound_url: [nil, ""]).order(delivery_deadline_on: :desc).first&.update!(joysound_url: item.fetch(:url))
     end
 
     def music_post_lists

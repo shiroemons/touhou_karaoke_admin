@@ -9,6 +9,7 @@ module Scrapers
     SONG_LINK_SELECTOR = 'a[href^="/web/search/song/"]'
     TITLE_LINK_SELECTOR = 'a[href^="/web/search/title/"]'
     DIRECT_TITLE_SELECTOR = '[data-testid="card-information"] p'
+    DIRECT_ARTIST_SELECTOR = 'table tr td a[href^="/web/search/artist/"]'
     SONG_TOTAL_PATTERN = /曲一覧\s*[(（]([0-9,]+)件/
     TITLE_TOTAL_PATTERN = /番組一覧\s*[(（]([0-9,]+)件/
 
@@ -31,21 +32,19 @@ module Scrapers
       browser_manager&.close
     end
 
+    # 保存した候補を返す。曲のページが存在しなければ nil を返す
     def fetch_song_direct(url:)
-      browser = Ferrum::Browser.new(timeout: 30, window_size: [1440, 900], browser_options: { 'no-sandbox': nil })
-      display_title = with_retry(errors: STALE_PAGE_ERRORS) do
-        browser.go_to!(url)
-        browser.network.wait_idle(interval: 1.0)
-        browser.at_css(DIRECT_TITLE_SELECTOR)&.text
+      browser_manager = @browser_manager_factory.call({ timeout: 30 })
+      display_title = with_retry(errors: RETRYABLE_ERRORS + [BaseScraper::PageNotReadyError]) do
+        browser_manager.with_browser do |browser|
+          browser_manager.visit(url)
+          read_direct_title(browser, url)
+        end
       end
-      return if display_title.blank?
+      return unless display_title
 
-      record = JoysoundSong.find_or_initialize_by(display_title:, url:)
-      record.smartphone_service_enabled = false
-      record.home_karaoke_enabled = false
-      record.save! if record.changed?
-    ensure
-      browser&.quit
+      # 対応サービスは曲のページからは読まないので、一覧から登録した候補の値を変えない
+      save_song({ url:, display_title: })
     end
 
     def self.display_title(link)
@@ -56,6 +55,17 @@ module Scrapers
     end
 
     private
+
+    # 一覧から登録した候補と同じ「曲名／歌手名」にそろえる
+    def read_direct_title(browser, url)
+      names = [DIRECT_TITLE_SELECTOR, DIRECT_ARTIST_SELECTOR].map { |selector| browser.at_css(selector)&.inner_text.to_s.strip }
+      return names.join("／") if names.all?(&:present?)
+
+      text = browser.at_css("body")&.inner_text.to_s
+      return if JoysoundScraper::MISSING_PAGE_MESSAGES.any? { |message| text.include?(message) }
+
+      raise BaseScraper::PageNotReadyError, "JOYSOUNDの曲名と歌手名を読み取れません: #{url}"
+    end
 
     def collector(browser_manager, total_pattern, reader)
       PagedListCollector.new(
@@ -112,6 +122,7 @@ module Scrapers
       record = JoysoundSong.find_or_initialize_by(url: item.fetch(:url))
       record.assign_attributes(item)
       record.save! if record.changed?
+      record
     end
 
     def absolute_url(link)

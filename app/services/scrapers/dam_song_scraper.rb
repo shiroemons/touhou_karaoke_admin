@@ -17,8 +17,9 @@ module Scrapers
     def fetch_song(song_url)
       raise "Not DAM URL" unless song_url.start_with?(Constants::Karaoke::Dam::SONG_URL)
 
-      with_browser(timeout: 30) do |browser|
-        with_retry(errors: STALE_PAGE_ERRORS) do
+      # Chrome が落ちても再試行できるように、起動するところからやり直す
+      with_retry do
+        with_browser(timeout: 30) do |browser|
           browser.go_to!(song_url)
           browser.network.wait_idle(interval: 1.0)
           upsert_direct_song(song_url, browser)

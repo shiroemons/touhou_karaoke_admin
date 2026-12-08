@@ -21,7 +21,8 @@ module Admin
         raise OperationRunner::InputError, 'JOYSOUNDの楽曲URLではありません。' unless url.start_with?("#{Constants::Karaoke::Joysound::SEARCH_URL}/")
 
         Admin::ProgressReporter.report(progress:, percentage: 25, status: 'JOYSOUND候補追加中', label: '指定URLからJOYSOUND候補を取得しています')
-        JoysoundSong.fetch_joysound_song_direct(url:)
+        raise OperationRunner::InputError, 'JOYSOUNDに曲のページが見つかりません。URLを確認してください。' unless JoysoundSong.fetch_joysound_song_direct(url:)
+
         Admin::ProgressReporter.report(progress:, percentage: 96, status: 'JOYSOUND候補追加中', label: 'JOYSOUND候補の保存が完了しました')
         message('JOYSOUND候補を追加しました。')
       end

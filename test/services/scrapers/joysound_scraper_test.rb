@@ -174,6 +174,15 @@ module Scrapers
       assert Song.exists?(karaoke_type: 'JOYSOUND', url: SONG_URL, title: 'テストJOYSOUND楽曲')
     end
 
+    test 'starts the browser again after it crashed on a song page' do
+      manager = HtmlBrowserManager.new({ SONG_URL => [Ferrum::DeadBrowserError.new, song_page] })
+
+      scrape_song(manager)
+
+      assert_equal 2, manager.visits.size
+      assert Song.exists?(karaoke_type: 'JOYSOUND', url: SONG_URL, title: 'テストJOYSOUND楽曲')
+    end
+
     test 'fails when the song page never shows the song information' do
       manager = HtmlBrowserManager.new({ SONG_URL => EMPTY_PAGE })
 
