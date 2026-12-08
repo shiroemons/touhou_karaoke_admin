@@ -12,10 +12,10 @@ module Scrapers
     # 総件数を読めない、または表示された件数が足りないページ
     class IncompletePageError < StandardError; end
 
-    # page_url はページ番号を受け取って URL を返す。result_limit は検索結果の表示上限で、
-    # 上限に達した一覧は全件を表示できないので、総件数とは照合しない
-    List = Data.define(:label, :page_url, :result_limit) do
-      def initialize(label:, page_url:, result_limit: nil) = super
+    # page_url はページ番号を受け取って URL を返す。result_limit は検索結果の表示上限で、上限に達した一覧は
+    # 全件を表示できず、総件数と照合できない。ほかの一覧で補う前提なら limit_expected を付ける（付けなければ一部失敗にする）
+    List = Data.define(:label, :page_url, :result_limit, :limit_expected) do
+      def initialize(label:, page_url:, result_limit: nil, limit_expected: false) = super
 
       def limited?(total) = result_limit.present? && total >= result_limit
     end
@@ -28,11 +28,11 @@ module Scrapers
       @read_items = read_items
     end
 
-    # 見つけた項目を URL ごとに 1 回だけ yield し、見つけた URL の数を返す
+    # 見つけた項目を URL ごとに 1 回だけ yield する
     def collect(lists, progress: nil, status: "外部サイト取得中", range: 8..96, &save)
       @seen_urls = Set.new
       @failures = []
-      @missing_count = 0
+      @failed_count = 0
 
       lists.each_with_index do |list, index|
         on_page = lambda do |page, total_pages|
@@ -50,8 +50,7 @@ module Scrapers
         collect_list(list, on_page, &save)
       end
 
-      report_failures(progress)
-      @seen_urls.size
+      report_result(progress)
     end
 
     private
@@ -62,7 +61,7 @@ module Scrapers
       list_urls = Set.new
       total = 0
 
-      complete = (1..MAX_PASSES).any? do |pass|
+      finished = (1..MAX_PASSES).any? do |pass|
         total = read_pages(list, on_page) do |items|
           list_urls.merge(items.pluck(:url))
           save_new_items(items, &)
@@ -72,10 +71,12 @@ module Scrapers
         Rails.logger.warn("#{list.label}: #{total}件中#{list_urls.size}件しか読めませんでした（#{pass}/#{MAX_PASSES}回目）")
         false
       end
-      return if complete
 
-      @missing_count += total - list_urls.size
-      @failures << { record: list.label, error: "#{total}件中#{list_urls.size}件しか取得できませんでした" }
+      if !finished
+        add_failure(list.label, "#{total}件中#{list_urls.size}件しか取得できませんでした", count: total - list_urls.size)
+      elsif list.limited?(total) && !list.limit_expected
+        add_failure(list.label, "検索結果が上限の#{list.result_limit}件に達し、全件を確認できません。検索語の見直しが必要です")
+      end
     end
 
     # 一覧の総件数を返す
@@ -129,15 +130,18 @@ module Scrapers
     def save_item(item)
       yield item
     rescue ActiveRecord::RecordInvalid => e
-      Rails.logger.error("候補を保存できませんでした: #{item.fetch(:url)} #{e.message}")
-      @missing_count += 1
-      @failures << { record: item.fetch(:url), error: e.message }
+      add_failure(item.fetch(:url), e.message)
     end
 
-    def report_failures(progress)
-      return if @failures.empty?
+    def add_failure(record, error, count: 1)
+      Rails.logger.error("一覧の取得に失敗しました: #{record} #{error}")
+      @failed_count += count
+      @failures << { record:, error: }
+    end
 
-      Admin::ProgressReporter.report(progress:, failure_summary: { failed_count: @missing_count, failures: @failures, stopped: false })
+    def report_result(progress)
+      failure_summary = { failed_count: @failed_count, failures: @failures, stopped: false } if @failures.any?
+      Admin::ProgressReporter.report(progress:, checked_count: @seen_urls.size, **{ failure_summary: }.compact)
     end
   end
 end

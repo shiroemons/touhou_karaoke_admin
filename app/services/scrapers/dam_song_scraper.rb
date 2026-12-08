@@ -99,7 +99,8 @@ module Scrapers
         PagedListCollector::List.new(
           label: "DAM検索「#{[dam::SEARCH_KEYWORD, term].compact.join(' ')}」",
           page_url: ->(page) { dam.search_url(term:, sort:, page:) },
-          result_limit: dam::SEARCH_RESULT_LIMIT
+          result_limit: dam::SEARCH_RESULT_LIMIT,
+          limit_expected: term.nil?
         )
       end
     end

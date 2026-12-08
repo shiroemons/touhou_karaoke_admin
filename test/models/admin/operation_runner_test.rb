@@ -29,6 +29,17 @@ module Admin
       assert_not_includes result.download_data, excluded.title
     end
 
+    test 'shows how many items were checked when a list fetch changes nothing' do
+      resource = ResourceRegistry.fetch(:dam_song)
+      operation = resource.operations.find { |item| item.key == 'fetch_dam_touhou_songs' }
+      progress_id = SecureRandom.uuid
+      runner = OperationRunner.new(resource:, operation:, record: nil, params: { operation_progress_id: progress_id }, scope: DamSong.all)
+
+      with_singleton_method(DamSong, operation.method_name, ->(progress: nil) { progress.call(checked_count: 1458) }) { runner.run }
+
+      assert_equal '1,458件を確認、変更なし（追加・更新・削除はありません）', OperationProgress.read(progress_id)[:detail]
+    end
+
     test 'a failing operation marks its progress as failed with the message' do
       resource = ResourceRegistry.fetch(:song)
       operation = resource.operations.find { |item| item.key == 'import_songs_with_original_songs' }

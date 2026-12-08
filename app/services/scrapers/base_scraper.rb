@@ -4,6 +4,10 @@ module Scrapers
   class BaseScraper
     include Retryable
 
+    # ページは開けたが、曲の情報がまだ表示されていない。対象外の曲や配信が終わった曲と同じ扱いで飛ばすと、
+    # 取りこぼしに気づけないので、開き直しても読めなければ失敗として数える
+    class PageNotReadyError < StandardError; end
+
     # 永続ブラウザを再生成するまでに許容する処理件数（メモリ・キャッシュ肥大対策）
     SCRAPING_BROWSER_MAX_USES = ENV.fetch('SCRAPING_BROWSER_MAX_USES', 50).to_i
 
@@ -23,7 +27,7 @@ module Scrapers
 
     attr_reader :browser_manager
 
-    def with_retry(max_retries: 3, errors: RETRYABLE_ERRORS, on_retry: nil, &)
+    def with_retry(max_retries: 3, errors: RETRYABLE_ERRORS + [PageNotReadyError], on_retry: nil, &)
       super
     end
 

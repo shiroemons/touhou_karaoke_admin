@@ -42,7 +42,8 @@ module Scrapers
 
       assert_equal %w[u1 u2 u3 u4], saved
       assert_equal %w[a1 a2 b1], manager.visits
-      assert_equal [30, 52, 96], reports.pluck(:percentage)
+      assert_equal [30, 52, 96], reports.pluck(:percentage).compact
+      assert_equal({ checked_count: 4 }, reports.last)
     end
 
     test 'reopens a page that shows fewer items than expected' do
@@ -79,10 +80,23 @@ module Scrapers
       assert_equal({ failed_count: 1, failures: [{ record: 'a', error: '4件中3件しか取得できませんでした' }], stopped: false }, reports.last[:failure_summary])
     end
 
-    test 'does not compare with the total when the search hits its result limit' do
-      manager = FakeBrowserManager.new('a1' => [{ total: 4, urls: %w[u1 u2] }], 'a2' => [{ total: 4, urls: %w[u2 u3] }])
+    test 'reports a search that hits its result limit because the rest cannot be checked' do
+      manager = FakeBrowserManager.new('a1' => [{ total: 4, urls: %w[u1 u2] }], 'a2' => [{ total: 4, urls: %w[u3 u4] }])
 
       saved, reports = collect(manager, [list('a', result_limit: 4)])
+
+      assert_equal %w[u1 u2 u3 u4], saved
+      assert_equal %w[a1 a2], manager.visits
+      summary = reports.last[:failure_summary]
+      assert_equal 1, summary[:failed_count]
+      assert_equal 'a', summary[:failures].sole[:record]
+      assert_includes summary[:failures].sole[:error], '上限の4件'
+    end
+
+    test 'accepts a search that is expected to hit its result limit' do
+      manager = FakeBrowserManager.new('a1' => [{ total: 4, urls: %w[u1 u2] }], 'a2' => [{ total: 4, urls: %w[u2 u3] }])
+
+      saved, reports = collect(manager, [list('a', result_limit: 4, limit_expected: true)])
 
       assert_equal %w[u1 u2 u3], saved
       assert_equal %w[a1 a2], manager.visits
@@ -100,7 +114,7 @@ module Scrapers
       saved, reports = collect(FakeBrowserManager.new('a1' => [{ total: 0, urls: [] }]), [list('a')])
 
       assert_empty saved
-      assert_empty reports
+      assert_equal [{ checked_count: 0 }], reports
     end
 
     test 'restarts a dead browser and retries the page' do
@@ -126,8 +140,8 @@ module Scrapers
 
     private
 
-    def list(label, result_limit: nil)
-      PagedListCollector::List.new(label:, page_url: ->(page) { "#{label}#{page}" }, result_limit:)
+    def list(label, **)
+      PagedListCollector::List.new(label:, page_url: ->(page) { "#{label}#{page}" }, **)
     end
 
     # 保存できた URL と、報告された進捗を返す

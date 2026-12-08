@@ -31,7 +31,8 @@ module Constants
       SEARCH_RESULT_LIMIT = 1000
 
       # 上限を超えた分を拾うために、SEARCH_KEYWORDに足して検索する語。2026-12-08の実測では、この9語だけで
-      # SEARCH_KEYWORDに当てはまる1458曲をすべて覆えた。どの語も上限に届かないこと（届いた語は全件を拾えない）
+      # SEARCH_KEYWORDに当てはまる1458曲をすべて覆えた。上限に届いた語は全件を拾えないので、取得は一部失敗になる。
+      # そのときは、上限に届かない語に入れ替えるか、語を足す
       SEARCH_SPLIT_TERMS = %w[ス テ t キ コ レ ハ オ ッ].freeze
 
       OPTION_PATH = "&contentsCode=&serviceCode=&serialNo=AT00001&filterTitle=&sort=3".freeze
