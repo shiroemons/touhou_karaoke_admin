@@ -287,6 +287,48 @@ module Admin
       assert_select '[data-admin-flash="notice"]', text: /TSVは出力していません/
     end
 
+    test 'the leading-name circle page previews by default and says that removed circles come back' do
+      get operation_admin_display_artists_path(operation: 'link_leading_name_circles')
+
+      assert_response :success
+      assert_select '[data-admin-operation="link_leading_name_circles"] p', text: /「東方LostWord」のもの.*手でサークルを外したものも対象になります。/
+      assert_select 'input[type="checkbox"][name="operation_fields[dry_run]"][checked="checked"]'
+      assert_confirmation_prompt 'button[type="submit"]', 'サークルのないアーティストに、先頭の名前と同じサークルを紐づけます。実行しますか？'
+    end
+
+    test 'the leading-name circle operation previews every target, then links them and keeps the log' do
+      # サークルを登録する前からあるアーティスト（登録のときには付かなかった）
+      targets = ['東方LostWord feat.ランコ', '東方LostWord feat.めらみぽっぷ'].map { |name| create_display_artist(name:) }
+      other = create_display_artist(name: '東方LostWordなんとか')
+      circle = Circle.create!(name: '東方LostWord')
+
+      assert_no_difference -> { DisplayArtistsCircle.count } do
+        post operation_admin_display_artists_path(operation: 'link_leading_name_circles'), params: { operation_fields: { dry_run: '1' } }
+      end
+      rows = CSV.parse(response.body.dup.force_encoding('UTF-8'), col_sep: "\t", headers: true)
+      assert_equal targets.map(&:name).sort, rows['name'].sort
+      assert_equal ['東方LostWord'], rows['circle'].uniq
+
+      post operation_admin_display_artists_path(operation: 'link_leading_name_circles'), params: { operation_fields: { dry_run: '0' } }
+      follow_redirect!
+
+      assert_select '[data-admin-flash="notice"]', text: '先頭の名前からサークルを紐づけました。紐づけ件数: 2件。'
+      assert_equal targets.map(&:id).sort, circle.display_artists.ids.sort
+      assert_empty other.reload.circles
+      assert_equal ['Anonymous user'], ChangeLog.where(resource_key: 'display_artist', record_id: targets.map(&:id)).pluck(:actor_name).uniq
+    end
+
+    test 'the leading-name circle operation does nothing without the circle' do
+      create_display_artist(name: '東方LostWord feat.ランコ')
+
+      assert_no_difference [-> { DisplayArtistsCircle.count }, -> { Circle.count }] do
+        post operation_admin_display_artists_path(operation: 'link_leading_name_circles'), params: { operation_fields: { dry_run: '0' } }
+      end
+
+      follow_redirect!
+      assert_select '[data-admin-flash="notice"]', text: '紐づけ対象のアーティストはありませんでした。'
+    end
+
     test 'the DAM reading operation hands off to the DAM artist URL fetcher and returns to its page with the progress' do
       progress_id = SecureRandom.uuid
       called = false

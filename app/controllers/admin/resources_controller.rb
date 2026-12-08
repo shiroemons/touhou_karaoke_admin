@@ -105,7 +105,7 @@ module Admin
         return
       end
 
-      result = OperationRunner.new(resource: @resource, operation: @operation, record: @record, params:, scope: operation_scope).run
+      result = OperationRunner.new(resource: @resource, operation: @operation, record: @record, params:, scope: operation_scope, actor_name: current_user.name).run
 
       if result.download_data.present?
         send_data result.download_data,

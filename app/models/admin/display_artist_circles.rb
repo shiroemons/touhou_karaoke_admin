@@ -39,6 +39,21 @@ module Admin
       Result.new(errors: e.record.errors.full_messages.presence || ['サークルを保存できませんでした。'], changed: false, created_names: [])
     end
 
+    # サークルがまだなければ付けて、付けたかを返す。押さえてから確かめるので、対象を読んだあとに手で付けたサークルには足さない
+    def link_if_empty(circle)
+      DisplayArtist.transaction do
+        artist.lock!
+        next false if artist.circles.any?
+
+        artist.circles << circle
+        record_change([], [circle])
+        true
+      end
+    rescue ActiveRecord::RecordNotFound
+      # 対象を読んだあとに、アーティストが消された
+      false
+    end
+
     private
 
     attr_reader :artist, :actor_name
@@ -68,16 +83,16 @@ module Admin
         created = new_names.map { |name| Circle.create!(name:) }
         created.each { |circle| ChangeLog.record_create!(resource: circle_resource, record: circle, actor_name:) }
         artist.circles = existing + created
-        ChangeLog.record_update!(resource: artist_resource, record: artist, actor_name:, extra_changed_fields: changed_fields(before, existing + created, created))
+        record_change(before, existing + created, created:)
         Result.new(errors: [], changed: true, created_names: created.map(&:name))
       end
     end
 
     # サークルの付け替えは本体の列を変えないので、前後の名前を明示して残す
-    def changed_fields(before, after, created)
+    def record_change(before, after, created: [])
       fields = { 'circles' => { label: 'サークル', before: names(before), after: names(after) } }
       fields['created_circles'] = { label: '新しく作ったサークル', before: nil, after: names(created) } if created.any?
-      fields
+      ChangeLog.record_update!(resource: artist_resource, record: artist, actor_name:, extra_changed_fields: fields)
     end
 
     def names(circles)
