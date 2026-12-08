@@ -25,10 +25,11 @@ module Admin
           summary: :joysound_music_post,
           # 登録済みの配信曲は JoysoundMusicPost.registered と同じ条件（うたスキの配信曲との JOYSOUND URL 一致）の最初の 1 件を
           # 相関サブクエリで 1 回の SELECT に入れる。モデルのメソッドと名前が重なると 1 行ずつ引くので別名に list_ を付ける
+          # songs.url <> '' は、URL の部分索引（url が空でない曲だけ）を使うための条件。ないと 1 行ごとに songs を全件読み、後ろのページほど遅い
           select: {
             list_song_id: <<~SQL.squish
               SELECT songs.id FROM songs
-              WHERE songs.karaoke_type = 'JOYSOUND(うたスキ)' AND songs.url = joysound_music_posts.joysound_url
+              WHERE songs.karaoke_type = 'JOYSOUND(うたスキ)' AND songs.url = joysound_music_posts.joysound_url AND songs.url <> ''
               ORDER BY songs.created_at, songs.id LIMIT 1
             SQL
           },

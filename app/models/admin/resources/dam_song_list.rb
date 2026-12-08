@@ -19,11 +19,12 @@ module Admin
           # アーティスト名と登録済みの配信曲は、相関サブクエリで 1 回の SELECT に入れる（先読みのクエリを増やさない）。
           # 配信曲は DamSong.registered と同じ条件（DAM の配信曲との URL 一致）の最初の 1 件。
           # モデルのメソッドと名前が重なると 1 行ずつ引いてしまうので、別名に list_ を付ける
+          # songs.url <> '' は、URL の部分索引（url が空でない曲だけ）を使うための条件。ないと 1 行ごとに songs を全件読み、後ろのページほど遅い
           select: {
             list_artist_name: 'SELECT display_artists.name FROM display_artists WHERE display_artists.id = dam_songs.display_artist_id',
             list_song_id: <<~SQL.squish
               SELECT songs.id FROM songs
-              WHERE songs.karaoke_type = 'DAM' AND songs.url = dam_songs.url
+              WHERE songs.karaoke_type = 'DAM' AND songs.url = dam_songs.url AND songs.url <> ''
               ORDER BY songs.created_at, songs.id LIMIT 1
             SQL
           },
