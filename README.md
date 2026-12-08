@@ -49,7 +49,7 @@
 
 `Makefile` は既存のスクリプトや開発者向けの互換入口として残しています。`make <recipe>` はmise管理のjustへ委譲するため、新しい手順では `just <recipe>` を使用してください。Docker 用のコマンド（`make docker-*`）は Makefile にだけあります。
 
-Node.js は24系LTSを対象にしています。CIは24.19.0を固定し、Devboxはカタログで提供される`nodejs-slim` 24.18.1を使います。YarnはCorepack 0.35.0経由で4.18.0を使用し、依存関係の再現には`yarn install --immutable`を使います。
+Node.js は24系LTSを対象にしています。CIとDevboxは24.23.0に固定しています。Devboxのカタログにはまだ24.23.0がないため、`nix/node`のflakeで公式バイナリとCorepackを取得します。YarnはCorepack 0.35.0経由で4.18.0を使用し、依存関係の再現には`yarn install --immutable`を使います。
 
 Apple Silicon macOSと`aarch64-linux` / `x86_64-linux`は`devbox.lock`の対象です。
 
