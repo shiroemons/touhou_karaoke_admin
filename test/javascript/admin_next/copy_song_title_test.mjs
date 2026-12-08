@@ -69,9 +69,16 @@ globalThis.window = {
   },
 }
 
-const source = await readFile(new URL("../../../app/javascript/admin_next/bulk_edit/copy_song_title.js", import.meta.url), "utf8")
-const moduleUrl = `data:text/javascript;base64,${Buffer.from(source).toString("base64")}`
-const { setupAdminCopyText } = await import(moduleUrl)
+// node は拡張子なしの import を解決できないので、ほかのテストと同じく、ソースの import を書き換えて読み込む
+const read = (path) => readFile(new URL(`../../../app/javascript/admin_next/${path}`, import.meta.url), "utf8")
+const toUrl = (source) => `data:text/javascript;base64,${Buffer.from(source).toString("base64")}`
+const clipboardUrl = toUrl(await read("lib/clipboard.js"))
+const { setupAdminCopyText } = await import(toUrl((await read("bulk_edit/copy_song_title.js")).replace("../lib/clipboard", clipboardUrl)))
+const { default: ClipboardController } = await import(toUrl(
+  (await read("controllers/clipboard_controller.js"))
+    .replace(/^import \{ Controller \} from "@hotwired\/stimulus"\n/, "class Controller {}\n")
+    .replace("../lib/clipboard", clipboardUrl)
+))
 
 test.after(() => {
   globalThis.document = originalDocument
@@ -94,6 +101,15 @@ test("copy controls are keyboard-compatible buttons with accessible status feedb
   assert.equal(body.children[0].attributes["aria-live"], "polite")
   assert.equal(body.children[0].attributes["aria-atomic"], "true")
   assert.equal(timers.length, 1)
+})
+
+test("the copy button of a link copies its URL and says so", async () => {
+  const controller = Object.assign(Object.create(ClipboardController.prototype), { textValue: "https://www.youtube.com/watch?v=abcdefghijk", element: fixture })
+
+  await controller.copy()
+
+  assert.equal(clipboardWrites.at(-1), "https://www.youtube.com/watch?v=abcdefghijk")
+  assert.equal(body.children[0].textContent, "コピーしました")
 })
 
 test("copy failures expose an assertive error message", async () => {

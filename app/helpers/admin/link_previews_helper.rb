@@ -42,5 +42,13 @@ module Admin
     def admin_joysound_frame_id(kind, id)
       "admin-joysound-preview-#{kind}-#{id}"
     end
+
+    # 外部リンクと、その URL をコピーするボタン。name は「YouTube」など
+    def admin_copyable_link(url, name)
+      button = tag.button(admin_icon('copy'), type: 'button', class: 'btn btn-ghost btn-xs btn-square max-md:min-w-11',
+                                              title: 'URL をコピー', aria: { label: "#{name} の URL をコピー" },
+                                              data: { controller: 'clipboard', action: 'clipboard#copy', clipboard_text_value: url })
+      tag.div(safe_join([tag.span(admin_external_link(url), class: 'min-w-0 break-all'), button]), class: 'flex items-center gap-1')
+    end
   end
 end

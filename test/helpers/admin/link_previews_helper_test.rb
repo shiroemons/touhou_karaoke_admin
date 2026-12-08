@@ -2,6 +2,7 @@ require 'test_helper'
 
 module Admin
   class LinkPreviewsHelperTest < ActionView::TestCase
+    include Admin::IconsHelper
     include Turbo::FramesHelper
 
     # 外へのリンクは http・https のときだけ。javascript: などは押せる形にしない
@@ -51,6 +52,13 @@ module Admin
 
       assert_select 'template iframe', 0
       assert_select 'template turbo-frame#admin-joysound-preview-artist-225045[src=?]', admin_joysound_preview_path(kind: 'artist', id: '225045')
+    end
+
+    test 'the copy button names the link it copies' do
+      render html: admin_copyable_link('https://example.com/', 'YouTube')
+
+      assert_select 'a[href="https://example.com/"]'
+      assert_select 'button[type="button"][aria-label="YouTube の URL をコピー"][data-clipboard-text-value="https://example.com/"]'
     end
   end
 end

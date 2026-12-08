@@ -5,6 +5,7 @@ import { confirmWithDialog } from "./admin_next/lib/confirm"
 import BulkEditController from "./admin_next/controllers/bulk_edit_controller"
 import ChecklistController from "./admin_next/controllers/checklist_controller"
 import CirclePickerController from "./admin_next/controllers/circle_picker_controller"
+import ClipboardController from "./admin_next/controllers/clipboard_controller"
 import ConfirmSubmitController from "./admin_next/controllers/confirm_submit_controller"
 import ContinuousListController from "./admin_next/controllers/continuous_list_controller"
 import DisclosureController from "./admin_next/controllers/disclosure_controller"
@@ -32,6 +33,7 @@ const application = Application.start()
 application.register("bulk-edit", BulkEditController)
 application.register("checklist", ChecklistController)
 application.register("circle-picker", CirclePickerController)
+application.register("clipboard", ClipboardController)
 application.register("confirm-submit", ConfirmSubmitController)
 application.register("continuous-list", ContinuousListController)
 application.register("disclosure", DisclosureController)
