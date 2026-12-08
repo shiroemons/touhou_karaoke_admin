@@ -119,8 +119,11 @@ export default class extends Controller {
     event.detail.visit(event.detail.response)
   }
 
-  // 閉じたら中身を捨てる（次に開いたとき、前のフォームが見えないように）。src も外す（同じボタンで開き直したときに、読み直させる）
+  // 閉じたら中身を捨てる（次に開いたとき、前のフォームが見えないように）。src も外す（同じボタンで開き直したときに、読み直させる）。
+  // close の知らせは少し遅れて届くので、その前に開き直していたら、読み込み始めた中身を消さない
   reset() {
+    if (this.element.open) return
+
     this.initial = undefined
     this.setSubmitting(false)
     this.frameTarget.removeAttribute("src")

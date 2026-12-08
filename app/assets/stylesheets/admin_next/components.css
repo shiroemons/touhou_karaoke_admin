@@ -982,6 +982,17 @@
     opacity: 1;
   }
 
+  /* チェックの枠。既定は本文の色の 20% で、チェックのない形が見えない（3:1 に足りない）。
+     daisyUI はチェックした地も同じ色で塗るので、そのままだと印が沈む。チェックしたら主の色にする */
+  .checkbox {
+    --input-color: color-mix(in oklab, var(--color-base-content) 55%, transparent);
+
+    &:is(:checked, :indeterminate) {
+      --input-color: var(--color-primary);
+      color: var(--color-primary-content);
+    }
+  }
+
   /* 表の見出しと、選んでいないタブ。既定は本文の色の 60% と 50% で、4.5:1 に足りない */
   .table thead,
   .tabs > .tab:not(.tab-active, :hover) {

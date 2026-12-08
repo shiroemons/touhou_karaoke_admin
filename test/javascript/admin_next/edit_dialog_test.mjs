@@ -358,7 +358,7 @@ test("cancel は、保存を送っている間は、変えていなくても止�
 
 test("open と reset は、送っている印を下ろし、closer を戻す", () => {
   reset()
-  const { controller, frame, closers } = build()
+  const { controller, frame, element, closers } = build()
 
   controller.submitStarted()
   controller.open({ target: frame })
@@ -366,9 +366,20 @@ test("open と reset は、送っている印を下ろし、closer を戻す", (
   assert.deepEqual(closers.map((closer) => closer.disabled), [false, false])
 
   controller.submitStarted()
+  element.close()
   controller.reset()
   assert.equal(controller.submitting, false)
   assert.deepEqual(closers.map((closer) => closer.disabled), [false, false])
+})
+
+test("reset は、close の知らせが届く前に開き直していたら、中身を消さない", () => {
+  reset()
+  const { controller, frame } = build()
+  controller.open({ target: frame })
+  frame.replaceChildren = () => assert.fail("開いているダイアログの中身を消した")
+  frame.removeAttribute = () => assert.fail("開いているダイアログの src を外した")
+
+  controller.reset()
 })
 
 test("warnBeforeUnload は、開いていて変えているときだけ止める", () => {
