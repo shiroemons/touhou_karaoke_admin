@@ -31,7 +31,9 @@ module Scrapers
       super
     end
 
+    # 永続ブラウザは with_browser を抜けても動き続けるので、差し替える前に終了する（残すと再試行のたびに Chrome が増える）
     def reset_browser_manager(timeout: 10, process_timeout: 10)
+      @browser_manager&.close
       @browser_manager = BrowserManager.new({ timeout:, process_timeout: }, persistent: @browser_manager&.persistent?)
     end
 
