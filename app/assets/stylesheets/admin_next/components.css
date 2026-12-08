@@ -892,12 +892,11 @@
   }
 
   /* 中身の幅を URL で決めておくしかないプレーヤー（LINE MUSIC の 384px。Admin::LinkPreview）。列がそれより狭いと右が切れるので、
-     そのまま描いて列の幅に縮める。縮めても場所の高さは変わらないので、余る分を詰める。プレビューの中では縮まない */
+     そのまま描いて列（プレビューの中では、その枠）の幅に縮める。縮めても場所の高さは変わらないので、余る分を詰める */
   .player-fixed-width {
     --player-scale: min(1, 100cqi / 384px);
     inline-size: 384px;
     margin-block-end: calc(var(--player-height) * (var(--player-scale) - 1));
-    max-inline-size: none;
     scale: var(--player-scale);
     transform-origin: 0 0;
   }
@@ -933,6 +932,7 @@
     border-radius: var(--radius-box);
     box-shadow: var(--shadow-raised);
     color: var(--color-base-content);
+    container-type: inline-size;
     font-size: var(--text-sm);
     /* 中身の幅（384px）に、余白と線を足す */
     inline-size: calc(24rem + 0.5rem + 2px);
@@ -975,15 +975,15 @@
     position: absolute;
   }
 
-  /* 見せる高さより長くする（DAM の Cookie の同意とアプリの広告は iframe の下端に出るので、見える所に入らない）。
+  /* 幅は、縮めたあとに枠とちょうど同じになるように決める（--page-width は、枠が 384px のときの幅）。
+     高さは見せる分より長くする（DAM の Cookie の同意とアプリの広告は iframe の下端に出るので、見える所に入らない）。
      読み終わるまでは透かして「読み込み中…」を見せる（ダークの画面でも透けるよう、配色はページに合わせて明るいほうにする） */
   .preview-page > iframe {
     --page-width: 384;
     block-size: 900px;
     border: 0;
     color-scheme: light;
-    inline-size: calc(var(--page-width) * 1px);
-    max-inline-size: none;
+    inline-size: calc(100% * var(--page-width) / 384);
     position: relative;
     scale: calc(384 / var(--page-width));
     transform-origin: 0 0;
