@@ -34,9 +34,12 @@ module Admin
       render 'admin/records/show'
     end
 
+    # 一覧などの「追加」（admin_new_link）からは、編集と同じダイアログの枠が読み込む（edit を参照）
     def new
       @record = model.new
       authorize @record
+      return render_edit_dialog if edit_dialog_request?
+
       render 'admin/records/new'
     end
 
@@ -55,8 +58,14 @@ module Admin
 
       if @record.save
         ChangeLog.record_create!(resource: @resource, record: @record, actor_name: current_user.name)
-        redirect_to admin_resource_path(@resource, @record), notice: I18n.t('admin.created', resource: @resource.label)
+        notice = I18n.t('admin.created', resource: @resource.label)
+        # ダイアログから足したときは詳細へ移らないので、何を足したかを通知に入れる
+        return refresh_after_edit_dialog("#{notice}\n#{helpers.admin_record_title(@resource, @record)}") if edit_dialog_request?
+
+        redirect_to admin_resource_path(@resource, @record), notice:
       else
+        return render_edit_dialog(status: :unprocessable_content) if edit_dialog_request?
+
         render 'admin/records/new', status: :unprocessable_content
       end
     end
@@ -159,7 +168,7 @@ module Admin
       render 'admin/records/edit_dialog', layout: false, status:
     end
 
-    # 保存できたら、開いていたページ（詳細）をその場で読み直す。スクロールの位置はそのままにする（外部リンクの欄は下のほうにある）。
+    # 保存できたら、開いていたページ（編集は詳細、追加は一覧など）をその場で読み直す。スクロールの位置はそのままにする（外部リンクの欄は下のほうにある）。
     # morph で差分だけを入れ替えるので、閉じたダイアログから戻ったフォーカス（編集ボタン）も残る。
     # request-id は付けない（付けると、Turbo は自分が送った要求への refresh として無視する）。
     # 通知は flash ではなく、この応答でトーストの置き場に足す（ページの先頭の通知は、スクロールした先からは見えない。

@@ -303,6 +303,9 @@ module Admin
       assert_select "tr[data-admin-target=\"#{buta.id}\"]", text: /豚乙女 × ランコ.*豚乙女/m
       assert_select 'button[type="submit"]', text: /実行する（2件）/
       assert_select 'form.checklist [data-turbo-confirm], input[name="operation_fields[dry_run]"]', 0
+      # 表に出ない残りは、サークルを足すか、一覧で選んで付ける
+      assert_select 'a[data-admin-new-link][href=?]', new_admin_circle_path, text: /サークルを追加/
+      assert_select '[data-admin-targets-rest="1"] a[href=?]', admin_display_artists_path(filters: { circles: 'blank' }), text: '1件'
     end
 
     test 'the leading-name circle operation links only the checked artists, keeps the log and returns to the list' do

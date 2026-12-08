@@ -24,7 +24,7 @@
       <% end %>
       <%= render "admin/records/operations_menu", resource: @resource if @resource.operations.any? %>
       <% if policy(@resource.model).new? %>
-        <%= link_to safe_join([admin_icon("plus"), "追加"]), new_admin_resource_path(@resource), class: "btn btn-sm btn-primary", data: { admin_new_link: true } %>
+        <%= admin_new_link(@resource, class: "btn btn-sm btn-primary") %>
       <% end %>
     </div>
   </div>

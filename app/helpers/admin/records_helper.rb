@@ -66,6 +66,13 @@ module Admin
               class: 'btn btn-sm btn-plain', data: { turbo_frame: EDIT_DIALOG_FRAME, admin_edit_link: true }
     end
 
+    # 「追加」のボタン。編集と同じダイアログで開き、保存したら開いていたページをその場で読み直す。
+    # 権限（policy(resource.model).new?）は呼ぶ側で確かめる
+    def admin_new_link(resource, label: '追加', **)
+      link_to safe_join([admin_icon('plus'), label]), new_admin_resource_path(resource),
+              data: { turbo_frame: EDIT_DIALOG_FRAME, admin_new_link: true }, **
+    end
+
     def admin_list_link(label, resource, params, **)
       link_to label, admin_resources_path(resource, params), data: { turbo_frame: LIST_FRAME, turbo_action: 'advance' }, **
     end

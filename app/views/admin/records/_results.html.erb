@@ -6,7 +6,7 @@
 <% segment, options = list.segment, list.more_options %>
 <%= turbo_frame_tag Admin::RecordsHelper::LIST_FRAME, target: "_top", class: "list-results",
                     data: { search_input_target: "frame", controller: "continuous-list",
-                            action: "turbo:frame-load->search-input#loaded turbo:before-fetch-request@document->continuous-list#cancel" } do %>
+                            action: "turbo:frame-load->search-input#loaded turbo:before-fetch-request@document->continuous-list#cancel turbo:morph@document->continuous-list#resume" } do %>
   <%# 枠の要素そのものの属性は読み直しても変わらないので、検索語は中の要素に持たせる %>
   <span hidden data-search-input-target="query" data-query="<%= list.q %>"></span>
   <%= admin_hidden_fields(list.state.except(:q), form: Admin::RecordsHelper::LIST_FORM) %>

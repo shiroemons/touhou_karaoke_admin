@@ -42,10 +42,19 @@ export default class extends Controller {
   }
 
   // ほかの移動や枠の読み直しが始まったら、読みかけをやめる（先の画面に、前の一覧の範囲が残らないように）。
-  // 読んでいなくても、枠が新しくなるまで自動では読まない（応答を待つ間にスクロールすると、前の条件の続きを読み始めてしまう）
-  cancel() {
+  // 読んでいなくても、枠が新しくなるまで自動では読まない（応答を待つ間にスクロールすると、前の条件の続きを読み始めてしまう）。
+  // ダイアログの中の読み込みと送信では、この一覧は変わらない
+  cancel(event) {
+    if (event.target.closest?.("dialog")) return
+
     this.paused = true
     this.abort()
+  }
+
+  // ダイアログで保存したあとの読み直し（morph）は、表の要素を残したまま中身だけを替える。見張り直して、続きをまた自動で読む
+  resume() {
+    this.paused = false
+    this.moreTargets.forEach((link) => { this.observer.unobserve(link); this.observer.observe(link) })
   }
 
   abort() {
