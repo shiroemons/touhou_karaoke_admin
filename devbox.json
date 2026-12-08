@@ -19,8 +19,9 @@
     "path:nix/ruby#default": {
       "excluded_platforms": ["x86_64-darwin"]
     },
-    "corepack": "0.35.0",
-    "nodejs-slim": "24.18.1"
+    "path:nix/node#default": {
+      "excluded_platforms": ["x86_64-darwin"]
+    }
   },
   "env": {
     "BUNDLE_PATH":        ".devbox/virtenv/bundle-ruby-4.0.10",
