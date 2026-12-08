@@ -6,6 +6,11 @@ class DisplayArtist < ApplicationRecord
   has_many :songs, dependent: :destroy
   has_many :dam_songs, dependent: :destroy
 
+  # 先頭の名前で決まるサークルを、登録と同じトランザクションで付ける。
+  # has_many より下に書く（上に書くと、ここで付けたサークルを circles の自動保存がもう一度入れようとして、登録が失敗する）。
+  # 登録のときの 1 回だけにする（更新のたびに付けると、手で外したサークルが戻る）
+  after_create :link_leading_name_circle
+
   normalizes :url, with: ->(url) { TrackingQuery.remove(url) }
 
   scope :dam, -> { where(karaoke_type: "DAM") }
@@ -63,5 +68,27 @@ class DisplayArtist < ApplicationRecord
 
   def self.absolute_joysound_url(path)
     Scrapers::JoysoundArtistScraper.absolute_joysound_url(path)
+  end
+
+  # 取り込みや重複の整理で余ったアーティストを、自動で消してよいか（excluding_song_id は、これから消す曲）。
+  # 手で付けたサークルがあれば残すので、曲がないだけで数える画面の「孤立」より狭い。
+  # 登録のときに自動で付くサークルだけなら、付いていないのと同じに扱う（数えると、並列の取り込みで重なったアーティストが消えずに残る）
+  def auto_deletable?(excluding_song_id: nil)
+    songs.where.not(id: excluding_song_id).none? && dam_songs.none? && no_manual_circles?
+  end
+
+  private
+
+  def link_leading_name_circle
+    # 登録 1 件ごとの確かめなので、まとめて取り込むと同じ問い合わせが並ぶ。N+1 ではない
+    NPlusOneDetection.pause do
+      circle = LeadingNameCircle.circle_for(name)
+      circles << circle if circle && circles.empty?
+    end
+  end
+
+  def no_manual_circles?
+    linked = circles.to_a
+    linked.empty? || linked == [LeadingNameCircle.circle_for(name)]
   end
 end
