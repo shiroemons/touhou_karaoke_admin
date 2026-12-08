@@ -326,7 +326,7 @@
 
   /* 「種別＋名前」を縦に並べるところ。名前の頭をそろえる */
   .kind-rows .kind-badge {
-    min-inline-size: 4rem;
+    min-inline-size: 5rem;
   }
 
   .kind-dot {

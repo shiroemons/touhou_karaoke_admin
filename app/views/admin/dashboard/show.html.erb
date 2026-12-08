@@ -104,7 +104,7 @@
       <% if segments.any? %>
         <%# 全曲（100%）を 1 本の棒にし、その下に種別ごとの名前・曲数・割合の行を置く。棒は飾りで読み上げず、意味は行の文字が持つ。
             区切りの幅は曲数を伸びる比（flex-grow）にして決める（丸めた割合を幅にすると、合計が 100% からずれる）。
-            うたスキは JOYSOUND の一部なので、JOY の隣に同じ赤で続け、細い隙間で分ける %>
+            うたスキは JOYSOUND の一部なので、その隣に同じ赤で続け、細い隙間で分ける %>
         <div class="mt-3 flex h-3 gap-0.5 overflow-hidden rounded-full forced-color-adjust-none" aria-hidden="true" data-admin-home-kind-bar>
           <% segments.each do |segment| %>
             <span class="tone-<%= Admin::Badges.kind(segment.karaoke_type).tone %> min-w-1 bg-(--tone)" style="flex: <%= segment.count %> 1 0"></span>

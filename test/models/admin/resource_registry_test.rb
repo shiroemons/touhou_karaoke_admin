@@ -239,7 +239,6 @@ module Admin
         if (segment = list.segment)
           filter = resource.filter_by_name(segment.filter)
           assert filter&.options.present?, "#{where}: segment #{segment.filter} has no choices"
-          assert_empty segment.labels.keys - filter.options.keys.map(&:to_s), "#{where}: segment labels name unknown choices"
         end
 
         # チップと「＋条件」の値は、一覧のクエリが受け付ける形でなければならない（受け付けないと押しても何も変わらない）

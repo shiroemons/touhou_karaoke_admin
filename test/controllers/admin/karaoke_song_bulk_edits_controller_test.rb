@@ -490,7 +490,7 @@ module Admin
       assert_select 'section[data-admin-original-preview][aria-labelledby="admin-karaoke-song-bulk-preview-heading"] h2#admin-karaoke-song-bulk-preview-heading', text: '原曲紐付けチェック結果'
       assert_select '[data-admin-original-preview-row]', text: /Controller Preview Song/
       # 種別は表のバッジと同じ呼び名
-      assert_select '[data-admin-original-preview-row] span.text-muted', text: 'JOY / Controller Preview Artist'
+      assert_select '[data-admin-original-preview-row] span.text-muted', text: 'JOYSOUND / Controller Preview Artist'
       assert_select '[data-admin-original-preview-row] li', text: /#{first_original_song.code}/
       assert_select '[data-admin-original-preview-row] li', text: /#{second_original_song.code}/
       assert_select '[data-admin-original-preview-row] li', text: /Controller Preview First/

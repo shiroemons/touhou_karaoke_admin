@@ -53,7 +53,7 @@ module Admin
 
       assert_select "tr[data-admin-record='#{model.id}']" do
         assert_select 'a.row-link', text: '列の機種'
-        assert_select '[data-admin-kind="joy"]', text: /JOY/
+        assert_select '[data-admin-kind="joy"]', text: /JOYSOUND/
         assert_select 'td .tabular-nums', text: '7'
       end
     end
@@ -82,7 +82,7 @@ module Admin
 
       get admin_karaoke_delivery_models_path, headers: RESULTS_FRAME
       # 選択肢の名前は種別のバッジにそろえる。うたスキの機種も絞り込める
-      assert_equal(%w[全種別 DAM JOY うたスキ], css_select('button[data-admin-segment]').map { |button| button.text.strip })
+      assert_equal(%w[全種別 DAM JOYSOUND うたスキ], css_select('button[data-admin-segment]').map { |button| button.text.strip })
       assert_select 'a.row-link', 3
 
       get admin_karaoke_delivery_models_path(filters: { karaoke_type: 'DAM' }), headers: RESULTS_FRAME

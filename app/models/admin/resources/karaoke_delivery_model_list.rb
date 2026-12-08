@@ -16,8 +16,7 @@ module Admin
             column(:order, label: '表示順', sort: :order, cell: :delivery_model_order, align: :end, width: :code),
             column(:karaoke_type, label: '種別', priority: :primary, cell: :delivery_model_kind)
           ],
-          # 選択肢の名前は種別のバッジと配信曲のセグメントにそろえる（JOYSOUND は「JOY」）
-          segment: segment(:karaoke_type, label: '種別', all_label: '全種別', labels: { JOYSOUND: 'JOY' })
+          segment: segment(:karaoke_type, label: '種別', all_label: '全種別')
         )
       end
     end

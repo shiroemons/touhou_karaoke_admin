@@ -18,7 +18,7 @@ module Admin
             column(:circles, label: 'サークル', priority: :wide, cell: :song_circles, width: :group),
             column(:services, label: '外部', priority: :wide, cell: :song_services, width: :icons)
           ],
-          segment: segment(:karaoke_type, label: '種別', all_label: '全種別', labels: { joysound: 'JOY' }),
+          segment: segment(:karaoke_type, label: '種別', all_label: '全種別'),
           chips: [
             chip(metric: :original_missing, label: '原曲未紐付け'),
             chip(:created_since, :last_7_days, label: '直近7日の追加')

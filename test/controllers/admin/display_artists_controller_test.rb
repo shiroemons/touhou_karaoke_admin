@@ -96,7 +96,7 @@ module Admin
       get admin_display_artists_path(filters: { karaoke_type: 'joysound' }), headers: RESULTS_FRAME
 
       assert_select '[role="group"][aria-label="種別"]' do
-        assert_select 'button[aria-pressed="true"][data-admin-segment="JOY"]'
+        assert_select 'button[aria-pressed="true"][data-admin-segment="JOYSOUND"]'
         assert_select 'button[data-admin-segment="全種別"]'
       end
       assert_select 'a.row-link', text: 'JOY の人'

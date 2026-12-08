@@ -72,7 +72,7 @@ module Admin
       current = filters[name]
       all = Option.new(label: definition.all_label, active: current.nil?, params: params_with(filters: { name => nil }))
       [all] + resource.filter_by_name(name).options.map do |value, label|
-        Option.new(label: definition.labels.fetch(value.to_s, label), active: current == value.to_s, params: params_with(filters: { name => value.to_s }))
+        Option.new(label:, active: current == value.to_s, params: params_with(filters: { name => value.to_s }))
       end
     end
 

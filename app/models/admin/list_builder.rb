@@ -46,9 +46,9 @@ module Admin
                  format:, align: options.fetch(:align, :start), width:)
     end
 
-    # 排他の選択。labels は選択肢の値ごとの短い名前（なければフィルターの選択肢の名前）
-    def segment(filter, label:, all_label: 'すべて', labels: {})
-      Segment.new(filter:, label:, all_label:, labels: labels.transform_keys(&:to_s))
+    # 排他の選択。選択肢の名前はフィルターの定義から引く
+    def segment(filter, label:, all_label: 'すべて')
+      Segment.new(filter:, label:, all_label:)
     end
 
     # 件数付きのチップは chip(metric: :original_missing, label: ...) と書き、絞り込みを Admin::Metrics の定義から引く。
