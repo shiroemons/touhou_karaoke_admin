@@ -3,6 +3,9 @@
 module Scrapers
   # DAM楽曲情報のスクレイピングを行うクラス
   class DamScraper < BaseScraper
+    # 配信が終わった曲のページを開くと移動する先
+    MISSING_PAGE_URL = "https://www.clubdam.com/sorry/"
+
     # DAM楽曲ページをスクレイピング
     def scrape_song_page(dam_song)
       # リトライ対象エラー（DeadBrowserError等含む）発生時は即座にブラウザをリセット
@@ -10,16 +13,20 @@ module Scrapers
         max_retries: 3,
         on_retry: lambda do |error, retry_count|
           Admin::OperationLogger.log(level: :warn, event: :external_fetch, action: :retry, resource: :browser, error: error.class, retry_count:, max_retries: 3)
-          reset_browser_manager(timeout: 10, process_timeout: 10)
+          # 表示が遅れただけならブラウザは正常なので、同じブラウザで開き直す
+          reset_browser_manager(timeout: 10, process_timeout: 10) unless error.is_a?(PageNotReadyError)
         end
       ) do
         browser_manager.with_browser do |_browser|
           browser_manager.clear_network_traffic
           browser_manager.visit(dam_song.url)
 
-          song_info = extract_song_info
+          next if browser_manager.current_url.start_with?(MISSING_PAGE_URL)
 
-          create_or_update_song(dam_song, song_info) if song_info[:title].present? && song_info[:title_reading].present? && song_info[:song_number].present?
+          song_info = extract_song_info
+          raise PageNotReadyError, "DAMの曲の情報を読み取れません: #{dam_song.url}" if song_info.values.any?(&:blank?)
+
+          create_or_update_song(dam_song, song_info)
         end
       end
       track_browser_use

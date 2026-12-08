@@ -1,4 +1,5 @@
 require 'test_helper'
+require 'support/html_browser_manager'
 
 class JoysoundMusicPostTest < ActiveSupport::TestCase
   FakeJoysoundBrowser = Struct.new(:pages, :current_url, :quit_called, :screenshot_path, keyword_init: true) do
@@ -42,16 +43,6 @@ class JoysoundMusicPostTest < ActiveSupport::TestCase
     end
   end
 
-  TimeoutBrowser = Struct.new(:quit_called, keyword_init: true) do
-    def goto(_url)
-      raise Ferrum::TimeoutError, 'timeout'
-    end
-
-    def quit
-      self.quit_called = true
-    end
-  end
-
   test 'requires core music post attributes' do
     post = JoysoundMusicPost.new
 
@@ -88,12 +79,6 @@ class JoysoundMusicPostTest < ActiveSupport::TestCase
     assert_equal 8, JoysoundMusicPost.progress_percentage(0, 10)
     assert_equal 52, JoysoundMusicPost.progress_percentage(5, 10)
     assert_equal 96, JoysoundMusicPost.progress_percentage(10, 10)
-  end
-
-  test 'calculates unknown page progress inside supplied range' do
-    assert_equal 8, JoysoundMusicPost.unknown_page_progress(1, 0, 10, 8..52)
-    assert_equal 19, JoysoundMusicPost.unknown_page_progress(1, 5, 10, 8..52)
-    assert_equal 51, JoysoundMusicPost.unknown_page_progress(99, 10, 10, 8..52)
   end
 
   test 'links blank music post to current joysound song list result' do
@@ -136,18 +121,37 @@ class JoysoundMusicPostTest < ActiveSupport::TestCase
     assert browser.quit_called
   end
 
-  test 'closes browser for every timed out music post parser attempt' do
-    browsers = []
-    original_browser_new = Ferrum::Browser.method(:new)
-    Ferrum::Browser.define_singleton_method(:new) do |*_args, **_kwargs|
-      TimeoutBrowser.new.tap { |browser| browsers << browser }
+  test 'fetches music posts from every page and updates renamed ones by url' do
+    existing = JoysoundMusicPost.create!(
+      title: '古い曲名', artist: '歌手', producer: '投稿者', delivery_deadline_on: Date.new(2027, 1, 1), url: 'https://musicpost.example/music/1'
+    )
+    zun_url = Constants::Karaoke::Joysound::MUSIC_POST_ZUN_URL
+    manager = HtmlBrowserManager.new(
+      {
+        zun_url => music_post_page(21, 1..20),
+        zun_url.sub('/page:1?', '/page:2?') => music_post_page(21, 21..21),
+        Constants::Karaoke::Joysound::MUSIC_POST_AKIYAMA_URL => music_post_page(0, [])
+      }
+    )
+
+    with_singleton_method(BrowserManager, :new, ->(*_args, **_options) { manager }) { JoysoundMusicPost.fetch_music_post }
+
+    assert_equal 21, JoysoundMusicPost.where('url LIKE ?', 'https://musicpost.example/music/%').count
+    assert_equal ['曲1', Date.new(2027, 3, 31)], existing.reload.values_at(:title, :delivery_deadline_on)
+    assert manager.closed
+  end
+
+  private
+
+  def music_post_page(total, ids)
+    blocks = ids.map do |id|
+      <<~HTML
+        <div class="music_block"><a href="https://musicpost.example/music/#{id}">詳細</a><div>
+          <span class="music_name">曲#{id}</span><span class="artist_name">歌手</span>
+          <span class="producer_name">配信ユーザー:投稿者</span><span class="delivery_status">配信期限:2027/03/31</span>
+        </div></div>
+      HTML
     end
-
-    JoysoundMusicPost.music_post_parser('https://example.com/music-post')
-
-    assert_equal 4, browsers.size
-    assert browsers.all?(&:quit_called)
-  ensure
-    Ferrum::Browser.define_singleton_method(:new, original_browser_new)
+    "<p>検索結果： #{total} 件</p><div id=\"box_music_list_bottom\">#{blocks.join}</div>"
   end
 end

@@ -1,4 +1,5 @@
 require 'test_helper'
+require 'support/html_browser_manager'
 
 module Scrapers
   class JoysoundScraperTest < ActiveSupport::TestCase
@@ -150,7 +151,7 @@ module Scrapers
     test 'dynamic JOYSOUND song page scraping uses browser manager' do
       browser_manager = RecordingBrowserManager.new
       scraper = JoysoundScraper.new(browser_manager:)
-      scraper.define_singleton_method(:song_information) { { '作曲' => 'テスト作曲者' } }
+      scraper.define_singleton_method(:song_information) { { '歌手名' => 'テスト歌手', '作曲' => 'テスト作曲者' } }
 
       scraper.scrape_song_page('https://www.joysound.com/web/search/song/1')
 
@@ -159,6 +160,55 @@ module Scrapers
         :clear_network_traffic,
         [:visit, 'https://www.joysound.com/web/search/song/1']
       ], browser_manager.calls
+    end
+
+    SONG_URL = 'https://www.joysound.com/web/search/song/1'.freeze
+    EMPTY_PAGE = '<main></main>'.freeze
+
+    test 'reopens a song page that was not rendered yet and registers the song' do
+      manager = HtmlBrowserManager.new({ SONG_URL => [EMPTY_PAGE, song_page] })
+
+      scrape_song(manager)
+
+      assert_equal 2, manager.visits.size
+      assert Song.exists?(karaoke_type: 'JOYSOUND', url: SONG_URL, title: 'テストJOYSOUND楽曲')
+    end
+
+    test 'fails when the song page never shows the song information' do
+      manager = HtmlBrowserManager.new({ SONG_URL => EMPTY_PAGE })
+
+      assert_raises(BaseScraper::PageNotReadyError) { scrape_song(manager) }
+      assert_equal 4, manager.visits.size
+    end
+
+    test 'fails when the song page never shows the delivery information' do
+      page = Nokogiri::HTML(song_page).tap { |document| document.at_css('#song-distribution').remove }.to_html
+
+      assert_raises(BaseScraper::PageNotReadyError) { scrape_song(HtmlBrowserManager.new({ SONG_URL => page })) }
+    end
+
+    test 'skips removed pages and songs by other composers without an error' do
+      [
+        '<main>このページは見つかりませんでした</main>',
+        '<main><table><tr><th>歌手名</th><td>歌手</td></tr><tr><th>作曲</th><td>別の作曲者</td></tr></table></main>'
+      ].each do |page|
+        manager = HtmlBrowserManager.new({ SONG_URL => page })
+
+        assert_no_difference('Song.count') { scrape_song(manager) }
+        assert_equal [SONG_URL], manager.visits
+      end
+    end
+
+    test 'permits a composer regardless of spaces and character width' do
+      scraper = JoysoundScraper.new(browser_manager: ForbiddenBrowserManager.new)
+      url = 'https://www.joysound.com/web/search/song/1'
+
+      ['ZUN', 'ZUN (上海アリス幻樂団)', 'ZUN（上海アリス幻樂団）', 'ＺＵＮ', 'ZUN, あきやまうに'].each do |composer|
+        assert scraper.send(:should_scrape?, composer, url), "#{composer} は対象"
+      end
+      ['ARM', 'コンプ', 'ZUNDA', '', nil].each do |composer|
+        assert_not scraper.send(:should_scrape?, composer, url), "#{composer.inspect} は対象外"
+      end
     end
 
     test 'reuses an existing song when only the artist url changed' do
@@ -266,6 +316,17 @@ module Scrapers
       end
 
       assert_nil song.reload.song_with_joysound_utasuki
+    end
+
+    private
+
+    def song_page = Rails.root.join('test/fixtures/html/joysound_song_detail.html').read
+
+    def scrape_song(manager)
+      with_singleton_method(JoysoundScraper, :sleep, ->(_seconds) {}) do
+        # 配信機種を 1 件ずつ確かめて登録する書き込みなので、N+1 の検出から外す
+        Prosopite.pause { JoysoundScraper.new(browser_manager: manager).scrape_song_page(SONG_URL) }
+      end
     end
   end
 end

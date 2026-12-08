@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'test_helper'
+require 'support/html_browser_manager'
 
 module Scrapers
   class DamSongScraperTest < ActiveSupport::TestCase
@@ -45,6 +46,49 @@ module Scrapers
 
       assert_equal 4, browsers.size
       assert browsers.all?(&:quit_called)
+    end
+
+    test 'reads the search total and treats no match as zero' do
+      assert_equal 1234, DamSongScraper.search_total('「東方プロジェクト」を含む検索結果が1,234件見つかりました。')
+      assert_equal 0, DamSongScraper.search_total('「テスト」を含む検索結果は見つかりませんでした。')
+      assert_nil DamSongScraper.search_total('ただいまメンテナンス中です')
+    end
+
+    test 'collects songs that only appear in a split search' do
+      dam = Constants::Karaoke::Dam
+      manager = HtmlBrowserManager.new(
+        { dam.search_url => search_page('0001-01' => '先頭に出る曲'), dam.search_url(term: 'ッ') => search_page('0002-02' => '語を足すと出る曲') },
+        fallback: search_page({})
+      )
+
+      DamSongScraper.new(browser_manager_factory: ->(_options, persistent:) { manager if persistent }).fetch_touhou_songs
+
+      songs = DamSong.where(url: %w[0001-01 0002-02].map { |number| "#{dam::SONG_URL}#{number}" })
+      assert_equal %w[先頭に出る曲 語を足すと出る曲].sort, songs.pluck(:title).sort
+      assert_equal ['テスト歌手'], songs.map { |song| song.display_artist.name }.uniq
+      assert DamArtistUrl.exists?(url: "#{dam::BASE_URL}artistleaf.html?artistCode=99999")
+      expected_visits = [dam.search_url, dam.search_url(sort: dam::SORT_BY_POPULARITY)] + dam::SEARCH_SPLIT_TERMS.map { |term| dam.search_url(term:) }
+      assert_equal expected_visits, manager.visits
+      assert manager.closed
+    end
+
+    private
+
+    def search_page(songs)
+      items = songs.map do |number, title|
+        <<~HTML
+          <li><div class="result-item-inner">
+            <div class="song-name"><a href="songleaf.html?requestNo=#{number}">#{title}</a></div>
+            <div class="artist-name"><a href="artistleaf.html?artistCode=99999">テスト歌手</a></div>
+          </div></li>
+        HTML
+      end
+      message = songs.any? ? "検索結果が#{songs.size}件見つかりました。" : '見つかりませんでした。'
+      <<~HTML
+        <div id="anchor-pagetop"><main><div class="content-wrap"><div><div class="main-content">
+          <p>#{message}</p><div class="result-wrap"><ul>#{items.join}</ul></div>
+        </div></div></div></main></div>
+      HTML
     end
   end
 end

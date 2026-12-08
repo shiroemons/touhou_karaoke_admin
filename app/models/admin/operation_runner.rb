@@ -19,7 +19,7 @@ module Admin
       change_baseline = change_summary.snapshot
       OperationProgress.start!(progress_id, label: operation.label, operation_key: "#{@resource.key}:#{operation.key}")
       result = operation.handler.blank? ? run_method_operation : run_handler_operation
-      detail = change_summary.summarize(baseline: change_baseline, started_at:)
+      detail = [checked_count_text, change_summary.summarize(baseline: change_baseline, started_at:)].compact.join('、')
       change_metadata = change_summary.metadata(baseline: change_baseline, started_at:)
       metadata = result.metadata.merge(change_summary: change_metadata)
 
@@ -68,10 +68,16 @@ module Admin
       @handler_registry ||= Operations::HandlerRegistry.new(params:, scope:)
     end
 
+    # checked_count は、一覧の取得で確認した件数。「変更なし」が、全部見たうえでの結果だと分かるように結果に添える
     def method_progress
-      lambda do |**attributes|
+      lambda do |checked_count: nil, **attributes|
+        @checked_count = checked_count if checked_count
         OperationProgress.update!(progress_id, **attributes)
       end
+    end
+
+    def checked_count_text
+      "#{ActiveSupport::NumberHelper.number_to_delimited(@checked_count)}件を確認" if @checked_count
     end
 
     def operation_target

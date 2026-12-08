@@ -26,14 +26,6 @@ class DamSong < ApplicationRecord
     fetch_dam_touhou_songs(progress:)
   end
 
-  def self.detect_dam_search_total_pages(browser, page_size)
-    Scrapers::DamSongScraper.detect_total_pages(browser, page_size)
-  end
-
-  def self.dam_touhou_progress_percentage(page:, item_index:, item_count:, total_pages:)
-    Scrapers::DamSongScraper.progress_percentage(page:, item_index:, item_count:, total_pages:)
-  end
-
   def self.dam_song_list_parser(display_artist)
     Scrapers::DamSongScraper.new.parse_artist_song_list(display_artist)
   end

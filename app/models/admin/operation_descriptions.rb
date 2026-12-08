@@ -17,10 +17,11 @@ module Admin
     TEXT
 
     FETCH_JOYSOUND_TOUHOU_SONGS = <<~TEXT.freeze
-      JOYSOUND.comの「東方系」ジャンル検索結果を巡回し、JOYSOUND候補一覧として登録・更新します。
+      JOYSOUND.comの「東方系」ジャンルと、名前に「東方」を含む番組（東方LostWordなど）の曲一覧を巡回し、JOYSOUND候補一覧として登録・更新します。総件数がそろわなければ読み直します。
 
       取得元URL:
       #{Constants::Karaoke::Joysound::TOUHOU_GENRE_URL}
+      #{Constants::Karaoke::Joysound::TOUHOU_TITLE_SEARCH_URL}
 
       保存する内容:
       - 表示タイトル（曲名／歌手名）
@@ -106,10 +107,10 @@ module Admin
       TEXT
       'cleanup_orphan_display_artists' => '楽曲が1件も紐づいていないアーティストを削除します。必要に応じて削除対象をTSVで出力できます。',
       'fetch_dam_touhou_songs' => <<~TEXT,
-        DAMの東方系検索結果を巡回し、DAM候補一覧とDAMアーティストURLを登録・更新します。配信曲への本登録は別操作の「DAM候補を配信曲へ登録」で行います。
+        DAMの東方系検索結果を巡回し、DAM候補一覧とDAMアーティストURLを登録・更新します。検索結果は#{Constants::Karaoke::Dam::SEARCH_RESULT_LIMIT}件までしか表示されないため、語を足した検索を重ねて全体を拾います。配信曲への本登録は別操作の「DAM候補を配信曲へ登録」で行います。
 
         取得元URL:
-        #{Constants::Karaoke::Dam::SEARCH_URL}1
+        #{Constants::Karaoke::Dam.search_url}
       TEXT
       'fetch_dam_song' => <<~TEXT,
         入力されたDAM楽曲URLから、曲名とアーティスト情報を取得し、DAM候補一覧へ1件登録・更新します。配信曲への本登録は別操作の「DAM候補を配信曲へ登録」で行います。

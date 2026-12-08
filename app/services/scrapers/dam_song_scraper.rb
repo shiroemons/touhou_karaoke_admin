@@ -2,6 +2,7 @@
 
 module Scrapers
   class DamSongScraper
+    SEARCH_PAGE_SIZE = 100
     SEARCH_SONG_LIST_SELECTOR = "#anchor-pagetop > main > div.content-wrap > div > div.main-content > div.result-wrap > ul > li"
     ARTIST_SONG_LIST_SELECTOR = "#anchor-pagetop > main > div > div > div.main-content > div.result-wrap > ul > li"
     TITLE_SELECTOR = "#anchor-pagetop > main > div > div > div.main-content > div.song-detail > h2"
@@ -21,35 +22,21 @@ module Scrapers
       end
     end
 
+    # 検索結果は SEARCH_RESULT_LIMIT 件までしか表示されないので、並び順と語を変えた検索を重ねて全体を覆う
     def fetch_touhou_songs(progress: nil)
-      retry_count = 0
-      page = 1
-      processed_count = 0
-      total_pages = nil
       Admin::ProgressReporter.report(progress:, percentage: 2, status: "取得準備中", label: "DAM検索ページへ接続しています...", detail: nil)
+      browser_manager = browser_manager_factory.call({ timeout: 30 }, persistent: true)
 
-      begin
-        loop do
-          next_page_exists = with_browser(timeout: 10) do |browser|
-            browser.goto("#{Constants::Karaoke::Dam::SEARCH_URL}#{page}")
-            browser.network.wait_for_idle(duration: 1.0)
-            song_elements = browser.css(SEARCH_SONG_LIST_SELECTOR)
-            total_pages ||= self.class.detect_total_pages(browser, song_elements.size)
-            report_page_progress(progress, page:, total_pages:, item_index: 0, item_count: song_elements.size, processed_count:, current: page, total: total_pages, label_suffix: "処理しています")
-            processed_count = save_search_song_elements(song_elements, progress, page, total_pages, processed_count)
-
-            song_elements.size == 100
-          end
-          break unless next_page_exists
-
-          page += 1
-          Rails.logger.debug { "Next page: #{Constants::Karaoke::Dam::SEARCH_URL}#{page}" }
-        end
-      rescue StandardError => e
-        retry_count += 1
-        log_fetch_retry(resource: :dam_song, url: "#{Constants::Karaoke::Dam::SEARCH_URL}#{page}", error: e, retry_count:)
-        retry unless retry_count > 3
+      browser_manager.with_browser do
+        PagedListCollector.new(
+          browser_manager:,
+          page_size: SEARCH_PAGE_SIZE,
+          read_total: self.class.method(:search_total),
+          read_items: method(:read_search_songs)
+        ).collect(search_lists, progress:) { |item| save_search_song(item) }
       end
+    ensure
+      browser_manager&.close
     end
 
     def parse_artist_song_list(display_artist)
@@ -72,32 +59,10 @@ module Scrapers
       end
     end
 
-    def self.detect_total_pages(browser, page_size)
-      pages_from_links = browser.css('a[href*="pageNo="]').filter_map do |link|
-        link.attribute('href').to_s[/pageNo=(\d+)/, 1]&.to_i
-      end.max
-      body_text = browser.at_css('body')&.inner_text.to_s
-      counts = body_text.scan(/([0-9,]+)\s*件/).filter_map do |match|
-        match.first.delete(',').to_i
-      end
-      result_count = counts.select { |count| count >= page_size }.max
-      pages_from_count = (result_count.to_f / 100).ceil if result_count
+    def self.search_total(text)
+      return 0 if text.include?("見つかりませんでした")
 
-      [pages_from_links, pages_from_count].compact.max
-    rescue StandardError => e
-      Rails.logger.debug { "DAM Touhou fetch total page detection failed: #{e.message}" }
-      nil
-    end
-
-    def self.progress_percentage(page:, item_index:, item_count:, total_pages:)
-      item_fraction = item_count.positive? ? item_index.to_f / item_count : 0.0
-      ratio = if total_pages.to_i.positive?
-                ((page - 1) + item_fraction) / total_pages.to_f
-              else
-                ((page - 1) + item_fraction) / (page + 1).to_f
-              end
-
-      (8 + (88 * ratio)).floor.clamp(8, 96)
+      text[/([0-9,]+)\s*件見つかりました/, 1]&.delete(",")&.to_i
     end
 
     private
@@ -127,42 +92,41 @@ module Scrapers
       dam_song.update(title: song_title, display_artist:)
     end
 
-    def save_search_song_elements(song_elements, progress, page, total_pages, processed_count)
-      song_elements.each_with_index do |element, index|
-        save_search_song_element(element)
-        processed_count += 1
-
-        next unless ((index + 1) % 10).zero? || index + 1 == song_elements.size
-
-        report_page_progress(
-          progress,
-          page:,
-          total_pages:,
-          item_index: index + 1,
-          item_count: song_elements.size,
-          processed_count:,
-          current: total_pages ? ((page - 1) * 100) + index + 1 : processed_count,
-          total: total_pages ? total_pages * 100 : nil,
-          label_suffix: "保存しています"
+    def search_lists
+      dam = Constants::Karaoke::Dam
+      searches = [[nil, dam::SORT_BY_KANA], [nil, dam::SORT_BY_POPULARITY], *dam::SEARCH_SPLIT_TERMS.map { |term| [term, dam::SORT_BY_KANA] }]
+      searches.map do |term, sort|
+        PagedListCollector::List.new(
+          label: "DAM検索「#{[dam::SEARCH_KEYWORD, term].compact.join(' ')}」",
+          page_url: ->(page) { dam.search_url(term:, sort:, page:) },
+          result_limit: dam::SEARCH_RESULT_LIMIT,
+          limit_expected: term.nil?
         )
       end
-      processed_count
     end
 
-    def save_search_song_element(element)
-      artist_el = element.at_css("div.result-item-inner > div.artist-name")
-      artist_name = artist_el.inner_text
-      artist_url = URI.join(Constants::Karaoke::Dam::BASE_URL, artist_el.at_css("a").attribute("href")).to_s
-      DamArtistUrl.find_or_create_by!(url: artist_url)
-      display_artist = DisplayArtist.find_or_initialize_by(karaoke_type: "DAM", url: artist_url) { |artist| artist.name = artist_name }
-      song_el = element.at_css("div.result-item-inner > div.song-name")
-      song_title = song_el.inner_text
-      song_url = URI.join(Constants::Karaoke::Dam::BASE_URL, song_el.at_css("a").attribute("href")).to_s
-      dam_song = DamSong.find_or_create_by!(url: song_url) do |song|
-        song.title = song_title
-        song.display_artist = display_artist
+    def read_search_songs(browser)
+      browser.css(SEARCH_SONG_LIST_SELECTOR).map do |element|
+        artist_el = element.at_css("div.result-item-inner > div.artist-name")
+        song_el = element.at_css("div.result-item-inner > div.song-name")
+        {
+          url: absolute_url(song_el),
+          title: song_el.inner_text,
+          artist_name: artist_el.inner_text,
+          artist_url: absolute_url(artist_el)
+        }
       end
-      dam_song.update(title: song_title, display_artist:)
+    end
+
+    def absolute_url(element)
+      URI.join(Constants::Karaoke::Dam::BASE_URL, element.at_css("a").attribute("href").to_s).to_s
+    end
+
+    def save_search_song(item)
+      DamArtistUrl.find_or_create_by!(url: item.fetch(:artist_url))
+      display_artist = DisplayArtist.find_or_initialize_by(karaoke_type: "DAM", url: item.fetch(:artist_url)) { |artist| artist.name = item.fetch(:artist_name) }
+      dam_song = DamSong.find_or_initialize_by(url: item.fetch(:url))
+      dam_song.update!(title: item.fetch(:title), display_artist:)
     end
 
     def save_artist_song_element(display_artist, element)
@@ -183,18 +147,6 @@ module Scrapers
 
     def dam_artist_song_allowed?(display_artist, description)
       !(display_artist.url.in?(Constants::Karaoke::Dam::EXCEPTION_URLS) || Constants::Karaoke::Dam::EXCEPTION_WORDS.any? { |word| description.include?(word) }) || description&.include?("東方")
-    end
-
-    def report_page_progress(progress, context)
-      Admin::ProgressReporter.report(
-        progress:,
-        percentage: self.class.progress_percentage(page: context.fetch(:page), item_index: context.fetch(:item_index), item_count: context.fetch(:item_count), total_pages: context.fetch(:total_pages)),
-        status: "外部サイト取得中",
-        label: "DAM検索結果 #{context.fetch(:page)}/#{context.fetch(:total_pages) || '?'} ページ目を#{context.fetch(:label_suffix)}",
-        detail: "処理済み: #{context.fetch(:processed_count)}件",
-        current: context.fetch(:current),
-        total: context.fetch(:total)
-      )
     end
   end
 end

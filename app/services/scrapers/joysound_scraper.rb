@@ -57,9 +57,8 @@ module Scrapers
           browser_manager.clear_network_traffic
           browser_manager.visit(url)
 
-          composer = song_information["作曲"]
-
-          scrape_artist_and_songs if should_scrape?(composer, url)
+          info = load_song_information
+          scrape_artist_and_songs(info) if info && should_scrape?(info["作曲"], url)
         end
       end
       track_browser_use
@@ -120,18 +119,26 @@ module Scrapers
     end
 
     def should_scrape?(composer, url)
-      composer.in?(Constants::Karaoke::PERMITTED_COMPOSERS) || Constants::Karaoke::JOYSOUND_ALLOWLIST.include?(url)
+      permitted_composer?(composer) || Constants::Karaoke::JOYSOUND_ALLOWLIST.include?(url)
     end
 
-    def scrape_artist_and_songs
-      info = song_information
+    # 同じ作曲者でも「ZUN(上海アリス幻樂団)」「ZUN (上海アリス幻樂団)」のように、空白や全角・半角の表記が曲ごとに揺れる
+    def permitted_composer?(composer)
+      normalize_composer(composer).in?(Constants::Karaoke::PERMITTED_COMPOSERS.map { |name| normalize_composer(name) })
+    end
+
+    def normalize_composer(name)
+      name.to_s.unicode_normalize(:nfkc).gsub(/[[:space:]]/, "")
+    end
+
+    def scrape_artist_and_songs(info)
       artist_el = browser_manager.find(@selectors['song_detail']['artist'])
       artist_name = info.fetch("歌手名")
       artist_url = absolute_joysound_url(artist_el&.attribute("href").to_s)
 
       expand_delivery_model_sections
 
-      browser_manager.find_all(@selectors['song_detail']['songs']).each do |song_el|
+      load_song_elements.each do |song_el|
         create_song_from_element(song_el, artist_name:, artist_url:, page_url: browser_manager.current_url)
       end
     end
@@ -181,6 +188,22 @@ module Scrapers
       end
     end
 
+    # 配信が終わって消えたページなら nil を返す
+    def load_song_information
+      info = song_information
+      return info if info["歌手名"].present?
+      return if missing_page?
+
+      raise PageNotReadyError, "JOYSOUNDの曲の情報を読み取れません: #{browser_manager.current_url}"
+    end
+
+    def load_song_elements
+      elements = browser_manager.find_all(@selectors['song_detail']['songs'])
+      raise PageNotReadyError, "JOYSOUNDの曲の配信情報を読み取れません: #{browser_manager.current_url}" if elements.empty?
+
+      elements
+    end
+
     def song_information
       browser_manager.find_all(@selectors['song_detail']['information_rows']).each_with_object({}) do |row, result|
         key = row.at_css("th")&.inner_text&.strip
@@ -204,14 +227,16 @@ module Scrapers
     end
 
     def scrape_music_post_content(joysound_music_post)
-      info = song_information
+      info = load_song_information
+      return unless info
+
       artist_el = browser_manager.find(@selectors['song_detail']['artist'])
       artist_name = info.fetch("歌手名")
       artist_url = absolute_joysound_url(artist_el&.attribute("href").to_s)
 
       expand_delivery_model_sections
 
-      browser_manager.find_all(@selectors['song_detail']['songs']).each do |block|
+      load_song_elements.each do |block|
         create_music_post_song(block, artist_name:, artist_url:, joysound_music_post:)
       end
     end
