@@ -37,4 +37,17 @@ class AdminOperationTargetsTest < ApplicationSystemTestCase
     assert_button '実行する（2件）'
     assert_empty @circle.display_artists
   end
+
+  # 実行のボタンは画面の下に留まる。Tab で移ったチェックを、その下に隠さない
+  test 'the checkbox focused with the tab key is not hidden behind the run button' do
+    Prosopite.pause { 30.times { |i| create_display_artist(name: format('紐づけ検証のサークル feat.歌手%02d', i)) } }
+    visit operation_admin_display_artists_path(operation: 'link_leading_name_circles')
+    find('[aria-label="すべて選ぶ"]').send_keys(:tab)
+
+    hidden = Array.new(32) do
+      page.driver.browser.action.send_keys(:tab).perform
+      page.evaluate_script("document.activeElement.type === 'checkbox' && document.activeElement.getBoundingClientRect().bottom > document.querySelector('.checklist-actions').getBoundingClientRect().top")
+    end
+    assert_equal 0, hidden.count(true)
+  end
 end

@@ -3,7 +3,8 @@ import { composingEscape } from "../lib/edit_dialog"
 
 // 候補の問い合わせに添える名前の長さの上限（URL に入れるので、全部は送れない）
 const NEAR_LIMIT = 300
-const UNKNOWN_RESULT = "付けられたか確かめられませんでした。選んだ内容は残っています。もう一度「サークルを付ける」を押してください。"
+// 応答だけが届かず、もう付いていることもある。そのときに新しいサークルを送り直すと、同じ名前があると断られる
+const UNKNOWN_RESULT = "付けられたか確かめられませんでした。選んだ内容は残っているので、もう一度押せます。断られたときは、一覧を読み直して確かめてください。"
 
 // 一覧で選んだ行に、まとめて行うことのダイアログ（admin/records/bulk）。開くときに、選んだ行の名前を並べる
 // （続きを読み込んだ一覧では、選んだ行が画面の外にある）。一覧の読み直しと通知はサーバーが返す。
@@ -36,8 +37,12 @@ export default class extends Controller {
     if (!this.submitting) this.dialogTarget.close()
   }
 
-  // 変換中の Esc は、変換の取り消しに使う（Chrome は、ダイアログを閉じる要求にもしてしまう）
+  // 変換中の Esc は、変換の取り消しに使う（Chrome は、ダイアログを閉じる要求にもしてしまう）。
+  // document で受ける。送っている間は、押したボタンが無効になってフォーカスが外れ、Esc がダイアログに届かない
+  // （cancel だけでは、続けて押した 2 回目を止められない）
   keydown(event) {
+    if (!this.dialogTarget.open) return
+
     if (composingEscape(event) || (event.key === "Escape" && this.submitting)) event.preventDefault()
   }
 

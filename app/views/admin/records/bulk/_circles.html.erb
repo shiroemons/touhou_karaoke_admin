@@ -3,15 +3,15 @@
     選んだ行の ID は、行のチェックがこのフォームにつながっているので（form 属性）、そのまま一緒に送られる。
     付ける前に閉じても、選んだサークルは残す（開き直せば続きから選べるので、閉じる前の確認は要らない） %>
 <div class="selection-bar" role="region" aria-label="選んだアーティスト" hidden data-checklist-target="bar">
-  <p class="font-medium" role="status"><span class="tabular-nums" data-checklist-target="count">0</span>件を選択中</p>
+  <p class="font-medium" role="status"><span class="tabular-nums" data-checklist-target="count">0</span>件を選択中<span class="sr-only">。行のチェックの上で Enter を押すと、サークルを付けるダイアログを開きます</span></p>
   <button type="button" class="btn btn-sm btn-primary" aria-keyshortcuts="Enter" data-action="selection-dialog#open">サークルを付ける</button>
   <button type="button" class="btn btn-sm btn-ghost" data-action="checklist#clear">選択解除</button>
-  <span class="selection-hint" aria-hidden="true"><kbd class="kbd kbd-sm">Enter</kbd> でも開けます</span>
+  <span class="selection-hint max-md:hidden" aria-hidden="true"><kbd class="kbd kbd-sm">Enter</kbd> でも開けます</span>
 </div>
 
 <dialog id="admin-bulk-dialog" class="edit-dialog edit-dialog-top" aria-labelledby="admin-bulk-title" aria-describedby="admin-bulk-note"
         data-selection-dialog-target="dialog"
-        data-action="keydown->selection-dialog#keydown cancel->selection-dialog#cancel turbo:before-morph-element->selection-dialog#keepWhileOpen">
+        data-action="keydown@document->selection-dialog#keydown cancel->selection-dialog#cancel turbo:before-morph-element->selection-dialog#keepWhileOpen">
   <button type="button" class="btn btn-ghost btn-sm btn-square edit-dialog-close" aria-label="閉じる"
           data-action="selection-dialog#close" data-selection-dialog-target="closer"><%= admin_icon("x") %></button>
   <h1 id="admin-bulk-title" class="pe-10 text-xl font-bold">サークルをまとめて付ける</h1>

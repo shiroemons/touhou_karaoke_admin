@@ -159,7 +159,8 @@ export default class extends Controller {
       case "Enter": {
         // フォームを送らない（保存は「サークルを保存」で）
         event.preventDefault()
-        if (this.optionsTarget.hidden) return
+        // 押しっぱなしでは選ばない（一覧の行の上の Enter でダイアログを開くと、その続きがここに届く）
+        if (event.repeat || this.optionsTarget.hidden) return
 
         const item = this.activeIndex >= 0 ? this.items[this.activeIndex] : this.items.find((candidate) => !candidate.new)
         if (item) {

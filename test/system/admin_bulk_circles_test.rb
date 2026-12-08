@@ -131,6 +131,42 @@ class AdminBulkCirclesTest < ApplicationSystemTestCase
     assert_empty artist.reload.circles
   end
 
+  # 送っている間は、押したボタンが無効になってフォーカスが外れる。ブラウザは、続けて押した 2 回目の Esc では cancel を止めさせない
+  test 'escape does not close the dialog while the form is being sent' do
+    artist = create_display_artist(name: 'まとめて検証 一')
+    visit admin_display_artists_path(q: 'まとめて検証')
+    choose_row(artist)
+    within('.selection-bar') { click_on 'サークルを付ける' }
+    fail_next_post("new Promise((resolve) => { window.answer = () => resolve(new Response('', { status: 500 })) })")
+    within('dialog#admin-bulk-dialog[open]') do
+      click_on 'サークルを付ける'
+      assert_button 'キャンセル', disabled: true
+    end
+
+    3.times { page.driver.browser.action.send_keys(:escape).perform }
+    assert_selector 'dialog#admin-bulk-dialog[open]'
+
+    page.execute_script('window.answer()')
+    assert_selector '#admin-bulk-error', text: '付けられたか確かめられませんでした。'
+    within('dialog#admin-bulk-dialog[open]') { click_on 'キャンセル' }
+    assert_no_selector 'dialog#admin-bulk-dialog[open]'
+  end
+
+  test 'a held enter key does not choose a circle' do
+    artist = create_display_artist(name: 'まとめて検証 一')
+    Circle.create!(name: 'まとめて検証のサークル')
+    visit admin_display_artists_path(q: 'まとめて検証')
+    choose_row(artist)
+    within('.selection-bar') { click_on 'サークルを付ける' }
+    fill_in 'admin-circle-search', with: 'まとめて検証のサークル'
+    assert_selector '[role=option]', text: 'まとめて検証のサークル'
+
+    page.execute_script("document.querySelector('#admin-circle-search').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', repeat: true, bubbles: true, cancelable: true }))")
+    assert_no_selector '[data-circle-picker-chip]'
+    find_by_id('admin-circle-search').send_keys(:enter)
+    assert_selector '[data-circle-picker-chip]', text: 'まとめて検証のサークル'
+  end
+
   private
 
   # 行を押すと詳細へ移るので、チェックのセルだけが選択になることも確かめている

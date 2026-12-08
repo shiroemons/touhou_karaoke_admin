@@ -423,6 +423,7 @@
     max-height: calc(100dvh - 2rem);
     max-width: calc(100vw - 2rem);
     padding: var(--edit-dialog-padding) var(--edit-dialog-padding) 0;
+    scroll-padding-block-end: 5rem; /* 下に留めたボタンの行に、フォーカスした欄を隠さない */
     width: 36rem;
   }
 
@@ -818,6 +819,11 @@
     padding: 0.5rem 0.75rem;
     position: sticky;
     z-index: 10;
+  }
+
+  /* 下に留めたバーがある間は、Tab で移った先をバーの下に隠さない */
+  html:has(.selection-bar:not([hidden]), .checklist-actions) {
+    scroll-padding-block-end: 6rem;
   }
 
   /* Enter で開けることは、キーボードで行を選んでいるときだけ見せる */

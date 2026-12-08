@@ -382,6 +382,26 @@ test("reset は、close の知らせが届く前に開き直していたら、�
   controller.reset()
 })
 
+test("holdEscape は、開いて送っている間の Esc だけを止める", () => {
+  reset()
+  const { controller, frame, element } = build()
+  const held = (key) => {
+    const event = preventable({ key })
+    controller.holdEscape(event)
+    return event.defaultPrevented
+  }
+
+  controller.open({ target: frame })
+  assert.equal(held("Escape"), false)
+
+  controller.submitStarted()
+  assert.equal(held("Escape"), true)
+  assert.equal(held("Enter"), false)
+
+  element.close()
+  assert.equal(held("Escape"), false)
+})
+
 test("warnBeforeUnload は、開いていて変えているときだけ止める", () => {
   reset()
   const { controller, frame, element } = build()

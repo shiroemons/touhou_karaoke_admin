@@ -55,6 +55,12 @@ export default class extends Controller {
     this.close()
   }
 
+  // 保存を送っている間の Esc。押したボタンが無効になってフォーカスが外れ、ダイアログの keydown に届かないので、document で止める
+  // （cancel だけでは、続けて押した 2 回目を止められない）
+  holdEscape(event) {
+    if (event.key === "Escape" && this.submitting && this.element.open) event.preventDefault()
+  }
+
   // Esc 以外の閉じる要求（スマホの戻る操作など）。変えた値があるか、保存を送っている間は止めて、close に回す
   // （止められない要求のときは、そのまま閉じる）
   cancel(event) {
