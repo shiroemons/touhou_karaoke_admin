@@ -45,17 +45,15 @@ class DamSongTest < ActiveSupport::TestCase
 
   test 'closes browser when direct DAM song fetch fails' do
     browser = FailingBrowser.new(quit_called: false)
-    original_browser_new = Ferrum::Browser.method(:new)
-    Ferrum::Browser.define_singleton_method(:new) { |*_args, **_kwargs| browser }
 
-    assert_raises(Ferrum::NodeNotFoundError) do
-      DamSong.fetch_dam_song("#{Constants::Karaoke::Dam::SONG_URL}123456")
+    with_singleton_method(Scrapers::DamSongScraper, :sleep, ->(_seconds) {}) do
+      with_singleton_method(Ferrum::Browser, :new, ->(**_options) { browser }) do
+        assert_raises(Ferrum::NodeNotFoundError) do
+          DamSong.fetch_dam_song("#{Constants::Karaoke::Dam::SONG_URL}123456")
+        end
+      end
     end
     assert browser.quit_called
-  ensure
-    Ferrum::Browser.define_singleton_method(:new) do |*args, **kwargs, &block|
-      original_browser_new.call(*args, **kwargs, &block)
-    end
   end
 
   test 'closes browser for every failed DAM song list parser attempt' do

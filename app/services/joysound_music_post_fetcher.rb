@@ -1,5 +1,8 @@
 class JoysoundMusicPostFetcher
+  include Retryable
+
   MUSIC_POST_PAGE_SIZE = 20
+  ARTIST_SONG_LIST_OPTION = "?sortOrder=new&orderBy=desc&startIndex=0#songList".freeze
 
   class << self
     def fetch_music_post(progress: nil)
@@ -19,7 +22,6 @@ class JoysoundMusicPostFetcher
 
     def fetch_music_post_song_joysound_url(progress: nil)
       browser = Ferrum::Browser.new(timeout: 10, window_size: [1440, 2000], browser_options: { 'no-sandbox': nil })
-      search_option = "?sortOrder=new&orderBy=desc&startIndex=0#songList"
 
       artist_names = JoysoundMusicPost.where(joysound_url: [nil, ""]).distinct.pluck(:artist)
       display_artists = DisplayArtist.music_post.where(name: artist_names)
@@ -32,26 +34,7 @@ class JoysoundMusicPostFetcher
       )
       display_artists.each.with_index(1) do |display_artist, index|
         reporter&.advance(current: index - 1, total: total_count, force: true)
-        url = display_artist.url + search_option
-        browser.go_to!(url)
-        sleep(1.0)
-
-        loop do
-          joysound_song_links(browser).each do |link|
-            title = joysound_song_link_title(link)
-            record = JoysoundMusicPost.find_by(artist: display_artist.name, title:)
-            next unless record
-
-            record.joysound_url = absolute_joysound_url(link.attribute("href").to_s)
-            record.save! if record.changed?
-          end
-
-          next_link = joysound_artist_next_song_list_link(browser)
-          break unless next_link
-
-          next_link.focus.click
-          sleep(1.0)
-        end
+        with_retry(errors: Retryable::STALE_PAGE_ERRORS) { link_artist_songs(browser, display_artist) }
         reporter&.advance(current: index, total: total_count, force: true)
       end
     rescue StandardError => e
@@ -95,6 +78,28 @@ class JoysoundMusicPostFetcher
     end
 
     private
+
+    def link_artist_songs(browser, display_artist)
+      browser.go_to!(display_artist.url + ARTIST_SONG_LIST_OPTION)
+      sleep(1.0)
+
+      loop do
+        joysound_song_links(browser).each do |link|
+          title = joysound_song_link_title(link)
+          record = JoysoundMusicPost.find_by(artist: display_artist.name, title:)
+          next unless record
+
+          record.joysound_url = absolute_joysound_url(link.attribute("href").to_s)
+          record.save! if record.changed?
+        end
+
+        next_link = joysound_artist_next_song_list_link(browser)
+        break unless next_link
+
+        next_link.focus.click
+        sleep(1.0)
+      end
+    end
 
     def music_post_lists
       {

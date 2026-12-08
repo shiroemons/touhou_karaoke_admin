@@ -121,6 +121,35 @@ class JoysoundMusicPostTest < ActiveSupport::TestCase
     assert browser.quit_called
   end
 
+  test 'links the remaining artists after a page navigates while being read' do
+    posts = %w[999003 999004].map do |id|
+      artist = create_display_artist(karaoke_type: 'JOYSOUND(うたスキ)', url: "https://www.joysound.com/web/search/artist/#{id}")
+      JoysoundMusicPost.create!(
+        title: "Navigating Song #{id}", artist: artist.name, producer: '投稿者', delivery_deadline_on: 1.month.from_now.to_date,
+        url: "https://musicpost.example/music/#{id}", joysound_url: ''
+      )
+    end
+    pages = posts.to_h do |post|
+      id = post.url[/\d+\z/]
+      ["https://www.joysound.com/web/search/artist/#{id}?sortOrder=new&orderBy=desc&startIndex=0#songList",
+       { '#songList [data-testid="card-information"] a[href^="/web/search/song/"]' => [FakeJoysoundLink.new("/web/search/song/#{id}", post.title)] }]
+    end
+    browser = FakeJoysoundBrowser.new(pages:)
+    navigate_during_first_read(browser, :css)
+
+    with_singleton_method(JoysoundMusicPostFetcher, :sleep, ->(_seconds) {}) do
+      with_singleton_method(Ferrum::Browser, :new, ->(**_options) { browser }) do
+        # 1 件ずつ URL を書き込むので、N+1 の検出から外す
+        Prosopite.pause { JoysoundMusicPost.fetch_music_post_song_joysound_url }
+      end
+    end
+
+    linked_urls = JoysoundMusicPost.where(id: posts.map(&:id)).order(:url).pluck(:joysound_url)
+    assert_equal %w[https://www.joysound.com/web/search/song/999003 https://www.joysound.com/web/search/song/999004], linked_urls
+    assert_nil browser.screenshot_path, '失敗として扱わないこと'
+    assert browser.quit_called
+  end
+
   test 'fetches music posts from every page and updates renamed ones by url' do
     existing = JoysoundMusicPost.create!(
       title: '古い曲名', artist: '歌手', producer: '投稿者', delivery_deadline_on: Date.new(2027, 1, 1), url: 'https://musicpost.example/music/1'

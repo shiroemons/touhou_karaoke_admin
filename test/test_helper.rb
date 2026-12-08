@@ -28,6 +28,17 @@ module ActiveSupport
       owned ? klass.define_singleton_method(name, original) : klass.singleton_class.remove_method(name)
     end
 
+    # 偽ブラウザで、最初の読み取りの途中にページが移動したことにする。2 回目からは普通に読める
+    def navigate_during_first_read(browser, reader)
+      navigated = false
+      browser.define_singleton_method(reader) do |selector|
+        next super(selector) if navigated
+
+        navigated = true
+        raise Ferrum::ExecutionContextDestroyedError.new({ 'message' => 'Inspected target navigated or closed' })
+      end
+    end
+
     def assert_policy_permits(policy, *actions)
       actions.each do |action|
         assert policy.public_send(action), "Expected #{policy.class} to permit #{action}"

@@ -48,6 +48,24 @@ module Scrapers
       assert browsers.all?(&:quit_called)
     end
 
+    test 'reopens a directly fetched song when the page navigates while being read' do
+      song_url = "#{Constants::Karaoke::Dam::SONG_URL}0003-03"
+      manager = HtmlBrowserManager.new({ song_url => <<~HTML })
+        <div id="anchor-pagetop"><main><div class="content-wrap"><div><div class="main-content"><div class="song-detail">
+          <h2>指定した曲</h2><div class="artist-detail"><a href="artistleaf.html?artistCode=99999">テスト歌手</a></div>
+        </div></div></div></div></main></div>
+      HTML
+      navigate_during_first_read(manager, :at_css)
+
+      with_singleton_method(DamSongScraper, :sleep, ->(_seconds) {}) do
+        DamSongScraper.new(browser_manager_factory: ->(_options) { manager }).fetch_song(song_url)
+      end
+
+      song = DamSong.find_by!(url: song_url)
+      assert_equal %w[指定した曲 テスト歌手], [song.title, song.display_artist.name]
+      assert_equal [song_url, song_url], manager.visits
+    end
+
     test 'reads the search total and treats no match as zero' do
       assert_equal 1234, DamSongScraper.search_total('「東方プロジェクト」を含む検索結果が1,234件見つかりました。')
       assert_equal 0, DamSongScraper.search_total('「テスト」を含む検索結果は見つかりませんでした。')

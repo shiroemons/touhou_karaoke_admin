@@ -2,6 +2,8 @@
 
 module Scrapers
   class JoysoundSongScraper
+    include Retryable
+
     PAGE_SIZE = 20
     CARD_SELECTOR = '[data-testid="card-information"]'
     SONG_LINK_SELECTOR = 'a[href^="/web/search/song/"]'
@@ -31,10 +33,11 @@ module Scrapers
 
     def fetch_song_direct(url:)
       browser = Ferrum::Browser.new(timeout: 30, window_size: [1440, 900], browser_options: { 'no-sandbox': nil })
-      browser.go_to!(url)
-      browser.network.wait_idle(interval: 1.0)
-
-      display_title = browser.at_css(DIRECT_TITLE_SELECTOR)&.text
+      display_title = with_retry(errors: STALE_PAGE_ERRORS) do
+        browser.go_to!(url)
+        browser.network.wait_idle(interval: 1.0)
+        browser.at_css(DIRECT_TITLE_SELECTOR)&.text
+      end
       return if display_title.blank?
 
       record = JoysoundSong.find_or_initialize_by(display_title:, url:)

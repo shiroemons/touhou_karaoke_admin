@@ -2,6 +2,8 @@
 
 module Scrapers
   class DamSongScraper
+    include Retryable
+
     SEARCH_PAGE_SIZE = 100
     SEARCH_SONG_LIST_SELECTOR = "#anchor-pagetop > main > div.content-wrap > div > div.main-content > div.result-wrap > ul > li"
     ARTIST_SONG_LIST_SELECTOR = "#anchor-pagetop > main > div > div > div.main-content > div.result-wrap > ul > li"
@@ -16,9 +18,11 @@ module Scrapers
       raise "Not DAM URL" unless song_url.start_with?(Constants::Karaoke::Dam::SONG_URL)
 
       with_browser(timeout: 30) do |browser|
-        browser.go_to!(song_url)
-        browser.network.wait_idle(interval: 1.0)
-        upsert_direct_song(song_url, browser)
+        with_retry(errors: STALE_PAGE_ERRORS) do
+          browser.go_to!(song_url)
+          browser.network.wait_idle(interval: 1.0)
+          upsert_direct_song(song_url, browser)
+        end
       end
     end
 

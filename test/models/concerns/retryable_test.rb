@@ -59,6 +59,7 @@ class RetryableTest < ActiveSupport::TestCase
     errors = [
       Ferrum::NavigationTimeoutError.new('https://example.com'),
       Ferrum::NodeNotFoundError.new({ 'message' => 'No node with given id found' }),
+      Ferrum::NoExecutionContextError.new({ 'message' => 'Cannot find context with specified id' }),
       Ferrum::ExecutionContextDestroyedError.new({ 'message' => 'Inspected target navigated or closed' }),
       Ferrum::ForeignObjectError.new({ 'message' => 'Argument should belong to the same JavaScript world as target object' })
     ]

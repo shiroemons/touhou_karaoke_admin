@@ -193,18 +193,12 @@ class DisplayArtistTest < ActiveSupport::TestCase
     )
     search_url = DisplayArtist.joysound_artist_search_url(missing_artist_name)
     browser = FakeBrowser.new(pages: { search_url => { body: '「該当データがありません」' } }, network: FakeNetwork.new)
-    interruptions = [Ferrum::ExecutionContextDestroyedError.new({ 'message' => 'Inspected target navigated or closed' })]
-    browser.define_singleton_method(:at_css) do |selector|
-      raise interruptions.shift if interruptions.any?
-
-      super(selector)
-    end
+    navigate_during_first_read(browser, :at_css)
 
     with_singleton_method(Ferrum::Browser, :new, ->(**_options) { browser }) do
       DisplayArtist.register_joysound_music_post_artists
     end
 
-    assert_empty interruptions
     assert browser.network.cleared
     assert_not JoysoundMusicPost.exists?(artist: missing_artist_name)
     assert browser.quit_called

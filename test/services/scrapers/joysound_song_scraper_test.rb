@@ -36,6 +36,21 @@ module Scrapers
       assert_equal 1, JoysoundSong.where(url: existing.url).count
     end
 
+    test 'reopens a directly fetched song when the page navigates while being read' do
+      browser = HtmlBrowserManager.new({ song_url(9993) => '<div data-testid="card-information"><p>指定した曲</p></div>' })
+      navigate_during_first_read(browser, :at_css)
+
+      with_singleton_method(JoysoundSongScraper, :sleep, ->(_seconds) {}) do
+        with_singleton_method(Ferrum::Browser, :new, ->(**_options) { browser }) do
+          JoysoundSongScraper.new.fetch_song_direct(url: song_url(9993))
+        end
+      end
+
+      assert_equal '指定した曲', JoysoundSong.find_by!(url: song_url(9993)).display_title
+      assert_equal [song_url(9993), song_url(9993)], browser.visits
+      assert browser.closed
+    end
+
     private
 
     def fetch(manager)
