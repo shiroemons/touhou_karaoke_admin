@@ -94,7 +94,7 @@ module Admin
 
       assert_select '[data-admin-workflow-after]' do
         assert_select '[data-admin-task="original_missing"] a[data-admin-pc-only][href=?]', admin_karaoke_song_bulk_edit_path
-        assert_select 'code', 'task export-for-algolia'
+        assert_select 'code', 'just export-for-algolia'
       end
     end
 
