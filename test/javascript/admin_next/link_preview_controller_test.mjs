@@ -319,6 +319,14 @@ test("待っている間にリンクが消えたら開かない。popover のな
   assert.deepEqual(old.content.children, [])
 })
 
+test("ページを読み終わったら、「読み込み中…」を隠す印を付ける", () => {
+  const iframe = { dataset: {} }
+
+  build().controller.loaded({ target: iframe })
+
+  assert.deepEqual(iframe.dataset, { loaded: "" })
+})
+
 test("読み込みに失敗しても、ページを応答の画面へ移さない", () => {
   const preview = build()
   const frame = { textContent: "" }

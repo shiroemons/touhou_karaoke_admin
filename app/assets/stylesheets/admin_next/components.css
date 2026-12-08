@@ -919,42 +919,65 @@
     border: 1px solid var(--color-base-300);
     border-radius: var(--radius-box);
     box-shadow: var(--shadow-raised);
-    box-sizing: content-box;
     color: var(--color-base-content);
     font-size: var(--text-sm);
-    inline-size: 24rem;
+    /* 中身の幅（384px）に、余白と線を足す */
+    inline-size: calc(24rem + 0.5rem + 2px);
     inset: auto 1rem 1rem auto;
     margin: 0;
-    max-inline-size: calc(100vw - 2rem);
+    /* 狭い画面では、リンクの左端（画面の端から 2rem）から右端までに、少し余らせて入れる */
+    max-inline-size: calc(100vw - 2.5rem);
     overflow: clip;
     padding: 0.25rem;
   }
 
-  /* リンクのすぐ下に出し、入らなければ上に出す。すき間を空けると、マウスが移る途中で離れたことになる */
+  /* リンクのすぐ上か下の、広いほうに出す。すき間を空けると、マウスが移る途中で離れたことになる。
+     低い画面で入らない分は下を切る（高さを抑えないと、どちらにも入らないことになり、狭いほうにはみ出して出る） */
   @supports (position-area: block-end) {
     .link-preview {
       inset: auto;
+      max-block-size: calc(100% - 0.5rem);
       position-anchor: --admin-link-preview;
       position-area: block-end span-inline-end;
       position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+      position-try-order: most-block-size;
     }
   }
 
-  /* ページを 1024px の幅で描き、プレビューの幅に縮める。iframe は見せる高さ（上から 560px）より長くする
-     （DAM の Cookie の同意は iframe の下端に出るので、見える所に入らない） */
+  /* スマホの幅で描いたページ。スマホ用の表示がないページは、広く描いてから（--page-width）プレビューの幅に縮める */
   .preview-page {
-    block-size: 210px;
+    background: var(--color-base-200);
+    block-size: 480px;
     border-radius: var(--radius-field);
     overflow: clip;
+    position: relative;
   }
 
+  .preview-page::before {
+    color: var(--color-muted);
+    content: "読み込み中…";
+    display: grid;
+    inset: 0;
+    place-items: center;
+    position: absolute;
+  }
+
+  /* 見せる高さより長くする（DAM の Cookie の同意とアプリの広告は iframe の下端に出るので、見える所に入らない）。
+     読み終わるまでは透かして「読み込み中…」を見せる（ダークの画面でも透けるよう、配色はページに合わせて明るいほうにする） */
   .preview-page > iframe {
-    background: white;
+    --page-width: 384;
     block-size: 900px;
     border: 0;
-    inline-size: 1024px;
-    scale: 0.375;
+    color-scheme: light;
+    inline-size: calc(var(--page-width) * 1px);
+    max-inline-size: none;
+    position: relative;
+    scale: calc(384 / var(--page-width));
     transform-origin: 0 0;
+  }
+
+  .preview-page > iframe[data-loaded] {
+    background: white;
   }
 
   .preview-card {

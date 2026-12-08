@@ -22,7 +22,7 @@ module Admin
 
       render html: admin_external_link(url)
 
-      assert_select '[data-link-preview="YouTube"]' do
+      assert_select '[data-link-preview="YouTube（公式プレーヤー）"]' do
         assert_select '> a', text: url, count: 1
         assert_select 'a *', 0
         assert_select '> template iframe', 1
@@ -44,7 +44,18 @@ module Admin
     test 'a static page cannot run scripts or be operated' do
       render html: admin_external_link('https://musicpost.joysound.com/music/musicId:111606')
 
-      assert_select 'template .preview-page[inert] iframe[sandbox=""]:not([allow])', 1
+      assert_select '[data-link-preview="ミュージックポスト"] template .preview-page[inert] iframe[sandbox=""]:not([allow])', 1
+    end
+
+    # スマホ用の表示があるページはプレビューの幅のまま、ないページだけ広く描いて縮める
+    test 'only a page without a phone layout is drawn wider' do
+      styles = %w[
+        https://www.clubdam.com/karaokesearch/songleaf.html?requestNo=5920-89
+        https://musicpost.joysound.com/music/musicId:111606
+        https://www.clubdam.com/app/damtomo/karaokeAtDam/MusicDetail.do?contentsId=5441811
+      ].map { |url| Nokogiri::HTML5.fragment(admin_link_preview(LinkPreview.for(url))).at_css('iframe[data-action="load->link-preview#loaded"]')['style'] }
+
+      assert_equal [nil, nil, '--page-width: 640'], styles
     end
 
     test 'a joysound link asks our own server for a card' do

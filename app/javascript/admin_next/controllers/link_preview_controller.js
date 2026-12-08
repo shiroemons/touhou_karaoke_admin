@@ -78,6 +78,11 @@ export default class extends Controller {
     this.dismissed = undefined
   }
 
+  // ページを読み終わった。地が透明なページ（ミュージックポスト）でも、下の「読み込み中…」が透けないように印を付ける
+  loaded({ target }) {
+    target.dataset.loaded = ""
+  }
+
   // 枠のない応答（エラー画面など）が返っても、ページをそこへ移さない
   fail(event) {
     event.preventDefault()

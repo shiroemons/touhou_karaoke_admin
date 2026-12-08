@@ -14,15 +14,19 @@ module Admin
       preview = LinkPreview.for(url)
       return link unless preview
 
-      tag.span(safe_join([link, content_tag(:template, admin_link_preview(preview))]), data: { link_preview: preview.label })
+      # 遷移先の画面ではないものは、そう分かる見出しにする
+      heading = preview.player? ? "#{preview.label}（公式プレーヤー）" : preview.label
+      tag.span(safe_join([link, content_tag(:template, admin_link_preview(preview))]), data: { link_preview: heading })
     end
 
     def admin_link_preview(preview)
       title = "#{preview.label}のプレビュー"
       case preview.kind
       when :player then admin_preview_iframe(preview, title:, src: preview.src)
-      # 見るだけなので、箱ごと操作できなくする（中のリンクで別のページへ移れてしまう）
-      when :page then tag.div(admin_preview_iframe(preview, title:, src: preview.src), class: 'preview-page', inert: true)
+      when :page
+        iframe = admin_preview_iframe(preview, title:, src: preview.src, data: { action: 'load->link-preview#loaded' })
+        # 見るだけなので、箱ごと操作できなくする（中のリンクで別のページへ移れてしまう）
+        tag.div(iframe, class: 'preview-page', inert: true)
       when :card then admin_joysound_frame(preview)
       end
     end
@@ -47,7 +51,10 @@ module Admin
     # referrerpolicy は、オリジンだけを送る（送らないと、YouTube が再生を断る）
     def admin_preview_iframe(preview, **)
       player = preview.player?
-      tag.iframe(class: ('player' if player), style: ("--player-height: #{preview.height}px" if preview.height), sandbox: preview.sandbox,
+      style = if preview.height then "--player-height: #{preview.height}px"
+              elsif preview.width then "--page-width: #{preview.width}"
+              end
+      tag.iframe(class: ('player' if player), style:, sandbox: preview.sandbox,
                  allow: ('encrypted-media; fullscreen' if player), referrerpolicy: 'strict-origin-when-cross-origin', **)
     end
 

@@ -6,9 +6,10 @@ module Admin
   # （元の URL は iframe に入れない）。知らない形は nil を返し、画面ではただのリンクになる
   #
   # - player: 公式の埋め込みプレーヤー（動画・音楽の 6 サービス）。height は iframe の高さ（動画は 16:9 なので nil）
-  # - page: そのページを縮めて見せる（DAM・おうちカラオケ・ミュージックポスト）。見るだけで、操作はさせない
+  # - page: そのページを、スマホの幅の小さい画面で見せる（DAM・おうちカラオケ・ミュージックポスト）。見るだけで、操作はさせない。
+  #   width は、スマホ用の表示がないページを描く幅（描いてから縮める）。あるページは nil
   # - card: ページが iframe を断る（JOYSOUND）ので、サーバーが読んだ文字を出す（Admin::JoysoundPreviewsController）。src はない
-  LinkPreview = Data.define(:kind, :service, :label, :id, :src, :sandbox, :height)
+  LinkPreview = Data.define(:kind, :service, :label, :id, :src, :sandbox, :height, :width)
 
   class LinkPreview
     PLAYER_SANDBOX = 'allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox'
@@ -107,18 +108,18 @@ module Admin
           request_no = SongServiceUrl.query_value(uri, 'requestNo')
           return unless request_no&.match?(DAM_REQUEST_NO)
 
-          page(:dam_song, 'DAM', request_no, "https://www.clubdam.com/karaokesearch/songleaf.html?requestNo=#{request_no}", SCRIPTED_PAGE_SANDBOX)
+          page(:dam_song, 'DAM', request_no, "https://www.clubdam.com/karaokesearch/songleaf.html?requestNo=#{request_no}", sandbox: SCRIPTED_PAGE_SANDBOX)
         when %w[karaokesearch artistleaf.html]
           artist_code = SongServiceUrl.query_value(uri, 'artistCode')
           return unless artist_code&.match?(NUMBER)
 
-          page(:dam_artist, 'DAM', artist_code, "https://www.clubdam.com/karaokesearch/artistleaf.html?artistCode=#{artist_code}", SCRIPTED_PAGE_SANDBOX)
+          page(:dam_artist, 'DAM', artist_code, "https://www.clubdam.com/karaokesearch/artistleaf.html?artistCode=#{artist_code}", sandbox: SCRIPTED_PAGE_SANDBOX)
         when %w[app damtomo karaokeAtDam MusicDetail.do]
           contents_id = SongServiceUrl.query_value(uri, 'contentsId')
           return unless contents_id&.match?(NUMBER)
 
           page(:dam_ouchikaraoke, 'おうちカラオケ', contents_id,
-               "https://www.clubdam.com/app/damtomo/karaokeAtDam/MusicDetail.do?contentsId=#{contents_id}", STATIC_PAGE_SANDBOX)
+               "https://www.clubdam.com/app/damtomo/karaokeAtDam/MusicDetail.do?contentsId=#{contents_id}", width: 640)
         end
       end
 
@@ -127,23 +128,27 @@ module Admin
         music_id = music&.slice(MUSIC_POST_ID, 1)
         return unless segments.size == 2 && type == 'music' && music_id
 
-        page(:music_post, 'ミュージックポスト', music_id, "https://musicpost.joysound.com/music/musicId:#{music_id}", STATIC_PAGE_SANDBOX)
+        page(:music_post, 'ミュージックポスト', music_id, "https://musicpost.joysound.com/music/musicId:#{music_id}")
       end
 
       def joysound(_uri, segments)
         *path, type, id = segments
         return unless path == %w[web search] && type.in?(%w[song artist]) && id.match?(JOYSOUND_ID)
 
-        new(kind: :card, service: :"joysound_#{type}", label: 'JOYSOUND', id:, src: nil, sandbox: nil, height: nil)
+        new(kind: :card, service: :"joysound_#{type}", label: 'JOYSOUND', id:)
       end
 
       def player(service, label, id, src, height: nil)
         new(kind: :player, service:, label:, id:, src:, sandbox: PLAYER_SANDBOX, height:)
       end
 
-      def page(service, label, id, src, sandbox)
-        new(kind: :page, service:, label:, id:, src:, sandbox:, height: nil)
+      def page(service, label, id, src, **)
+        new(kind: :page, service:, label:, id:, src:, sandbox: STATIC_PAGE_SANDBOX, **)
       end
+    end
+
+    def initialize(src: nil, sandbox: nil, height: nil, width: nil, **)
+      super
     end
 
     def player?
