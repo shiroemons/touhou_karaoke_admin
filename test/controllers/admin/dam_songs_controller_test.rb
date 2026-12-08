@@ -185,14 +185,29 @@ module Admin
 
     test 'adding a candidate by URL passes the URL to the scraper' do
       captured_url = nil
+      url = "#{Constants::Karaoke::Dam::SONG_URL}1234-56"
 
-      with_stubbed_class_method(DamSong, :fetch_dam_song, ->(url) { captured_url = url }) do
+      with_stubbed_class_method(DamSong, :fetch_dam_song, ->(song_url) { captured_url = song_url }) do
         perform_enqueued_jobs do
-          post operation_admin_dam_songs_path(operation: 'fetch_dam_song'), params: { operation_fields: { dam_song_url: Constants::Karaoke::Dam::SONG_URL } }
+          post operation_admin_dam_songs_path(operation: 'fetch_dam_song'), params: { operation_fields: { dam_song_url: url } }
         end
       end
 
-      assert_equal Constants::Karaoke::Dam::SONG_URL, captured_url
+      assert_equal url, captured_url
+    end
+
+    test 'a DAM URL without a song page fails the progress with the reason' do
+      progress_id = SecureRandom.uuid
+
+      with_stubbed_class_method(DamSong, :fetch_dam_song, ->(_url) {}) do
+        perform_enqueued_jobs do
+          post operation_admin_dam_songs_path(operation: 'fetch_dam_song'),
+               params: { operation_progress_id: progress_id, operation_fields: { dam_song_url: "#{Constants::Karaoke::Dam::SONG_URL}1234-56" } }
+        end
+      end
+
+      progress = OperationProgress.read(progress_id)
+      assert_equal ['failed', 'DAMに曲のページが見つかりません。配信が終わったか、URLが間違っています。'], progress.values_at(:state, :detail)
     end
 
     test 'a URL that is not DAM fails the progress without reaching the scraper' do

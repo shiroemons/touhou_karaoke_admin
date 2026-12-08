@@ -161,9 +161,12 @@ module Scrapers
         karaoke_type: "JOYSOUND(うたスキ)",
         url: browser_manager.current_url
       )
-      display_artist = resolution.artist
-      display_artist.name_reading = self.class.name_reading(browser, artist)
-      display_artist.save!
+      name_reading = self.class.name_reading(browser, artist)
+      # 読みがなくても曲の URL は紐付けられるので、読み直す前に登録しておく
+      resolution.artist.update!(name_reading:)
+      return if name_reading.present? || missing_page?(browser)
+
+      raise BaseScraper::PageNotReadyError, "うたスキアーティストの読みを読み取れません: #{artist}"
     end
   end
 end

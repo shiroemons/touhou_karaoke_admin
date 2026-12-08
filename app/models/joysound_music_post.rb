@@ -8,6 +8,8 @@ class JoysoundMusicPost < ApplicationRecord
   # rubocop:disable-next Rails/UniqueValidationWithoutIndex
   validates :url, uniqueness: true
 
+  normalizes :joysound_url, with: ->(url) { TrackingQuery.remove(url) }
+
   # 配信曲への登録済みは、JoysoundMusicPostPrioritizer と同じく、うたスキの配信曲との JOYSOUND URL 一致で判定する。
   # JOYSOUND URL がまだ紐付いていないものは登録しようがないため、未登録とは分けて数える
   scope :registered, -> { where(registered_song_exists) }

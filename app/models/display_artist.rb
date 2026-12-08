@@ -6,6 +6,8 @@ class DisplayArtist < ApplicationRecord
   has_many :songs, dependent: :destroy
   has_many :dam_songs, dependent: :destroy
 
+  normalizes :url, with: ->(url) { TrackingQuery.remove(url) }
+
   scope :dam, -> { where(karaoke_type: "DAM") }
   scope :joysound, -> { where(karaoke_type: "JOYSOUND") }
   scope :music_post, -> { where(karaoke_type: "JOYSOUND(うたスキ)") }

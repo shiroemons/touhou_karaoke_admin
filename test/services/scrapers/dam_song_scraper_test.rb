@@ -5,6 +5,8 @@ require 'support/html_browser_manager'
 
 module Scrapers
   class DamSongScraperTest < ActiveSupport::TestCase
+    DIRECT_URL = "#{Constants::Karaoke::Dam::SONG_URL}0003-03".freeze
+
     class FailingBrowser
       attr_reader :quit_called
 
@@ -48,23 +50,29 @@ module Scrapers
       assert browsers.all?(&:quit_called)
     end
 
-    test 'reopens a directly fetched song that timed out or navigated while being read' do
-      song_url = "#{Constants::Karaoke::Dam::SONG_URL}0003-03"
-      page = <<~HTML
-        <div id="anchor-pagetop"><main><div class="content-wrap"><div><div class="main-content"><div class="song-detail">
-          <h2>指定した曲</h2><div class="artist-detail"><a href="artistleaf.html?artistCode=99999">テスト歌手</a></div>
-        </div></div></div></div></main></div>
-      HTML
-      manager = HtmlBrowserManager.new({ song_url => [Ferrum::NavigationTimeoutError.new(song_url), page] })
+    test 'reopens a directly fetched song that timed out, navigated while being read or was not rendered yet' do
+      manager = HtmlBrowserManager.new(
+        { DIRECT_URL => [Ferrum::NavigationTimeoutError.new(DIRECT_URL), song_page('', ''), song_page('', ''), song_page('指定した曲', 'テスト歌手')] }
+      )
       navigate_during_first_read(manager, :at_css)
 
-      with_singleton_method(DamSongScraper, :sleep, ->(_seconds) {}) do
-        DamSongScraper.new(browser_manager_factory: ->(_options) { manager }).fetch_song(song_url)
-      end
+      song = fetch_direct(manager)
 
-      song = DamSong.find_by!(url: song_url)
-      assert_equal %w[指定した曲 テスト歌手], [song.title, song.display_artist.name]
-      assert_equal [song_url] * 3, manager.visits
+      assert_equal [DIRECT_URL, '指定した曲', 'テスト歌手'], [song.reload.url, song.title, song.display_artist.name]
+      assert_equal [DIRECT_URL] * 4, manager.visits
+    end
+
+    test 'returns nil without retrying when the directly fetched song is no longer available' do
+      manager = HtmlBrowserManager.new({ DIRECT_URL => '<main></main>' }, redirects: { DIRECT_URL => DamScraper::MISSING_PAGE_URL })
+
+      assert_no_difference('DamSong.count') { assert_nil fetch_direct(manager) }
+      assert_equal [DIRECT_URL], manager.visits
+    end
+
+    test 'fails when the directly fetched page never shows the song' do
+      manager = HtmlBrowserManager.new({ DIRECT_URL => '<main></main>' })
+
+      assert_no_difference('DamSong.count') { assert_raises(BaseScraper::PageNotReadyError) { fetch_direct(manager) } }
     end
 
     test 'reads the search total and treats no match as zero' do
@@ -92,6 +100,20 @@ module Scrapers
     end
 
     private
+
+    def fetch_direct(manager)
+      with_singleton_method(DamSongScraper, :sleep, ->(_seconds) {}) do
+        DamSongScraper.new(browser_manager_factory: ->(_options) { manager }).fetch_song(DIRECT_URL)
+      end
+    end
+
+    def song_page(title, artist)
+      <<~HTML
+        <div id="anchor-pagetop"><main><div class="content-wrap"><div><div class="main-content"><div class="song-detail">
+          <h2>#{title}</h2><div class="artist-detail"><a href="artistleaf.html?artistCode=99999">#{artist}</a></div>
+        </div></div></div></div></main></div>
+      HTML
+    end
 
     def search_page(songs)
       items = songs.map do |number, title|
