@@ -1,11 +1,20 @@
 class JoysoundMusicPostFetcher
+  MUSIC_POST_PAGE_SIZE = 20
+
   class << self
     def fetch_music_post(progress: nil)
-      url_zun = Constants::Karaoke::Joysound::MUSIC_POST_ZUN_URL
-      url_u2 = Constants::Karaoke::Joysound::MUSIC_POST_AKIYAMA_URL
+      browser_manager = BrowserManager.new({ timeout: 30 }, persistent: true)
 
-      music_post_parser(url_zun, progress:, progress_range: 8..52, label: "ZUN楽曲のミュージックポストを取得しています")
-      music_post_parser(url_u2, progress:, progress_range: 52..96, label: "あきやまうに楽曲のミュージックポストを取得しています")
+      browser_manager.with_browser do
+        Scrapers::PagedListCollector.new(
+          browser_manager:,
+          page_size: MUSIC_POST_PAGE_SIZE,
+          read_total: ->(text) { text[/検索結果[：:]\s*([0-9,]+)\s*件/, 1]&.delete(",")&.to_i },
+          read_items: method(:read_music_posts)
+        ).collect(music_post_lists, progress:, status: "ミュージックポスト取得中") { |item| save_music_post(item) }
+      end
+    ensure
+      browser_manager&.close
     end
 
     def fetch_music_post_song_joysound_url(progress: nil)
@@ -52,62 +61,6 @@ class JoysoundMusicPostFetcher
       browser&.quit
     end
 
-    def music_post_parser(url, progress: nil, progress_range: 8..96, label: "ミュージックポストを取得しています")
-      retry_count = 0
-      page = 1
-      processed_count = 0
-
-      loop do
-        browser = Ferrum::Browser.new(timeout: 30, window_size: [1440, 900], browser_options: { 'no-sandbox': nil }, pending_connection_errors: true)
-        begin
-          browser.goto(url)
-          browser.network.wait_for_idle(duration: 1.0)
-          loop do
-            music_block_selector = "#box_music_list_bottom > div.music_block"
-            blocks = browser.css(music_block_selector)
-
-            Admin::ProgressReporter.report(
-              progress:,
-              percentage: unknown_page_progress(page, 0, blocks.size, progress_range),
-              status: "ミュージックポスト取得中",
-              label:,
-              detail: "処理済み: #{processed_count}件 / #{page}ページ目",
-              current: processed_count,
-              total: nil
-            )
-            blocks.each_with_index do |element, index|
-              save_music_post_entry(element)
-              processed_count += 1
-
-              next unless ((index + 1) % 10).zero? || index + 1 == blocks.size
-
-              Admin::ProgressReporter.report(
-                progress:,
-                percentage: unknown_page_progress(page, index + 1, blocks.size, progress_range),
-                status: "ミュージックポスト取得中",
-                label:,
-                detail: "処理済み: #{processed_count}件 / #{page}ページ目",
-                current: processed_count,
-                total: nil
-              )
-            end
-            next_link = music_post_next_page_link(browser)
-            break if next_link.blank?
-
-            next_link.focus.click
-            page += 1
-          end
-          break
-        rescue Ferrum::TimeoutError => e
-          Admin::OperationLogger.log(level: :warn, event: :external_fetch, action: :retry, resource: :joysound_music_post, url:, page:, retry_count:, error: e.message)
-          retry_count += 1
-          break if retry_count > 3
-        ensure
-          browser&.quit
-        end
-      end
-    end
-
     def progress_percentage(current, total)
       Admin::ProgressReporter.percentage(current, total)
     end
@@ -116,15 +69,6 @@ class JoysoundMusicPostFetcher
       return unless progress
 
       Admin::ProgressReporter.new(progress:, status:, label:, unit:)
-    end
-
-    def unknown_page_progress(page, item_index, item_count, progress_range)
-      item_fraction = item_count.positive? ? item_index.to_f / item_count : 0.0
-      ratio = ((page - 1) + item_fraction) / (page + 1).to_f
-      start_percentage = progress_range.begin
-      finish_percentage = progress_range.end
-
-      (start_percentage + ((finish_percentage - start_percentage) * ratio)).floor.clamp(start_percentage, finish_percentage)
     end
 
     def joysound_song_links(browser)
@@ -152,24 +96,32 @@ class JoysoundMusicPostFetcher
 
     private
 
-    def save_music_post_entry(element)
-      music_post_url = element.at_css("a").property("href")
-
-      title = element.at_css("div > span.music_name").inner_text.gsub(/[[:space:]]/, " ").gsub("  ", " ").strip
-      artist = element.at_css("div > span.artist_name").inner_text.gsub(/[[:space:]]/, " ").gsub("  ", " ").strip
-      producer = element.at_css("div > span.producer_name").inner_text.gsub("配信ユーザー:", "").squish
-      delivery_status = element.at_css("div > span.delivery_status").inner_text.gsub("配信期限:", "").squish
-      delivery_deadline_on = Date.parse(delivery_status)
-      record = JoysoundMusicPost.find_or_initialize_by(title:, artist:, producer:, url: music_post_url)
-      record.delivery_deadline_on = delivery_deadline_on
-      record.save! if record.new_record? || record.changed?
+    def music_post_lists
+      {
+        "ZUN楽曲のミュージックポスト" => Constants::Karaoke::Joysound::MUSIC_POST_ZUN_URL,
+        "あきやまうに楽曲のミュージックポスト" => Constants::Karaoke::Joysound::MUSIC_POST_AKIYAMA_URL
+      }.map do |label, url|
+        Scrapers::PagedListCollector::List.new(label:, page_url: ->(page) { url.sub("/page:1?", "/page:#{page}?") })
+      end
     end
 
-    def music_post_next_page_link(browser)
-      nav_selector = "#pager_bottom > div > a"
-      browser.css(nav_selector).find do |element|
-        element.at_css("span.next_page.page.box")&.inner_text&.start_with?("次へ")
+    def read_music_posts(browser)
+      browser.css("#box_music_list_bottom > div.music_block").map do |element|
+        {
+          url: element.at_css("a").property("href"),
+          title: element.at_css("div > span.music_name").inner_text.gsub(/[[:space:]]/, " ").gsub("  ", " ").strip,
+          artist: element.at_css("div > span.artist_name").inner_text.gsub(/[[:space:]]/, " ").gsub("  ", " ").strip,
+          producer: element.at_css("div > span.producer_name").inner_text.gsub("配信ユーザー:", "").squish,
+          delivery_deadline_on: Date.parse(element.at_css("div > span.delivery_status").inner_text.gsub("配信期限:", "").squish)
+        }
       end
+    end
+
+    # 曲名などはサイト側で変わることがあるので、URL で引いて更新する
+    def save_music_post(item)
+      record = JoysoundMusicPost.find_or_initialize_by(url: item.fetch(:url))
+      record.assign_attributes(item)
+      record.save! if record.changed?
     end
   end
 end

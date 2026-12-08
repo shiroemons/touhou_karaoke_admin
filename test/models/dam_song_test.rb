@@ -1,28 +1,6 @@
 require 'test_helper'
 
 class DamSongTest < ActiveSupport::TestCase
-  FakeNode = Struct.new(:text, :href) do
-    def attribute(name)
-      href if name == 'href'
-    end
-
-    def inner_text
-      text
-    end
-  end
-
-  FakeBrowser = Struct.new(:links, :body) do
-    def css(selector)
-      return links if selector == 'a[href*="pageNo="]'
-
-      []
-    end
-
-    def at_css(selector)
-      body if selector == 'body'
-    end
-  end
-
   FailingBrowser = Struct.new(:quit_called, keyword_init: true) do
     def network
       self
@@ -65,16 +43,6 @@ class DamSongTest < ActiveSupport::TestCase
     assert blank.errors.added?(:url, :blank)
   end
 
-  test 'detects total search pages from pagination links and result count' do
-    links = [
-      FakeNode.new(nil, '/karaoke-dam/search/?pageNo=2'),
-      FakeNode.new(nil, '/karaoke-dam/search/?pageNo=5')
-    ]
-    browser = FakeBrowser.new(links, FakeNode.new('検索結果 350件', nil))
-
-    assert_equal 5, DamSong.detect_dam_search_total_pages(browser, 100)
-  end
-
   test 'closes browser when direct DAM song fetch fails' do
     browser = FailingBrowser.new(quit_called: false)
     original_browser_new = Ferrum::Browser.method(:new)
@@ -88,12 +56,6 @@ class DamSongTest < ActiveSupport::TestCase
     Ferrum::Browser.define_singleton_method(:new) do |*args, **kwargs, &block|
       original_browser_new.call(*args, **kwargs, &block)
     end
-  end
-
-  test 'calculates bounded touhou fetch progress' do
-    assert_equal 8, DamSong.dam_touhou_progress_percentage(page: 1, item_index: 0, item_count: 100, total_pages: 2)
-    assert_equal 52, DamSong.dam_touhou_progress_percentage(page: 2, item_index: 0, item_count: 100, total_pages: 2)
-    assert_equal 96, DamSong.dam_touhou_progress_percentage(page: 2, item_index: 100, item_count: 100, total_pages: 2)
   end
 
   test 'closes browser for every failed DAM song list parser attempt' do

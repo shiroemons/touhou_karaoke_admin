@@ -56,12 +56,4 @@ class JoysoundSong < ApplicationRecord
   def self.joysound_display_title(link)
     Scrapers::JoysoundSongScraper.display_title(link)
   end
-
-  def self.detect_joysound_search_total_pages(browser, page_size)
-    Scrapers::JoysoundSongScraper.detect_total_pages(browser, page_size)
-  end
-
-  def self.joysound_touhou_progress_percentage(page:, item_index:, item_count:, total_pages:)
-    Scrapers::JoysoundSongScraper.progress_percentage(page:, item_index:, item_count:, total_pages:)
-  end
 end

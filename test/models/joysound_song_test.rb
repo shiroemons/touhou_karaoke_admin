@@ -15,12 +15,6 @@ class JoysoundSongTest < ActiveSupport::TestCase
     end
   end
 
-  FakeBrowser = Struct.new(:body) do
-    def at_css(selector)
-      body if selector == 'body'
-    end
-  end
-
   test 'requires display title and url' do
     song = JoysoundSong.new
 
@@ -74,18 +68,5 @@ class JoysoundSongTest < ActiveSupport::TestCase
                         })
 
     assert_equal '曲名／歌手', JoysoundSong.joysound_display_title(link)
-  end
-
-  test 'detects total pages from joysound result count' do
-    browser = FakeBrowser.new(FakeNode.new('曲一覧(1,234件)', {}))
-
-    assert_equal 62, JoysoundSong.detect_joysound_search_total_pages(browser, 20)
-    assert_nil JoysoundSong.detect_joysound_search_total_pages(browser, 0)
-  end
-
-  test 'calculates bounded touhou fetch progress' do
-    assert_equal 8, JoysoundSong.joysound_touhou_progress_percentage(page: 1, item_index: 0, item_count: 20, total_pages: 2)
-    assert_equal 52, JoysoundSong.joysound_touhou_progress_percentage(page: 2, item_index: 0, item_count: 20, total_pages: 2)
-    assert_equal 96, JoysoundSong.joysound_touhou_progress_percentage(page: 2, item_index: 20, item_count: 20, total_pages: 2)
   end
 end
