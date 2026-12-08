@@ -11,7 +11,9 @@ module Admin
     # 名前 => 選べる値（先頭が既定）
     CHOICES = {
       # ページの幅: 読みやすい幅で中央に置く／画面いっぱい
-      page_width: %w[center full]
+      page_width: %w[center full],
+      # 一覧の続きの出し方: ページを送る／下まで読むと続きを読み込む
+      list_paging: %w[pages continuous]
     }.freeze
 
     included do

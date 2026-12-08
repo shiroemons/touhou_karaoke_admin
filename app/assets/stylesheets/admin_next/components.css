@@ -558,6 +558,20 @@
     .col-date:last-child { inline-size: auto; }
   }
 
+  /* 表の足もと（ページ送り・続きの読み込み）と、表の上の「前の範囲へ」。読み込み中や失敗に変わっても、高さを変えない */
+  .list-foot,
+  .list-before {
+    align-items: center;
+    color: var(--color-muted);
+    display: flex;
+    flex-wrap: wrap;
+    font-size: var(--text-xs);
+    font-variant-numeric: tabular-nums;
+    gap: 0.25rem 0.75rem;
+    justify-content: center;
+    min-block-size: 3rem;
+  }
+
   /* 一覧の行: タイトルのリンクを行ぜんぶに広げる。行の中のほかのリンク（未紐付けなど）は row-action で上に出す */
   .record-table tbody tr { position: relative; }
   .record-table tbody tr:hover { background: var(--color-row-hover); }
@@ -675,7 +689,7 @@
 
 /* daisyUI の部品は utilities の中の層にあり、components の層からは変えられない。daisyUI の値を変える規則だけを、ここに書く */
 @layer utilities {
-  /* 2 つから選ぶ表示の切り替え（中央｜全幅）。daisyUI は aria-pressed のあるボタンの押下中の色をそろえるので、必ず付ける */
+  /* 2 つから選ぶ表示の切り替え（中央｜全幅、連続｜ページ）。daisyUI は aria-pressed のあるボタンの押下中の色をそろえるので、必ず付ける */
   .view-switch {
     flex-shrink: 0;
   }

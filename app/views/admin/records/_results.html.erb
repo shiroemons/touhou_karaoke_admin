@@ -1,8 +1,11 @@
 <%# 検索の結果の枠。条件を変えるボタン（チップ・並べ替え・ページ）はこの枠の中に置き、枠ごと新しくする（押下状態が古いまま残らないように）。
-    枠の外へ出るリンク（詳細など）はページ全体を移る（target="_top"） %>
+    枠の外へ出るリンク（詳細など）はページ全体を移る（target="_top"）。
+    出す行の範囲は URL だけで決まる。続きの出し方（連続・ページ）で変わるのは、切り替えの押下状態と足もとだけ %>
 <% resource = list.resource %>
+<% continuous = admin_preference(:list_paging) == "continuous" && list.total_pages > 1 %>
 <%= turbo_frame_tag Admin::RecordsHelper::LIST_FRAME, target: "_top", class: "grid min-w-0 gap-3",
-                    data: { search_input_target: "frame", action: "turbo:frame-load->search-input#loaded" } do %>
+                    data: { search_input_target: "frame", controller: "continuous-list",
+                            action: "turbo:frame-load->search-input#loaded turbo:before-fetch-request@document->continuous-list#cancel" } do %>
   <%# 枠の要素そのものの属性は読み直しても変わらないので、検索語は中の要素に持たせる %>
   <span hidden data-search-input-target="query" data-query="<%= list.q %>"></span>
   <%= admin_hidden_fields(list.state.except(:q), form: Admin::RecordsHelper::LIST_FORM) %>
@@ -56,13 +59,20 @@
     <p class="ms-auto text-muted" data-admin-list-count="<%= list.filtered_count %>">
       <% if list.filtering? %>全<%= admin_count(list.total_count, "件") %>中 <% end %><strong class="text-base-content"><%= admin_count(list.filtered_count, "件") %></strong>
     </p>
+    <%= render("admin/records/paging_switch", list:) if list.total_pages > 1 %>
   </div>
 
   <% if list.records.any? %>
+    <% if continuous && (previous_params = list.previous_range_params) %>
+      <div class="list-before">
+        <span><%= number_with_delimiter(list.first_position) %>件目から表示</span>
+        <%= link_to safe_join([admin_icon("chevron-up"), "前の範囲へ"]), admin_resources_path(resource, previous_params), class: "btn btn-sm btn-plain", data: { admin_previous_range: true } %>
+      </div>
+    <% end %>
     <div class="panel list-table overflow-x-auto" role="region" aria-labelledby="admin-list-caption" tabindex="0">
       <%# md 以上は固定幅で組む（打つたびに結果が変わっても列がずれないように）。幅は列の定義の width から %>
       <table class="table record-table md:table-fixed">
-        <caption id="admin-list-caption" class="sr-only"><%= resource.label %>の一覧（<%= list.page %> / <%= list.total_pages %> ページ）</caption>
+        <caption id="admin-list-caption" class="sr-only"><%= resource.label %>の一覧（<%= continuous ? "下まで読むと続きを読み込みます" : "#{list.page_label} ページ" %>）</caption>
         <thead>
           <tr>
             <% list.columns.each do |column| %>
@@ -79,19 +89,15 @@
             <% end %>
           </tr>
         </thead>
-        <tbody>
-          <%# 行の id は「一覧へ戻る」の戻り先。tabindex がないと、Turbo が行に当てたフォーカスが残らない（Tab では止まらない） %>
-          <% list.records.each do |record| %>
-            <tr id="<%= admin_record_anchor(record) %>" tabindex="-1" data-admin-record="<%= record.id %>">
-              <% list.columns.each do |column| %>
-                <td class="<%= admin_list_column_class(column) %>"><%= admin_list_cell(column, record, resource) %></td>
-              <% end %>
-            </tr>
-          <% end %>
-        </tbody>
+        <tbody data-continuous-list-target="rows"><%= render "admin/records/rows", list:, records: list.records %></tbody>
       </table>
     </div>
-    <%= render "admin/ui/pagination", list: %>
+    <% if continuous %>
+      <p class="sr-only" role="status" data-continuous-list-target="status"></p>
+      <%= render "admin/records/continuation", list: %>
+    <% else %>
+      <%= render "admin/ui/pagination", list: %>
+    <% end %>
   <% else %>
     <div class="panel panel-section grid justify-items-center gap-3 text-center" data-admin-empty>
       <p class="font-medium">条件に一致する<%= resource.label %>はありません。</p>

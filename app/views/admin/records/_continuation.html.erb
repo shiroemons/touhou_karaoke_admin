@@ -1,0 +1,25 @@
+<%# 続きを読み込んでいく一覧の足もと。次に読む URL も、終わりかどうかもここで決め、JS（continuous-list）は読み込んで差し替えるだけにする。
+    announcement は、続きを読み込んだあとに読み上げる文。ここは 1 ページごとに差し替わるので、読み上げの置き場は外（_results）にある %>
+<div class="list-foot" data-continuous-list-target="foot" data-announcement="<%= number_with_delimiter(list.last_position) %>件目まで表示しました（全<%= number_with_delimiter(list.filtered_count) %>件）">
+  <% if (continue_params = list.continue_params) %>
+    <div class="contents" data-continuous-list-target="part" data-state="waiting">
+      <span><%= number_with_delimiter(list.last_position) %> / <%= admin_count(list.filtered_count, "件") %></span>
+      <%= link_to "続きを読み込む", admin_resources_path(list.resource, continue_params), class: "btn btn-sm btn-plain",
+                                                                                   data: { continuous_list_target: "more", action: "continuous-list#load" } %>
+    </div>
+    <div class="contents" data-continuous-list-target="part" data-state="loading" hidden>
+      <span class="loading loading-spinner loading-sm" aria-hidden="true"></span><span>続きを読み込み中</span>
+    </div>
+    <div class="contents" data-continuous-list-target="part" data-state="failed" hidden>
+      <%= admin_icon("circle-x", class: "text-error") %><span data-continuous-list-target="failure">続きを読み込めませんでした</span>
+      <button type="button" class="btn btn-sm btn-plain" data-continuous-list-target="retry" data-action="continuous-list#load"><%= admin_icon("rotate-cw") %>もう一度</button>
+    </div>
+  <% elsif (next_params = list.next_range_params) %>
+    <%# 行が増えるほど画面が重くなるので、上限まで読んだら次のページとして開き直す（枠の外へ出るので、先頭から始まる） %>
+    <span><%= number_with_delimiter(list.last_position) %> / <%= admin_count(list.filtered_count, "件") %></span>
+    <%= link_to safe_join(["次の範囲へ（#{number_with_delimiter(list.last_position + 1)}件目から）", admin_icon("chevron-right")]),
+                admin_resources_path(list.resource, next_params), class: "btn btn-sm btn-plain", data: { admin_next_range: true } %>
+  <% else %>
+    <span data-admin-list-end>最後まで読み込みました</span>
+  <% end %>
+</div>

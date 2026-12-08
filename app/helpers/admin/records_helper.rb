@@ -44,11 +44,12 @@ module Admin
 
     # 一覧の条件を 1 か所変えるボタン。結果の枠だけを読み直し、履歴に積む（戻るで前の条件に戻れる）。
     # 検索窓に打ちかけの語は、押したときに引数へ入れ直す（search-input#syncQuery）。検索語を外すボタンは keep_query: false。
-    # options のうち label・pressed（aria-pressed）・keep_query はここで使い、残りはボタンの属性になる
+    # options のうち label・pressed（aria-pressed）・keep_query・history（"replace" で履歴に積まない）はここで使い、残りはボタンの属性になる
     def admin_list_button(resource, params, **options, &)
       label, pressed = options.extract!(:label, :pressed).values_at(:label, :pressed)
       skip_query = options.delete(:keep_query) == false
-      form_options = { data: { turbo_frame: LIST_FRAME, turbo_action: 'advance', search_input_skip: (true if skip_query) }.compact }
+      turbo_action = options.delete(:history) || 'advance'
+      form_options = { data: { turbo_frame: LIST_FRAME, turbo_action:, search_input_skip: (true if skip_query) }.compact }
       options[:aria] = { pressed: (pressed.to_s unless pressed.nil?) }.compact.merge(options[:aria] || {})
       path = admin_resources_path(resource)
       html_options = options.merge(method: :get, params:, form: form_options)

@@ -1,0 +1,12 @@
+<%# 一覧の続きの出し方。選ぶと cookie に残し（どの一覧でも同じになる）、いまのページのまま枠を読み直す。履歴には積まない（戻るを押しても、出し方は戻らないため） %>
+<% current = admin_preference(:list_paging) %>
+<div class="join view-switch" role="group" aria-label="続きの出し方"
+     <%= tag.attributes(data: { controller: "preference", preference_cookie_value: admin_preference_cookie(:list_paging), preference_choice_value: current }) %>>
+  <% { "continuous" => %w[連続 infinity], "pages" => %w[ページ book-open] }.each do |choice, (label, icon)| %>
+    <%= admin_list_button(list.resource, list.page_params(list.page), history: "replace", pressed: choice == current,
+                          class: ["btn btn-sm join-item", (choice == current ? "btn-primary" : "btn-plain")],
+                          data: { preference_target: "button", action: "preference#choose", preference_choice_param: choice, admin_paging: choice }) do %>
+      <%= admin_icon(icon) %><%= label %>
+    <% end %>
+  <% end %>
+</div>

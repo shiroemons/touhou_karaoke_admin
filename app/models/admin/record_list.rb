@@ -11,9 +11,10 @@ module Admin
     attr_reader :resource, :query
 
     delegate :list, to: :resource
-    delegate :page, :total_pages, to: :query
+    delegate :page_window, to: :query
     delegate :sort, to: :query, prefix: :current
     delegate :columns, to: :list
+    delegate :page, :last_page, :total_pages, :first_position, :last_position, to: :page_window
 
     def initialize(resource:, query:, scope:, counter:)
       @resource = resource
@@ -24,6 +25,10 @@ module Admin
 
     def records
       @records ||= query.records.to_a
+    end
+
+    def tail_records
+      @tail_records ||= query.tail_records.to_a
     end
 
     def filtered_count
@@ -131,6 +136,24 @@ module Admin
 
     def page_params(number)
       state.merge(page: number)
+    end
+
+    # 「2 / 79」。続きを読み込んだ範囲なら「1–3 / 79」
+    def page_label
+      "#{[page, last_page].uniq.join('–')} / #{total_pages}"
+    end
+
+    # 続きを読み込んでいく一覧の行き先。1 ページ分の続き・次の範囲（窓の上限まで読んだとき）・前の範囲（途中から始まるとき）。なければ nil
+    def continue_params
+      page_params(page).merge(through: last_page + 1) if last_page < total_pages && !page_window.full?
+    end
+
+    def next_range_params
+      page_params(last_page + 1) if last_page < total_pages && page_window.full?
+    end
+
+    def previous_range_params
+      page_params([page - PageWindow::MAX_PAGES, 1].max) if page > 1
     end
 
     private

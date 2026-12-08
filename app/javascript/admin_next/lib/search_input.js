@@ -18,7 +18,7 @@ export const enterAction = ({ key, composing, isComposing, keyCode }) => {
   return "submit"
 }
 
-// 一覧の条件を変えるボタンやページ送りの URL に、検索窓に打ってある語を入れ直す。語が変わったらページは 1 に戻す
+// 一覧の条件を変えるボタンやページ送りの URL に、検索窓に打ってある語を入れ直す。語が変わったら、出す範囲は 1 ページ目に戻す
 export const withQuery = (url, value) => {
   const query = value.trim()
   if ((url.searchParams.get("q") || "") === query) return url
@@ -29,13 +29,14 @@ export const withQuery = (url, value) => {
     url.searchParams.delete("q")
   }
   url.searchParams.delete("page")
+  url.searchParams.delete("through")
   return url
 }
 
 // 結果の枠を作り直すと、キーボードで押したボタンも消えてフォーカスが body に落ちる。押したものと同じ印
-// （チップ・種別・並べ替え・前へ／次へ）の要素を探し直す。印がなければ（条件を外すボタンなど）表の枠か「条件を外す」へ。
+// （チップ・種別・並べ替え・続きの出し方・前へ／次へ）の要素を探し直す。印がなければ（条件を外すボタンなど）表の枠か「条件を外す」へ。
 // 前から順に試すセレクターを返す（並べ替えのボタンは表の枠の中にあるので、1 本にまとめると枠が先に当たる）
-export const FOCUS_MARKS = ["data-admin-chip", "data-admin-segment", "data-admin-sort", "rel"]
+export const FOCUS_MARKS = ["data-admin-chip", "data-admin-segment", "data-admin-sort", "data-admin-paging", "rel"]
 export const FOCUS_FALLBACK = '[role="region"], [data-admin-empty] button'
 
 export const focusSelectors = (attributes) => {

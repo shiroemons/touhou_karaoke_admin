@@ -1,0 +1,8 @@
+<%# 一覧の行。行の id は「一覧へ戻る」の戻り先。tabindex がないと、Turbo が行に当てたフォーカスが残らない（Tab では止まらない） %>
+<% records.each do |record| %>
+  <tr id="<%= admin_record_anchor(record) %>" tabindex="-1" data-admin-record="<%= record.id %>">
+    <% list.columns.each do |column| %>
+      <td class="<%= admin_list_column_class(column) %>"><%= admin_list_cell(column, record, list.resource) %></td>
+    <% end %>
+  </tr>
+<% end %>

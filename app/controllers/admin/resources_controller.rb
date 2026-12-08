@@ -2,6 +2,9 @@ module Admin
   class ResourcesController < BaseController
     include IndexReturn
 
+    # 続きの読み込みの印（continuous_list_controller.js が付ける）
+    CONTINUATION_HEADER = 'X-Admin-List-Continuation'.freeze
+
     class_attribute :resource_key
 
     before_action :set_resource
@@ -9,11 +12,17 @@ module Admin
 
     # 結果の Turbo Frame だけを読み直すときは、外枠もメニューの件数も描かない。
     # ただし枠の移動は履歴に積む（ページとして読まれる）ので、本体と同じ <head> を持つ薄いレイアウトで包む（layouts/admin_next_frame）
+    # 続きの読み込み（continuous-list）には、URL の範囲の最後の 1 ページの行と足もとだけを返す
     def index
       authorize model
       scope = policy_scope(model)
       @list = RecordList.new(resource: @resource, query: resource_index_query(scope), scope:, counter: admin_metric_counter)
       remember_index_query(@resource)
+      if request.headers[CONTINUATION_HEADER]
+        # 同じ URL をページとして開くことがあるので、断片を残さない（ブラウザの「戻る」は、残っている応答を使う）
+        no_store
+        return render 'admin/records/continuation', layout: false
+      end
       return render 'admin/records/results_frame', layout: 'admin_next_frame' if turbo_frame_request?
 
       render 'admin/records/index'
