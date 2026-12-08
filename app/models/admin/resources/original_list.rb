@@ -31,9 +31,9 @@ module Admin
           tabs: %i[original_song original],
           columns: [
             column(:title, label: '原作', priority: :primary, sort: :title, cell: :original_name, width: :main),
-            column(:original_type, label: '種別', priority: :primary, cell: :original_type),
+            column(:original_songs_total, label: '原曲数', cell: :original_original_songs_count, align: :end, width: :code),
             column(:series_order, label: 'シリーズ順', sort: :series_order, cell: :original_series_order, align: :end, width: :code),
-            column(:original_songs_total, label: '原曲数', cell: :original_original_songs_count, align: :end, width: :code)
+            column(:original_type, label: '種別', priority: :primary, cell: :original_type)
           ],
           more: { original_type: original_type_options.keys },
           # 原曲数は相関サブクエリで 1 回の SELECT に入れる

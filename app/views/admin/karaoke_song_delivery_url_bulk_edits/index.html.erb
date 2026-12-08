@@ -3,6 +3,8 @@
   <li><%= link_to "配信曲", admin_songs_path %></li>
   <li aria-current="page"><%= title %></li>
 <% end %>
+<%# URL の欄が 6 列あって横に流れるので、いつも画面いっぱいに出す %>
+<% content_for :page_width, "full" %>
 <%# 画面に検索窓があるので、ヘッダーの検索窓は出さない（「/」で配信曲一覧へ移る窓に入って、この画面から出ていかないように。
     画面の検索窓も移り直す。反映していない入力があれば、移る前に bulk-edit コントローラーが確かめる） %>
 <% content_for :list_search, true %>

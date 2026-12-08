@@ -8,8 +8,6 @@ module Admin
     # 編集のダイアログ（admin/ui/_edit_dialog）の中の枠。編集ボタンはこの枠に編集ページを読み込ませる
     EDIT_DIALOG_FRAME = 'admin-edit-dialog-frame'
     PRIORITY_CLASSES = { primary: nil, secondary: 'hidden md:table-cell', wide: 'hidden xl:table-cell' }.freeze
-    # 列幅の種類（Admin::ListBuilder::COLUMN_WIDTHS）。表は md 以上で固定幅に組み、幅のない列が残りを等分する
-    WIDTH_CLASSES = { main: 'md:w-2/5', code: 'md:w-28', date: 'md:w-32', icons: 'xl:w-40' }.freeze
     # 配信曲の「外部」列: 列 => [短い名前, 読み上げる名前]
     SONG_SERVICES = {
       youtube_url: %w[YT YouTube], nicovideo_url: %w[ニコ ニコニコ動画], apple_music_url: ['Apple', 'Apple Music'],
@@ -39,8 +37,9 @@ module Admin
       link_to safe_join(parts), path, class: ['row-action link', REGISTERED_MARK_CLASS], data: { admin_registered: true }
     end
 
+    # 列幅は、種類（Admin::ListBuilder::COLUMN_WIDTHS）ごとの部品 col-* が決める（components.css）
     def admin_list_column_class(column)
-      [PRIORITY_CLASSES.fetch(column.priority), WIDTH_CLASSES[column.width], ('text-end' if column.align == :end)].compact.join(' ')
+      [PRIORITY_CLASSES.fetch(column.priority), ("col-#{column.width}" if column.width), ('text-end' if column.align == :end)].compact.join(' ')
     end
 
     # 一覧の条件を 1 か所変えるボタン。結果の枠だけを読み直し、履歴に積む（戻るで前の条件に戻れる）。

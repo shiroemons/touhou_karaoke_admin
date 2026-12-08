@@ -59,7 +59,7 @@
   </div>
 
   <% if list.records.any? %>
-    <div class="panel overflow-x-auto" role="region" aria-labelledby="admin-list-caption" tabindex="0">
+    <div class="panel list-table overflow-x-auto" role="region" aria-labelledby="admin-list-caption" tabindex="0">
       <%# md 以上は固定幅で組む（打つたびに結果が変わっても列がずれないように）。幅は列の定義の width から %>
       <table class="table record-table md:table-fixed">
         <caption id="admin-list-caption" class="sr-only"><%= resource.label %>の一覧（<%= list.page %> / <%= list.total_pages %> ページ）</caption>

@@ -54,5 +54,7 @@
   --shadow-raised: 0 1px 2px rgb(15 23 42 / 6%), 0 4px 12px rgb(15 23 42 / 6%);
   --sidebar-width: 14rem;
   --header-height: 3rem;
+  /* 中央に置くときのページの幅。配信曲の列の合計（89rem）と、表の枠線が収まる */
+  --page-width: 90rem;
 }
 

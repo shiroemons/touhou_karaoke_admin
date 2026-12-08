@@ -6,7 +6,7 @@ module Admin
   module ListBuilder
     LIST_PER_PAGE = 50
     COLUMN_PRIORITIES = %i[primary secondary wide].freeze
-    COLUMN_WIDTHS = [nil, :main, :code, :date, :icons].freeze
+    COLUMN_WIDTHS = [nil, :main, :narrow, :title, :text, :group, :code, :date, :icons].freeze
     COLUMN_FORMATS = %i[text date number].freeze
 
     private

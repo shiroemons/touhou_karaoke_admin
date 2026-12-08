@@ -19,4 +19,5 @@
       <button type="button" class="btn btn-ghost btn-square btn-sm md:hidden" aria-label="配信曲を検索" data-global-search-target="toggle" data-action="global-search#open"><%= admin_icon("search") %></button>
     </div>
   <% end %>
+  <%= render "admin/ui/page_width_switch" unless content_for?(:page_width) %>
 </header>

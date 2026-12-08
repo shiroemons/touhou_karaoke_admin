@@ -10,7 +10,8 @@
       <input id="admin-drawer" type="checkbox" class="drawer-toggle" aria-label="メニューの開閉">
       <div class="drawer-content flex min-h-screen min-w-0 flex-col">
         <%= render "admin/ui/header" %>
-        <main id="admin-main" class="app-main" tabindex="-1">
+        <%# 幅は外枠で決め、通知も同じ枠に入れる。幅を固定する画面は content_for :page_width で指定する（切り替えも出さない） %>
+        <main id="admin-main" class="app-main" tabindex="-1" data-page-width="<%= content_for(:page_width).presence || admin_preference(:page_width) %>">
           <%= render "admin/ui/flash" %>
           <%= yield %>
         </main>

@@ -10,9 +10,9 @@ module Admin
         list(
           search_placeholder: 'サークル名',
           columns: [
-            column(:name, label: 'サークル', priority: :primary, sort: :name, cell: :circle_name, width: :main),
-            column(:artists, label: 'アーティスト', priority: :primary, cell: :circle_artists),
-            column(:songs_count, label: '曲数', cell: :circle_songs_count, align: :end, width: :code)
+            column(:name, label: 'サークル', priority: :primary, sort: :name, cell: :circle_name, width: :narrow),
+            column(:songs_count, label: '曲数', cell: :circle_songs_count, align: :end, width: :code),
+            column(:artists, label: 'アーティスト', priority: :primary, cell: :circle_artists)
           ],
           chips: [chip(metric: :empty_circles, label: '空のサークル')],
           # アーティスト名と曲数は、相関サブクエリで 1 回の SELECT に入れる（先読みのクエリを増やさない）。

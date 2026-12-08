@@ -182,11 +182,10 @@
     gap: 0.25rem;
   }
 
-  /* ページの骨組み */
+  /* ページの骨組み。幅の上限は外枠（app-main）が持つ。詳細や編集のように狭くする画面は max-w-* を足す（左端は外枠にそろう） */
   .page-stack {
     display: grid;
     gap: 1rem;
-    max-width: 64rem;
   }
 
   .section-title {
@@ -513,10 +512,48 @@
     }
   }
 
-  @media (width >= 80rem) {
-    .page-stack {
-      max-width: 80rem;
+  /* ページの幅「中央」。幅 1856px 未満の画面では全幅との差が小さいので、いつも使える幅いっぱいにし、切り替え（page-width-switch）も出さない */
+  @media (width >= 116rem) {
+    .app-main[data-page-width="center"] {
+      padding-inline: calc((100% - var(--page-width)) / 2);
     }
+  }
+
+  /* 一覧の表の包みと列幅（種類は Admin::List の説明を参照）。「中央」と「全幅」で表の幅が変わるので、画面でなく表の幅で切り替える。
+     89rem 未満は名前の列を割合で取り、幅のない列が残りを等分する */
+  .list-table {
+    container: list-table / inline-size;
+  }
+
+  @media (width >= 48rem) {
+    .col-main,
+    .col-narrow,
+    .col-title {
+      inline-size: 40%;
+    }
+
+    .col-code {
+      inline-size: 7rem;
+    }
+
+    .col-date {
+      inline-size: 8rem;
+    }
+
+    .col-icons {
+      inline-size: 10rem;
+    }
+  }
+
+  /* 89rem 以上は、名前の列を要る幅で止める（割合のままだと、名前と次の列の間が大きく空く）。余りは、幅のない列と末尾の日付が受け取る。
+     配信曲だけは全部の列に幅があり（title 29 + text 21 + code 7 + date 8 + group 14 + icons 10 = 89rem）、余りは同じ割合で広がる */
+  @container list-table (width >= 89rem) {
+    .col-main { inline-size: 35rem; }
+    .col-narrow { inline-size: 22rem; }
+    .col-title { inline-size: 29rem; }
+    .col-text { inline-size: 21rem; }
+    .col-group { inline-size: 14rem; }
+    .col-date:last-child { inline-size: auto; }
   }
 
   /* 一覧の行: タイトルのリンクを行ぜんぶに広げる。行の中のほかのリンク（未紐付けなど）は row-action で上に出す */
@@ -629,5 +666,20 @@
 
   &:hover {
     --btn-bg: var(--color-row-hover);
+  }
+}
+
+/* daisyUI の部品は utilities の中の層にあり、components の層からは変えられない。daisyUI の値を変える規則だけを、ここに書く */
+@layer utilities {
+  /* 2 つから選ぶ表示の切り替え（中央｜全幅）。daisyUI は aria-pressed のあるボタンの押下中の色をそろえるので、必ず付ける */
+  .view-switch {
+    flex-shrink: 0;
+  }
+
+  /* 差の出る画面でだけ見せる（幅の条件は、上の「中央」と同じ値にする） */
+  @media (width < 116rem) {
+    .page-width-switch {
+      display: none;
+    }
   }
 }

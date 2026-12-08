@@ -5,7 +5,10 @@ module Admin
   #
   # - columns: 表の列。priority は :primary（常時・2 列まで）／:secondary（md 以上）／:wide（xl 以上）。
   #   cell は admin/records/cells/_<cell> のパーシャル名（なければ format で書く: :text・:date・:number）。
-  #   width は md 以上の列幅の種類（:main・:code・:date・:icons。なしは残りを等分）。結果ごとに列がずれないよう表は固定幅で組む
+  #   width は md 以上の列幅の種類で、なしの列が余りを等分する（結果ごとに列がずれないよう、表は固定幅で組む）。
+  #   名前は :main（2 行目がある）・:narrow（短い名前）、決まった長さは :code・:date・:icons。:title・:text・:group は
+  #   配信曲の列（6 列の合計で表の幅になる）。なしの列を 1 つは残す（全部に付けると、数字の列まで広がる）。
+  #   右寄せの数字は名前の隣に置く（最後に置くと、広い画面で名前から遠く離れて、どの行の数字か追いにくい）
   # - segment: 排他の選択（全種別｜DAM｜JOY｜うたスキ など）。filter・グループの名前（label）・「すべて」の名前（all_label）・
   #   選択肢の短い名前（labels: { 値 => 名前 }）
   # - chips: 要対応や頻出の条件を 1 押しで切り替えるチップ。metric を指定すると、絞り込みも件数も Admin::Metrics から引く

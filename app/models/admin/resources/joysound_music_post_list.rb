@@ -13,7 +13,7 @@ module Admin
             column(:title, label: 'タイトル', priority: :primary, sort: :title, cell: :music_post_title, width: :main),
             column(:remaining, label: '残り', priority: :primary, cell: :music_post_remaining),
             column(:delivery_deadline_on, label: '配信期限', sort: :delivery_deadline_on, cell: :music_post_deadline, width: :date),
-            column(:registration, label: '配信曲', cell: :music_post_registration)
+            column(:registration, label: '配信曲', priority: :wide, cell: :music_post_registration)
           ],
           # 期限の 2 つのチップは同じフィルターの別の値（押すと入れ替わる）。区切りが 6 つあってセグメントは 375 幅に収まらないため、残りは＋条件に置く
           chips: [
