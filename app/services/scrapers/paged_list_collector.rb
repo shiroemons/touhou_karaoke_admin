@@ -28,7 +28,8 @@ module Scrapers
       @read_items = read_items
     end
 
-    # 見つけた項目を URL ごとに 1 回だけ yield する
+    # 見つけた項目を URL ごとに 1 回だけ yield する。
+    # 取りこぼしや保存の失敗があれば、実行記録に残すのと同じ集計を返す（なければ nil）
     def collect(lists, progress: nil, status: "外部サイト取得中", range: 8..96, &save)
       @seen_urls = Set.new
       @failures = []
@@ -99,6 +100,8 @@ module Scrapers
 
       with_retry(errors: RETRYABLE_ERRORS + [IncompletePageError], on_retry: method(:recover_browser)) do
         total = items = nil
+        # 永続ブラウザは開いたページすべての通信を記録し続けるので、開く前に消す
+        browser_manager.clear_network_traffic
         browser_manager.visit(url)
         total = read_total.call(browser_manager.browser.evaluate("document.body.innerText").to_s)
         raise IncompletePageError, "#{list.label}の総件数を読み取れません: #{url}" unless total
@@ -142,6 +145,7 @@ module Scrapers
     def report_result(progress)
       failure_summary = { failed_count: @failed_count, failures: @failures, stopped: false } if @failures.any?
       Admin::ProgressReporter.report(progress:, checked_count: @seen_urls.size, **{ failure_summary: }.compact)
+      failure_summary
     end
   end
 end

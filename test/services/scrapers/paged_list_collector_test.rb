@@ -21,6 +21,8 @@ module Scrapers
         raise @current if @current.is_a?(Exception)
       end
 
+      def clear_network_traffic; end
+
       def restart
         @restart_count += 1
       end

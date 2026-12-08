@@ -45,10 +45,6 @@ class JoysoundMusicPost < ApplicationRecord
     JoysoundMusicPostFetcher.joysound_song_link_title(link)
   end
 
-  def self.joysound_artist_next_song_list_link(browser)
-    JoysoundMusicPostFetcher.joysound_artist_next_song_list_link(browser)
-  end
-
   def self.absolute_joysound_url(path)
     JoysoundMusicPostFetcher.absolute_joysound_url(path)
   end
