@@ -227,7 +227,7 @@ module Admin
 
     test 'adding a candidate by URL passes the URL to the scraper' do
       captured_url = nil
-      url = "#{Constants::Karaoke::Joysound::SEARCH_URL}/song/1"
+      url = "#{Constants::Karaoke::Joysound::SEARCH_URL}/1"
 
       with_stubbed_class_method(JoysoundSong, :fetch_joysound_song_direct, ->(url:) { captured_url = url }) do
         perform_enqueued_jobs do
@@ -244,7 +244,7 @@ module Admin
       with_stubbed_class_method(JoysoundSong, :fetch_joysound_song_direct, ->(url:) {}) do
         perform_enqueued_jobs do
           post operation_admin_joysound_songs_path(operation: 'fetch_joysound_detail'),
-               params: { operation_progress_id: progress_id, operation_fields: { joysound_url: "#{Constants::Karaoke::Joysound::SEARCH_URL}/song/1" } }
+               params: { operation_progress_id: progress_id, operation_fields: { joysound_url: "#{Constants::Karaoke::Joysound::SEARCH_URL}/1" } }
         end
       end
 
