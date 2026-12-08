@@ -1,6 +1,6 @@
 #!/bin/sh
 
-# Select an available Rails and Process Compose port and keep them in the
+# Select available Rails, PostgreSQL and Process Compose ports and keep them in the
 # ignored runtime state file so separate just recipe invocations use the same ports.
 # Also decides whether a port is held by this repository's process (owns / own-pids),
 # so every recipe judges "our services" the same way.
@@ -8,6 +8,9 @@ set -eu
 
 state_file="${DEVBOX_PORT_STATE_FILE:-.devbox/ports.env}"
 default_rails_port="${DEVBOX_RAILS_PORT:-${PORT:-3000}}"
+# PGPORT は既定値に使わない。切り替え後に入った devbox shell では切り替え先の番号が
+# 入っているため、5432 が空いても元のポートに戻らなくなる。
+default_pg_port="${DEVBOX_PG_PORT:-5432}"
 default_pc_port="${DEVBOX_PC_PORT_NUM:-53178}"
 max_port=65535
 
@@ -30,8 +33,16 @@ validate_port() {
   fi
 }
 
+# lsof は一般ユーザーで実行すると他ユーザーのプロセス（postgres ユーザーで常駐する
+# PostgreSQL など）を表示しないため、実際に接続できるかも確かめる。
 port_in_use() {
-  lsof -nP -iTCP:"$1" -sTCP:LISTEN >/dev/null 2>&1
+  lsof -nP -iTCP:"$1" -sTCP:LISTEN >/dev/null 2>&1 \
+    || accepts_connection 127.0.0.1 "$1" \
+    || accepts_connection ::1 "$1"
+}
+
+accepts_connection() {
+  bash -c ': 3<>"/dev/tcp/$0/$1"' "$1" "$2" 2>/dev/null
 }
 
 require_lsof() {
@@ -69,18 +80,33 @@ own_listener_pids() {
   done
 }
 
+# Prints the first free port at or after $1. The remaining arguments are ports already
+# chosen for our other services, which do not listen yet.
 find_free_port() {
   candidate="$1"
+  shift
+  chosen=" $* "
 
   while [ "$candidate" -le "$max_port" ]; do
-    if ! port_in_use "$candidate"; then
-      printf '%s\n' "$candidate"
-      return 0
-    fi
+    case "$chosen" in
+      *" $candidate "*) ;;
+      *)
+        if ! port_in_use "$candidate"; then
+          printf '%s\n' "$candidate"
+          return 0
+        fi
+        ;;
+    esac
     candidate=$((candidate + 1))
   done
 
   fail "空きポートが見つかりませんでした"
+}
+
+report_switch() {
+  if [ "$2" != "$3" ]; then
+    echo "$1のポート $2 は使用中のため、$3 を使用します" >&2
+  fi
 }
 
 read_state_value() {
@@ -90,16 +116,20 @@ read_state_value() {
 
 load_state() {
   rails_port=""
+  pg_port=""
   pc_port=""
 
   if [ -f "$state_file" ]; then
     rails_port="$(read_state_value RAILS_PORT)"
+    pg_port="$(read_state_value PG_PORT)"
     pc_port="$(read_state_value DEVBOX_PC_PORT_NUM)"
   fi
 
   rails_port="${rails_port:-$default_rails_port}"
+  pg_port="${pg_port:-$default_pg_port}"
   pc_port="${pc_port:-$default_pc_port}"
   validate_port "$rails_port"
+  validate_port "$pg_port"
   validate_port "$pc_port"
 }
 
@@ -109,19 +139,35 @@ write_state() {
 
   mkdir -p "$state_dir"
   umask 077
-  printf 'RAILS_PORT=%s\nDEVBOX_PC_PORT_NUM=%s\n' "$rails_port" "$pc_port" > "$state_tmp"
+  printf 'RAILS_PORT=%s\nPG_PORT=%s\nDEVBOX_PC_PORT_NUM=%s\n' "$rails_port" "$pg_port" "$pc_port" > "$state_tmp"
   mv "$state_tmp" "$state_file"
 }
 
 emit_ports() {
   printf 'RAILS_PORT=%s\n' "$rails_port"
+  printf 'PG_PORT=%s\n' "$pg_port"
   printf 'DEVBOX_PC_PORT_NUM=%s\n' "$pc_port"
   printf 'DEVBOX_PORTS_EXISTING=%s\n' "${existing:-0}"
 }
 
+select_pg_port() {
+  # このリポジトリの PostgreSQL が残っている間は、データディレクトリが使用中のため
+  # 別のポートで起動し直せない。そのポートを引き継ぎ、Rails がつながるようにする。
+  for own_port in "$pg_port" "$default_pg_port"; do
+    if [ -n "$(own_listener_pids "$own_port" 2>/dev/null)" ]; then
+      pg_port="$own_port"
+      return 0
+    fi
+  done
+
+  pg_port="$(find_free_port "$default_pg_port" "$rails_port" "$pc_port")"
+  report_switch PostgreSQL "$default_pg_port" "$pg_port"
+}
+
 select_ports() {
+  load_state
+
   if [ "$1" = reuse ]; then
-    load_state
     # This repository's Process Compose is the source of truth. While it listens, the
     # services are running even if Rails is still booting, so reuse the ports instead
     # of starting a second set. Another app answering on the Rails port does not count,
@@ -134,27 +180,19 @@ select_ports() {
   fi
 
   validate_port "$default_rails_port"
+  validate_port "$default_pg_port"
   validate_port "$default_pc_port"
-  requested_rails_port="$default_rails_port"
-  requested_pc_port="$default_pc_port"
-  rails_port="$(find_free_port "$requested_rails_port")"
-  pc_port="$(find_free_port "$requested_pc_port")"
+  rails_port="$(find_free_port "$default_rails_port")"
+  pc_port="$(find_free_port "$default_pc_port" "$rails_port")"
+  report_switch Rails "$default_rails_port" "$rails_port"
+  report_switch "Process Compose" "$default_pc_port" "$pc_port"
 
-  while [ "$pc_port" = "$rails_port" ]; do
-    pc_port="$(find_free_port "$((pc_port + 1))")"
-  done
-
+  # new は Rails だけを起動する。PostgreSQL は起動済みのものにつなぐため、選び直さない。
   if [ "$1" = reuse ]; then
+    select_pg_port
     write_state
   fi
   existing=0
-
-  if [ "$rails_port" != "$requested_rails_port" ]; then
-    echo "Railsのポート ${requested_rails_port} は使用中のため、${rails_port} を使用します" >&2
-  fi
-  if [ "$pc_port" != "$requested_pc_port" ]; then
-    echo "Process Composeのポート ${requested_pc_port} は使用中のため、${pc_port} を使用します" >&2
-  fi
 
   emit_ports
 }
@@ -184,15 +222,20 @@ case "$command" in
     validate_port "${2:-}"
     [ -n "$(own_listener_pids "$2" 2>/dev/null)" ]
     ;;
+  pg-port)
+    # Print only the PostgreSQL port, for passing PGPORT to devbox.
+    load_state
+    printf '%s\n' "$pg_port"
+    ;;
   own-pids)
-    # Print this repository's processes listening on 3000, the Rails port, 5432 and
-    # the Process Compose port.
+    # Print this repository's processes listening on 3000, the Rails port, 5432, the
+    # PostgreSQL port and the Process Compose port.
     require_lsof
     load_state
-    own_listener_pids 3000 "$rails_port" 5432 "$pc_port"
+    own_listener_pids 3000 "$rails_port" 5432 "$pg_port" "$pc_port"
     ;;
   *)
-    echo "使い方: $0 {read|select|new|clear|owns <port>|own-pids}" >&2
+    echo "使い方: $0 {read|select|new|clear|owns <port>|pg-port|own-pids}" >&2
     exit 2
     ;;
 esac
