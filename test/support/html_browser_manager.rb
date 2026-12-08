@@ -1,7 +1,8 @@
 # frozen_string_literal: true
 
 # BrowserManager の代わりに、URL ごとに決めた HTML を返す。pages にない URL は fallback を返す。
-# HTML の配列を渡すと、開くたびに次の HTML を返す（最後の HTML は繰り返す）。redirects は、開くと別の URL へ移る URL
+# HTML の配列を渡すと、開くたびに次の HTML を返す（最後の HTML は繰り返す）。redirects は、開くと別の URL へ移る URL。
+# HTML の代わりに例外を渡すと、開いたときにその例外を上げる。DeadBrowserError のあとは、close か restart をするまで開けない
 class HtmlBrowserManager
   attr_reader :visits, :closed, :current_url
 
@@ -15,10 +16,16 @@ class HtmlBrowserManager
   def with_browser = yield(self)
 
   def visit(url)
+    raise Ferrum::DeadBrowserError if @dead
+
     visits << url
     @current_url = @redirects.fetch(url, url)
     responses = Array(@pages.fetch(url) { @fallback || raise(KeyError, "想定していない URL: #{url}") })
-    @document = Nokogiri::HTML(responses[[visits.count(url), responses.size].min - 1])
+    response = responses[[visits.count(url), responses.size].min - 1]
+    @dead = response.is_a?(Ferrum::DeadBrowserError)
+    raise response if response.is_a?(Exception)
+
+    @document = Nokogiri::HTML(response)
   end
 
   def clear_network_traffic; end
@@ -54,7 +61,12 @@ class HtmlBrowserManager
   def at_css(selector) = find(selector)
 
   def close
+    @dead = false
     @closed = true
+  end
+
+  def restart
+    @dead = false
   end
 
   def quit = close

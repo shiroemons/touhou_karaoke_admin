@@ -52,7 +52,8 @@ module Scrapers
 
     # JOYSOUNDの楽曲ページをスクレイピング
     def scrape_song_page(url)
-      with_retry do
+      # 落ちた Chrome を手放し、次の with_browser で起動し直す（永続ブラウザは残りの曲でも使い回すため）
+      with_retry(on_retry: ->(error, _count) { browser_manager.close if error.is_a?(Ferrum::DeadBrowserError) }) do
         browser_manager.with_browser do |_browser|
           browser_manager.clear_network_traffic
           browser_manager.visit(url)
