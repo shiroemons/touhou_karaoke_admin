@@ -2,6 +2,9 @@ require 'application_system_test_case'
 
 # アーティストの一覧で行を選び、サークルをまとめて付けるところを、実際のブラウザで通す
 class AdminBulkCirclesTest < ApplicationSystemTestCase
+  # 空の DB でも、ダイアログを開くと候補が出るように
+  setup { Circle.create!(name: '候補検証のサークル') }
+
   test 'the chosen artists get a new circle without leaving the list' do
     artists = %w[一 二 三].map { |name| create_display_artist(name: "まとめて検証 #{name}") }
     visit admin_display_artists_path(q: 'まとめて検証')
@@ -9,10 +12,8 @@ class AdminBulkCirclesTest < ApplicationSystemTestCase
 
     choose_row(artists[0])
     choose_row(artists[1])
-    within('.selection-bar') do
-      assert_text '2件を選択中'
-      click_on 'サークルを付ける'
-    end
+    assert_selector '.selection-bar', text: '2件を選択中'
+    open_dialog
 
     within('dialog#admin-bulk-dialog[open]') do
       assert_text '付けるアーティスト（2件）'
@@ -36,6 +37,26 @@ class AdminBulkCirclesTest < ApplicationSystemTestCase
     assert_no_selector 'tr[data-admin-record] input:checked'
     assert_current_path admin_display_artists_path(q: 'まとめて検証')
     assert_equal artists.first(2).map(&:id).sort, Circle.find_by!(name: 'まとめて検証のサークル').display_artists.ids.sort
+  end
+
+  # 候補は検索欄とボタンの間に出る。押し始めに候補が閉じると、ボタンが動いて、押したことにならない
+  test 'the buttons work on the first press while the candidates are shown' do
+    artist = create_display_artist(name: 'まとめて検証 一')
+    visit admin_display_artists_path(q: 'まとめて検証')
+    choose_row(artist)
+
+    open_dialog
+    press_slowly(find_button('キャンセル'))
+    assert_no_selector 'dialog#admin-bulk-dialog[open]'
+
+    open_dialog
+    within('dialog#admin-bulk-dialog[open]') do
+      press_slowly(find_button('サークルを付ける'))
+      assert_selector '#admin-bulk-error', text: '付けるサークルを、候補から選んでください。'
+      assert_no_selector '[role=option]'
+      click_on 'キャンセル'
+    end
+    assert_no_selector 'dialog#admin-bulk-dialog[open]'
   end
 
   test 'the header checkbox chooses every row, and new results start with nothing chosen' do
@@ -67,8 +88,7 @@ class AdminBulkCirclesTest < ApplicationSystemTestCase
     assert_selector '.selection-bar', text: '1件を選択中'
     assert_selector "tr[data-admin-record='#{artist.id}'] input:checked"
 
-    within('.selection-bar') { click_on 'サークルを付ける' }
-    assert_selector 'dialog#admin-bulk-dialog[open]'
+    open_dialog
     refresh_page
     within('dialog#admin-bulk-dialog[open]') { click_on 'キャンセル' }
     # ダイアログが中途半端に閉じると、ページ全体が押せなくなる
@@ -85,7 +105,7 @@ class AdminBulkCirclesTest < ApplicationSystemTestCase
     Circle.create!(name: 'まとめて検証のサークル')
     visit admin_display_artists_path(q: 'まとめて検証')
     choose_row(artist)
-    within('.selection-bar') { click_on 'サークルを付ける' }
+    open_dialog
     within('dialog#admin-bulk-dialog[open]') do
       # CI の DB には初期データのサークルがあり、検索しないと候補の先頭に出ない
       fill_in 'admin-circle-search', with: 'まとめて検証のサークル'
@@ -119,27 +139,34 @@ class AdminBulkCirclesTest < ApplicationSystemTestCase
     checkbox.send_keys(:space)
     assert_selector '.selection-bar', text: '1件を選択中'
     checkbox.send_keys(:enter)
+    assert_selector 'dialog#admin-bulk-dialog[open] [role=option]'
     within('dialog#admin-bulk-dialog[open]') do
       assert_selector '#admin-bulk-error', exact_text: '', visible: :all
       click_on 'キャンセル'
     end
     assert_no_selector 'html[data-submitted]'
 
-    # 選択を解除すると、バーにあったフォーカスは最後に選んだ行へ戻る
-    click_on '選択解除'
-    assert_equal artist.id, page.evaluate_script('document.activeElement.value')
+    # 選択を解除すると、フォーカスは最後に選んだ行にある。「Enter でも開けます」が出ていても、1 回目で押せる
+    [->(button) { press_slowly(button) }, ->(button) { button.send_keys(:enter) }].each do |press|
+      assert_selector '.selection-hint'
+      press.call(find_button('選択解除'))
+      assert_no_selector '.selection-bar'
+      assert_equal artist.id, page.evaluate_script('document.activeElement.value')
+      checkbox.send_keys(:space)
+      assert_selector '.selection-bar', text: '1件を選択中'
+    end
     assert_empty artist.reload.circles
   end
 
-  # 送っている間は、押したボタンが無効になってフォーカスが外れる。ブラウザは、続けて押した 2 回目の Esc では cancel を止めさせない
+  # キーで送ると、押したボタンが無効になってフォーカスが外れる。ブラウザは、続けて押した 2 回目の Esc では cancel を止めさせない
   test 'escape does not close the dialog while the form is being sent' do
     artist = create_display_artist(name: 'まとめて検証 一')
     visit admin_display_artists_path(q: 'まとめて検証')
     choose_row(artist)
-    within('.selection-bar') { click_on 'サークルを付ける' }
+    open_dialog
     fail_next_post("new Promise((resolve) => { window.answer = () => resolve(new Response('', { status: 500 })) })")
     within('dialog#admin-bulk-dialog[open]') do
-      click_on 'サークルを付ける'
+      find_button('サークルを付ける').send_keys(:enter)
       assert_button 'キャンセル', disabled: true
     end
 
@@ -157,7 +184,7 @@ class AdminBulkCirclesTest < ApplicationSystemTestCase
     Circle.create!(name: 'まとめて検証のサークル')
     visit admin_display_artists_path(q: 'まとめて検証')
     choose_row(artist)
-    within('.selection-bar') { click_on 'サークルを付ける' }
+    open_dialog
     fill_in 'admin-circle-search', with: 'まとめて検証のサークル'
     assert_selector '[role=option]', text: 'まとめて検証のサークル'
 
@@ -172,6 +199,17 @@ class AdminBulkCirclesTest < ApplicationSystemTestCase
   # 行を押すと詳細へ移るので、チェックのセルだけが選択になることも確かめている
   def choose_row(artist)
     find("tr[data-admin-record='#{artist.id}'] .select-cell label").click
+  end
+
+  # 候補は少し遅れて出て、ボタンを下へ動かす。出そろうまで待つ
+  def open_dialog
+    within('.selection-bar') { click_on 'サークルを付ける' }
+    assert_selector 'dialog#admin-bulk-dialog[open] [role=option]'
+  end
+
+  # 人が押すときのように、押してから離すまでに間をあける
+  def press_slowly(button)
+    page.driver.browser.action.move_to(button.native).pointer_down(:left).pause(duration: 0.1).pointer_up(:left).perform
   end
 
   # ダイアログで保存したあとに、サーバーが返すのと同じ読み直し

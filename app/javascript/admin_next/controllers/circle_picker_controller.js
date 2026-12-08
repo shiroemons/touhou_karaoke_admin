@@ -191,7 +191,7 @@ export default class extends Controller {
     active.scrollIntoView?.({ block: "nearest" })
   }
 
-  // 候補を押しても、検索欄からフォーカスを外さない
+  // 候補や、候補の下にあるボタンを押しても、検索欄からフォーカスを外さない
   keepFocus(event) {
     event.preventDefault()
   }
