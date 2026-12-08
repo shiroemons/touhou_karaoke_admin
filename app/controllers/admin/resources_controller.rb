@@ -124,6 +124,9 @@ module Admin
         return
       end
 
+      # 選んで実行したら、一覧へ戻す（操作ページに戻すと、外したものがまたチェックの入った状態で並び、続けて押すと付いてしまう）
+      return redirect_to(admin_index_return_path(@resource), status: :see_other, notice: result.message) if @operation.targets
+
       redirect_back_or_to admin_resources_path(@resource), notice: result.message
     rescue OperationRunner::InputError, ArgumentError => e
       redirect_back_or_to admin_resources_path(@resource), alert: flash_text(Admin::ErrorMessage.user_facing(e.message, preserve_unknown: true))
@@ -168,10 +171,11 @@ module Admin
       ]
     end
 
-    # 操作ページ。実行した直後はその進捗を、一覧の条件で絞る操作は対象の条件と件数を出す
+    # 操作ページ。実行した直後はその進捗を、対象を選ぶ操作は対象の並びを、一覧の条件で絞る操作は対象の条件と件数を出す
     def prepare_operation_page
       progress_id = scalar_param(:operation_progress_id)
       @operation_progress = RunProgress.new(progress_id, OperationProgress.read(progress_id)) if OperationProgress.known?(progress_id)
+      @targets = @operation.targets&.call
       return unless @operation.selection == :list
 
       # 一覧に残した条件を、件数と条件の文で見せる（一覧で打った直後に開くと 1 つ前の条件のことがあるので、中身を出す）

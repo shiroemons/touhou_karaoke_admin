@@ -42,13 +42,9 @@ module Admin
               '先頭の名前からサークルを紐づけ',
               handler: :link_leading_name_circles,
               group: 'サークル',
-              response: :download,
-              description: "サークルのないアーティストのうち、先頭の名前（「feat.」「×」「&」「（」などの前まで）が「#{LeadingNameCircle::NAMES.join('」「')}」のものに、同じ名前のサークルを紐づけます。" \
-                           '手でサークルを外したものも対象になります。',
-              confirmation: 'サークルのないアーティストに、先頭の名前と同じサークルを紐づけます。実行しますか？',
-              inputs: [
-                { name: :dry_run, label: 'プレビューのみ', description: '紐づけず対象をTSVで確認する', type: :checkbox, checked: true, required: false }
-              ]
+              description: 'サークル未設定のアーティストのうち、先頭の名前（「feat.」「×」「&」「（」などの前まで）が登録済みのサークルと同じものです。' \
+                           '新しいサークルは作りません。付けたくないものは、チェックを外してから実行してください。',
+              targets: -> { LeadingNameCircle.candidates }
             ),
             operation('URLを検証', handler: :validate_display_artist_urls, group: '検証・削除', response: :download, confirmation: 'アーティストURLを検証します。実行しますか？'),
             operation(

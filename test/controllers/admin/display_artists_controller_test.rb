@@ -287,46 +287,66 @@ module Admin
       assert_select '[data-admin-flash="notice"]', text: /TSVは出力していません/
     end
 
-    test 'the leading-name circle page previews by default and says that removed circles come back' do
+    test 'the leading-name circle page lists every candidate checked, for any registered circle' do
+      lost_word = create_display_artist(name: '東方LostWord feat.ランコ', karaoke_type: 'JOYSOUND')
+      buta = create_display_artist(name: '豚乙女 × ランコ')
+      linked = create_display_artist(name: '豚乙女')
+      create_display_artist(name: '登録のないサークル feat.ランコ')
+      Circle.create!(name: '東方LostWord')
+      linked.circles << Circle.create!(name: '豚乙女')
+
       get operation_admin_display_artists_path(operation: 'link_leading_name_circles')
 
       assert_response :success
-      assert_select '[data-admin-operation="link_leading_name_circles"] p', text: /「東方LostWord」のもの.*手でサークルを外したものも対象になります。/
-      assert_select 'input[type="checkbox"][name="operation_fields[dry_run]"][checked="checked"]'
-      assert_confirmation_prompt 'button[type="submit"]', 'サークルのないアーティストに、先頭の名前と同じサークルを紐づけます。実行しますか？'
+      assert_equal [lost_word, buta].map(&:id).sort, css_select('input[name="target_ids[]"][checked]').pluck('value').sort
+      assert_select "tr[data-admin-target=\"#{lost_word.id}\"]", text: /東方LostWord feat\.ランコ.*東方LostWord/m
+      assert_select "tr[data-admin-target=\"#{buta.id}\"]", text: /豚乙女 × ランコ.*豚乙女/m
+      assert_select 'button[type="submit"]', text: /実行する（2件）/
+      assert_select 'form.checklist [data-turbo-confirm], input[name="operation_fields[dry_run]"]', 0
     end
 
-    test 'the leading-name circle operation previews every target, then links them and keeps the log' do
-      # サークルを登録する前からあるアーティスト（登録のときには付かなかった）
-      targets = ['東方LostWord feat.ランコ', '東方LostWord feat.めらみぽっぷ'].map { |name| create_display_artist(name:) }
-      other = create_display_artist(name: '東方LostWordなんとか')
-      circle = Circle.create!(name: '東方LostWord')
+    test 'the leading-name circle operation links only the checked artists, keeps the log and returns to the list' do
+      checked, unchecked, changed = %w[ランコ めらみぽっぷ いずみん].map { |singer| create_display_artist(name: "豚乙女 feat.#{singer}") }
+      other = create_display_artist(name: '豚乙女なんとか')
+      circle = Circle.create!(name: '豚乙女')
+      manual = Circle.create!(name: '手で選んだサークル')
+      get admin_display_artists_path(q: '豚乙女')
+      # ページを開いたあとに、手でサークルを付けた
+      changed.circles << manual
+
+      # 対象でないアーティストの ID が来ても、付けない。名前からサークルを作ることもない
+      assert_no_difference -> { Circle.count } do
+        post operation_admin_display_artists_path(operation: 'link_leading_name_circles'), params: { target_ids: [checked.id, changed.id, other.id] }
+      end
+
+      assert_redirected_to admin_display_artists_path(q: '豚乙女')
+      follow_redirect!
+      assert_select '[data-admin-flash="notice"]', text: '1件のアーティストにサークルを紐づけました。2件は、ページを開いたあとに対象から外れたので、変えていません。'
+      assert_equal [checked], circle.display_artists.to_a
+      assert_empty unchecked.reload.circles
+      assert_equal [manual], changed.reload.circles.to_a
+      assert_equal [[checked.id, 'Anonymous user']], ChangeLog.where(resource_key: 'display_artist').pluck(:record_id, :actor_name)
+    end
+
+    test 'the leading-name circle operation links nothing when nothing is checked' do
+      create_display_artist(name: '豚乙女 feat.ランコ')
+      Circle.create!(name: '豚乙女')
 
       assert_no_difference -> { DisplayArtistsCircle.count } do
-        post operation_admin_display_artists_path(operation: 'link_leading_name_circles'), params: { operation_fields: { dry_run: '1' } }
+        post operation_admin_display_artists_path(operation: 'link_leading_name_circles')
       end
-      rows = CSV.parse(response.body.dup.force_encoding('UTF-8'), col_sep: "\t", headers: true)
-      assert_equal targets.map(&:name).sort, rows['name'].sort
-      assert_equal ['東方LostWord'], rows['circle'].uniq
 
-      post operation_admin_display_artists_path(operation: 'link_leading_name_circles'), params: { operation_fields: { dry_run: '0' } }
       follow_redirect!
-
-      assert_select '[data-admin-flash="notice"]', text: '先頭の名前からサークルを紐づけました。紐づけ件数: 2件。'
-      assert_equal targets.map(&:id).sort, circle.display_artists.ids.sort
-      assert_empty other.reload.circles
-      assert_equal ['Anonymous user'], ChangeLog.where(resource_key: 'display_artist', record_id: targets.map(&:id)).pluck(:actor_name).uniq
+      assert_select '[data-admin-flash="alert"]', text: /アーティストが選ばれていません。/
     end
 
-    test 'the leading-name circle operation does nothing without the circle' do
-      create_display_artist(name: '東方LostWord feat.ランコ')
+    test 'the leading-name circle page says so when there is no candidate' do
+      create_display_artist(name: '登録のないサークル feat.ランコ')
 
-      assert_no_difference [-> { DisplayArtistsCircle.count }, -> { Circle.count }] do
-        post operation_admin_display_artists_path(operation: 'link_leading_name_circles'), params: { operation_fields: { dry_run: '0' } }
-      end
+      get operation_admin_display_artists_path(operation: 'link_leading_name_circles')
 
-      follow_redirect!
-      assert_select '[data-admin-flash="notice"]', text: '紐づけ対象のアーティストはありませんでした。'
+      assert_select '[data-admin-empty]', text: 'いま対象になるものはありません。'
+      assert_select 'form.checklist', 0
     end
 
     test 'the DAM reading operation hands off to the DAM artist URL fetcher and returns to its page with the progress' do

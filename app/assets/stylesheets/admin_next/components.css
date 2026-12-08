@@ -795,6 +795,43 @@
     position: absolute;
   }
 
+  /* 対象を選んで実行する表（admin/records/_operation_targets）。パネルの端まで広げ、実行のボタンは画面の下に留める
+     （最後の行まで下りなくても、外したらすぐ押せるように）。外した行は文字を薄くして、付かないことを見せる */
+  .checklist {
+    --checklist-padding: 1rem; /* panel-section の左右の余白 */
+    border-block-start: 1px solid var(--color-base-300);
+    margin: 1rem calc(-1 * var(--checklist-padding)) -1rem;
+  }
+
+  @media (width >= 48rem) {
+    .checklist {
+      --checklist-padding: 1.5rem;
+    }
+  }
+
+  .checklist label {
+    cursor: pointer;
+  }
+
+  .checklist tbody tr:has(input:not(:checked)) :is(label, .kind-badge) {
+    color: var(--color-muted);
+  }
+
+  .checklist-actions {
+    align-items: center;
+    background: var(--color-base-100);
+    border-block-start: 1px solid var(--color-base-300);
+    border-end-end-radius: var(--radius-box);
+    border-end-start-radius: var(--radius-box);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    inset-block-end: 0;
+    padding: 0.75rem var(--checklist-padding);
+    position: sticky;
+    z-index: 5;
+  }
+
   /* 横に流れる表の包み。中身は表 1 つだけにする（flex なので、ほかの要素は表の横に並ぶ）。端の向こうに列が続くときだけ、
      その端に影を出す（入力が端まで続くので fade ではなく影）。影は両端の疑似要素を sticky で表示域の端に留め、スクロールの
      位置で濃くする。スクロールで動くアニメーションに対応していないブラウザでは出さない（付けると一瞬で終わって出たままになる。
@@ -1013,5 +1050,11 @@
     .record-table .row-link {
       font-weight: 600;
     }
+  }
+
+  /* 対象を選ぶ表のチェックの列。左端を、パネルの文章にそろえる */
+  .checklist .checklist-check {
+    inline-size: calc(var(--checklist-padding) + 2rem);
+    padding-inline: var(--checklist-padding) 0;
   }
 }

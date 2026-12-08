@@ -158,6 +158,10 @@ module Admin
         builder.send(:operation, '一覧の条件で書き出す', async: true, selection: :list)
       end
 
+      assert_raises(ArgumentError) do
+        builder.send(:operation, '選んだ対象だけ書き換える', async: true, targets: -> { [] })
+      end
+
       # 旧一覧の選択（:required）はもうない。黙って :none として動かさない
       assert_raises(ArgumentError) do
         builder.send(:operation, '選んだ行だけ書き出す', selection: :required)

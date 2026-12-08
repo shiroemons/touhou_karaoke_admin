@@ -4,7 +4,6 @@ module Admin
   module Operations
     class DisplayArtistOperation < BaseOperation
       DISPLAY_ARTIST_EXPORT_COLUMNS = %w[id name karaoke_type url].freeze
-      LEADING_NAME_CIRCLE_COLUMNS = %w[id name karaoke_type circle].freeze
 
       def initialize(params:, actor_name:)
         super()
@@ -12,20 +11,20 @@ module Admin
         @actor_name = actor_name
       end
 
-      # 登録のときに付ける（DisplayArtist#link_leading_name_circle）前からあるアーティストに、同じルールで付ける。
-      # プレビューは、対象の名前を全部 TSV で返す（通知に並べると、Cookie に残す分の上限を超える）
+      # 操作ページでチェックの残ったアーティストに、先頭の名前と同じサークルを付ける。
+      # ページを開いたあとにサークルが付いたアーティストは、選ばれていても変えない
       def link_leading_name_circles
-        targets = leading_name_circle_targets
-        return message('紐づけ対象のアーティストはありませんでした。') if targets.empty?
-        return download(generate_leading_name_circles_tsv(targets), 'preview_leading_name_circles.tsv') if dry_run?
+        ids = Array(@params[:target_ids]).map(&:to_s).uniq
+        raise OperationRunner::InputError, 'アーティストが選ばれていません。' if ids.empty?
 
+        selected = LeadingNameCircle.candidates.select { |candidate| ids.include?(candidate.artist.id.to_s) }
         # 1 件ずつ押さえて確かめ直すのは本質的に逐次なので、N+1 検知の対象外にする
         linked_count = NPlusOneDetection.pause do
-          targets.count { |artist, circle| DisplayArtistCircles.new(artist, actor_name: @actor_name).link_if_empty(circle) }
+          selected.count { |candidate| DisplayArtistCircles.new(candidate.artist, actor_name: @actor_name).link_if_empty(candidate.circle) }
         end
-        skipped_count = targets.size - linked_count
-        skipped_note = skipped_count.positive? ? "#{skipped_count}件は、紐づける直前にサークルが付いたか、すでになかったので、そのままにしました。" : ''
-        message("先頭の名前からサークルを紐づけました。紐づけ件数: #{linked_count}件。#{skipped_note}")
+        skipped_count = ids.size - linked_count
+        skipped_note = "#{skipped_count}件は、ページを開いたあとに対象から外れたので、変えていません。" if skipped_count.positive?
+        message("#{linked_count}件のアーティストにサークルを紐づけました。#{skipped_note}")
       end
 
       def validate_display_artist_urls(progress: nil)
@@ -90,22 +89,6 @@ module Admin
       end
 
       private
-
-      # [アーティスト, 付けるサークル] の組。サークルが登録されていない名前は対象にしない
-      def leading_name_circle_targets
-        circles = LeadingNameCircle::NAMES.index_with { |name| Circle.find_same_name(name) }
-        DisplayArtist.where.missing(:circles).order(:name, :id).filter_map do |artist|
-          circle = circles[LeadingNameCircle.name_for(artist.name)]
-          [artist, circle] if circle
-        end
-      end
-
-      def generate_leading_name_circles_tsv(targets)
-        CSV.generate(col_sep: "\t") do |csv|
-          csv << LEADING_NAME_CIRCLE_COLUMNS
-          targets.each { |artist, circle| csv << [artist.id, artist.name, artist.karaoke_type, circle.name] }
-        end
-      end
 
       def generate_display_artists_tsv(records)
         CSV.generate(col_sep: "\t") do |csv|

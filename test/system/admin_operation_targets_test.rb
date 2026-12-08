@@ -1,0 +1,31 @@
+require 'application_system_test_case'
+
+class AdminOperationTargetsTest < ApplicationSystemTestCase
+  setup do
+    @artists = %w[いずみん めらみぽっぷ ランコ].map { |singer| create_display_artist(name: "豚乙女 feat.#{singer}") }
+    @circle = Circle.create!(name: '豚乙女')
+  end
+
+  test 'unchecked rows are left out, and the button tells how many will be linked' do
+    visit operation_admin_display_artists_path(operation: 'link_leading_name_circles')
+    assert_button '実行する（3件）'
+
+    # 名前を押しても、行のほかの場所を押しても外れる
+    find('label', text: '豚乙女 feat.めらみぽっぷ').click
+    assert_button '実行する（2件）'
+    assert page.evaluate_script("document.querySelector('[data-checklist-target=all]').indeterminate")
+
+    # 一部だけのときに見出しを押すと全部に戻り、もう一度押すと全部外れる
+    find('[aria-label="すべて選ぶ"]').click
+    assert_button '実行する（3件）'
+    find('[aria-label="すべて選ぶ"]').click
+    assert_button '実行する（0件）', disabled: true
+
+    find('label', text: '豚乙女 feat.ランコ').click
+    click_button '実行する（1件）'
+
+    assert_text '1件のアーティストにサークルを紐づけました。'
+    assert_current_path admin_display_artists_path
+    assert_equal [@artists.last], @circle.display_artists.to_a
+  end
+end
