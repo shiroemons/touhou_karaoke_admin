@@ -101,6 +101,31 @@ module Scrapers
       assert JoysoundMusicPost.exists?(artist: '描画前')
     end
 
+    test 'reads the music post artist page again when the reading is not shown yet' do
+      create_music_posts('描画待ち')
+      artist_url = 'https://www.joysound.com/web/search/artist/1'
+
+      _manager, reports = register_artists(
+        search_url('描画待ち') => search_page('描画待ち' => 1),
+        artist_url => [EMPTY_PAGE, artist_page('描画待ち', '(ビョウガマチ)')]
+      )
+
+      assert_equal [%w[描画待ち ビョウガマチ]], DisplayArtist.music_post.pluck(:name, :name_reading)
+      assert(reports.none? { |report| report.key?(:failure_summary) })
+    end
+
+    test 'registers a music post artist without a reading and reports that the reading is missing' do
+      create_music_posts('読みなし')
+      artist_url = 'https://www.joysound.com/web/search/artist/1'
+
+      _manager, reports = register_artists(search_url('読みなし') => search_page('読みなし' => 1), artist_url => artist_page('読みなし', nil))
+
+      assert_equal [['読みなし', artist_url, '']], DisplayArtist.music_post.pluck(:name, :url, :name_reading)
+      summary = reports.last[:failure_summary]
+      assert_equal 1, summary[:failed_count]
+      assert_equal 'うたスキアーティストの読みを読み取れません: 読みなし', summary[:failures].sole[:error]
+    end
+
     test 'restarts a crashed browser while registering music post artists' do
       create_music_posts('該当なし')
 
