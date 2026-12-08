@@ -1,6 +1,6 @@
 <% title = admin_page_title(@operation.label) %>
 <% content_for :breadcrumbs do %>
-  <li><%= link_to @resource.label, admin_index_return_path(@resource) %></li>
+  <li><%= link_to @resource.label, admin_index_return_path(@resource, @record) %></li>
   <% if @record %><li><%= link_to admin_record_title(@resource, @record), admin_resource_path(@resource, @record) %></li><% end %>
   <li aria-current="page"><%= title %></li>
 <% end %>
@@ -80,7 +80,7 @@
                        data: { turbo_confirm: @operation.confirmation, admin_confirm_detail: (@operation.description if @operation.confirmation) }.compact do %>
           <%= admin_icon(export_only ? "download" : "play") %><%= export_only ? "書き出す" : "実行する" %>
         <% end %>
-        <%= link_to "一覧へ戻る", admin_index_return_path(@resource), class: "btn btn-ghost" %>
+        <%= link_to "一覧へ戻る", admin_index_return_path(@resource, @record), class: "btn btn-ghost" %>
       </div>
     <% end %>
   </section>

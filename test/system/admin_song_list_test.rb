@@ -77,6 +77,21 @@ class AdminSongListTest < ApplicationSystemTestCase
     assert_scroll_position list_position
   end
 
+  # 「一覧へ戻る」は、見ていた行へ戻す。上に留めたヘッダーに隠れず、キーボードの続きもその行から始まる
+  test 'the link back to the list returns to the row' do
+    Prosopite.pause { 60.times { |i| create_song(title: format('並びの曲 %02d', i)) } }
+    visit admin_songs_path
+    title, row = page.evaluate_script("[...document.querySelectorAll('a.row-link')].map((link) => [link.textContent.trim(), link.closest('tr').id])[30]")
+
+    click_on title
+    assert_selector 'h1', text: title
+    click_on '一覧へ戻る'
+
+    assert_active_element "##{row}"
+    top = "document.getElementById('#{row}').getBoundingClientRect().top - document.querySelector('.app-header').getBoundingClientRect().bottom"
+    assert_in_delta 0, eventually_script(top) { |value| value.abs <= 1 }, 1
+  end
+
   test 'a chip or a sort pressed from the keyboard keeps the focus after the results change' do
     visit admin_songs_path
 

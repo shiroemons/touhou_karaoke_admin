@@ -187,7 +187,7 @@ module Admin
         assert_select 'a[href=?]', admin_songs_path(filters: { display_artist_id: artist.id }), text: /配信曲で見る/
         assert_select 'li', 2
       end
-      assert_select 'nav[aria-label="現在地"] a[href=?]', admin_display_artists_path(q: '詳細')
+      assert_select 'nav[aria-label="現在地"] a[href=?]', admin_display_artists_path(q: '詳細', anchor: "record-#{artist.id}")
       assert_select 'a[href=?]', edit_admin_display_artist_path(artist)
     end
 

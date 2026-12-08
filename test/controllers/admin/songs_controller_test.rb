@@ -320,7 +320,7 @@ module Admin
         assert_select 'dt', text: 'YouTube'
         assert_select 'a[href="https://youtube.example/v"][rel="noopener"]'
       end
-      assert_select 'nav[aria-label="現在地"] a[href=?]', admin_songs_path(q: '詳細')
+      assert_select 'nav[aria-label="現在地"] a[href=?]', admin_songs_path(q: '詳細', anchor: "record-#{song.id}")
       # 外部リンクの編集は、外部リンクの欄から入る（見出しの下に置くと、読み取り専用の配信ページ URL を直すボタンに見える）
       assert_select '[data-admin-detail-services] a[href=?]', edit_admin_song_path(song), text: /外部リンクを編集/
       assert_select 'a[href=?]', edit_admin_song_path(song), count: 1

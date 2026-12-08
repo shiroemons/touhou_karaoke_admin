@@ -620,7 +620,7 @@ module Admin
       get admin_songs_path, params: { q: 'あ' * 200 }
       get admin_song_path(@song)
 
-      assert_select 'a[href=?]', admin_songs_path, text: '一覧へ戻る'
+      assert_select 'a[href=?]', admin_songs_path(anchor: "record-#{@song.id}"), text: '一覧へ戻る'
     end
 
     test 'only the three most recent lists keep their conditions' do
@@ -630,9 +630,9 @@ module Admin
       end
 
       get admin_song_path(@song)
-      assert_select 'a[href=?]', admin_songs_path, text: '一覧へ戻る'
+      assert_select 'a[href=?]', admin_songs_path(anchor: "record-#{@song.id}"), text: '一覧へ戻る'
       get admin_circle_path(@circle)
-      assert_select 'a[href=?]', admin_circles_path(q: 'x'), text: '一覧へ戻る'
+      assert_select 'a[href=?]', admin_circles_path(q: 'x', anchor: "record-#{@circle.id}"), text: '一覧へ戻る'
     end
 
     test 'deleting a record returns to the list it came from' do

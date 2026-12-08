@@ -4,6 +4,8 @@
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
+    /* ページの中の場所（「一覧へ戻る」の行など）へ移るとき、上に留めたヘッダーに隠れないようにする */
+    scroll-padding-block-start: var(--header-height);
   }
 
   .app-body {
@@ -559,6 +561,8 @@
   /* 一覧の行: タイトルのリンクを行ぜんぶに広げる。行の中のほかのリンク（未紐付けなど）は row-action で上に出す */
   .record-table tbody tr { position: relative; }
   .record-table tbody tr:hover { background: var(--color-row-hover); }
+  /* 「一覧へ戻る」で戻った行。線を外に出すと、表の包みで切れる */
+  .record-table tbody tr:focus-visible { outline-offset: -2px; }
   .row-link::after { content: ""; position: absolute; inset: 0; }
   .row-link:focus-visible { outline: none; }
   .row-link:focus-visible::after { outline: 2px solid var(--color-primary); outline-offset: -2px; }

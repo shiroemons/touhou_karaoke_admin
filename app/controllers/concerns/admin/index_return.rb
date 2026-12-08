@@ -11,7 +11,7 @@ module Admin
     MAX_RESOURCES = 3
 
     included do
-      helper_method :admin_index_return_path
+      helper_method :admin_index_return_path, :admin_record_anchor
     end
 
     private
@@ -24,10 +24,17 @@ module Admin
       session[:admin_index] = stored.to_a.last(MAX_RESOURCES).to_h
     end
 
-    def admin_index_return_path(resource)
+    # record を渡すと、一覧のその行へ戻す（Turbo が行へ動かしてフォーカスを当てる）。行が一覧から外れていれば、先頭が出る
+    def admin_index_return_path(resource, record = nil)
       query = session.dig(:admin_index, resource.key.to_s)
       path = admin_resources_path(resource)
-      query.present? ? "#{path}?#{query}" : path
+      path = "#{path}?#{query}" if query.present?
+      record ? "#{path}##{admin_record_anchor(record)}" : path
+    end
+
+    # 一覧の行の id
+    def admin_record_anchor(record)
+      "record-#{record.id}"
     end
 
     # 残してある一覧の条件を引数の形で（一覧の条件で絞る操作の対象に使う）
