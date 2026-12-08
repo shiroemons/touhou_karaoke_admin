@@ -2,6 +2,8 @@ class DamArtistUrl < ApplicationRecord
   validates :url, presence: true
   validates :url, uniqueness: true
 
+  normalizes :url, with: ->(url) { TrackingQuery.remove(url) }
+
   def self.fetch_dam_artist(progress: nil)
     records = DamArtistUrl.all
     total_count = records.count
