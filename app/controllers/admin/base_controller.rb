@@ -14,6 +14,10 @@ module Admin
 
     layout 'admin_next'
 
+    # iframe で読み込めるのは、埋め込みとプレビューの相手だけ（Admin::LinkPreview が src を組む相手）。
+    # ほかの種類（スクリプトなど）は縛らない
+    content_security_policy { |policy| policy.frame_src(*LinkPreview::FRAME_HOSTS.map { |host| "https://#{host}" }) }
+
     helper_method :current_user, :admin_update_status, :admin_metric_counter
 
     before_action :authenticate_admin

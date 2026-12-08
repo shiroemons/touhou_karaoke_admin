@@ -65,11 +65,9 @@ module SongServiceUrl
   end
 
   def youtube_music(url)
-    rewrite(url) do |uri, segments|
-      next unless uri.host == 'music.youtube.com' && segments == ['watch']
-
-      video_id = query_value(uri, 'v')
-      next unless video_id&.match?(VideoId::YOUTUBE_ID)
+    rewrite(url) do |uri|
+      video_id = VideoId.youtube_music_in(uri)
+      next unless video_id
 
       album_list = query_value(uri, 'list')
       album_list = nil unless album_list&.match?(YOUTUBE_MUSIC_ALBUM_LIST)

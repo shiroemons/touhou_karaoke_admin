@@ -8,3 +8,7 @@ selectors:
     song_title: "p"
     platform_item: "li"
     error: "main"
+  # 楽曲・アーティストのページの見出し（外部リンクのプレビュー）
+  page_heading:
+    title: "h1"
+    artist_reading: "div:has(> h1) + p"

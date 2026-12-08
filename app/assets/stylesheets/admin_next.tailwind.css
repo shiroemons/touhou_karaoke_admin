@@ -11,8 +11,10 @@
 @source "../../views/admin/karaoke_song_bulk_edits";
 @source "../../views/admin/karaoke_song_delivery_url_bulk_edits";
 @source "../../views/admin/original_usages";
+@source "../../views/admin/joysound_previews";
 @source "../../helpers/admin/ui_helper.rb";
 @source "../../helpers/admin/records_helper.rb";
+@source "../../helpers/admin/link_previews_helper.rb";
 @source "../../helpers/admin/original_usages_helper.rb";
 @source "../../javascript/admin_next";
 

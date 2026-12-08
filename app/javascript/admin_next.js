@@ -11,6 +11,7 @@ import DisclosureController from "./admin_next/controllers/disclosure_controller
 import DropdownController from "./admin_next/controllers/dropdown_controller"
 import EditDialogController from "./admin_next/controllers/edit_dialog_controller"
 import GlobalSearchController from "./admin_next/controllers/global_search_controller"
+import LinkPreviewController from "./admin_next/controllers/link_preview_controller"
 import OriginalSongPickerController from "./admin_next/controllers/original_song_picker_controller"
 import PreferenceController from "./admin_next/controllers/preference_controller"
 import ProgressPollController from "./admin_next/controllers/progress_poll_controller"
@@ -37,6 +38,7 @@ application.register("disclosure", DisclosureController)
 application.register("dropdown", DropdownController)
 application.register("edit-dialog", EditDialogController)
 application.register("global-search", GlobalSearchController)
+application.register("link-preview", LinkPreviewController)
 application.register("original-song-picker", OriginalSongPickerController)
 application.register("preference", PreferenceController)
 application.register("progress-poll", ProgressPollController)

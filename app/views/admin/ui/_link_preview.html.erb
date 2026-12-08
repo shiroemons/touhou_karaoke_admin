@@ -1,0 +1,14 @@
+<%# 外部リンクのプレビュー。ページに 1 つだけ置き、リンク（[data-link-preview] の中の <a>）にマウスを乗せるか、キーボードで移ると、
+    そのリンクの <template> の中身を出す。閉じるたびに中身を捨てる（音を残さない）。中身の作り方は Admin::LinkPreviewsHelper %>
+<div id="admin-link-preview" class="link-preview" popover="manual" role="group" aria-label="リンクのプレビュー" data-controller="link-preview"
+     data-action="pointerover@document->link-preview#hover pointerout@document->link-preview#leaveWindow
+                  focusin@document->link-preview#focus focusout@document->link-preview#blur
+                  pointerdown@document->link-preview#press keydown.esc@document->link-preview#dismiss
+                  turbo:before-visit@document->link-preview#reset turbo:before-render@document->link-preview#reset
+                  turbo:frame-missing->link-preview#fail turbo:fetch-request-error->link-preview#fail">
+  <div class="flex items-center justify-between gap-2 ps-1">
+    <p class="text-xs text-muted" data-link-preview-target="label"></p>
+    <button type="button" class="btn btn-ghost btn-xs btn-square" aria-label="プレビューを閉じる" data-action="link-preview#dismiss"><%= admin_icon("x") %></button>
+  </div>
+  <div data-link-preview-target="content"></div>
+</div>

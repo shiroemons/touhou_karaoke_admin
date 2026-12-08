@@ -331,6 +331,13 @@ module Admin
       assert_select 'form[data-admin-delete-confirmation]', 0
     end
 
+    test 'the admin pages only let the known hosts into a frame' do
+      get admin_song_path(create_song)
+
+      frame_src = response.headers['Content-Security-Policy'][/frame-src ([^;]+)/, 1].split
+      assert_equal LinkPreview::FRAME_HOSTS.map { |host| "https://#{host}" }, frame_src
+    end
+
     # いちばん多い仕事は未紐付けの曲に原曲を付けることなので、未紐付けなら原曲ピッカーを最初から開いておく
     test 'the detail page opens the original song picker for a song without originals' do
       song = create_song(title: '未紐付けの詳細の曲')
