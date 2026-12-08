@@ -5,9 +5,7 @@ class BrowserManager
   DEFAULT_OPTIONS = {
     timeout: 10,
     window_size: [1440, 900],
-    browser_options: { 'no-sandbox': nil, 'disk-cache-size': '1', 'disable-application-cache': nil },
-    # Ferrum 0.18で既定値がfalseになり、goto のタイムアウトが黙って無視されるため明示する（Retryableで再試行させる）
-    pending_connection_errors: true
+    browser_options: { 'no-sandbox': nil, 'disk-cache-size': '1', 'disable-application-cache': nil }
   }.freeze
 
   attr_reader :browser, :options
@@ -55,19 +53,20 @@ class BrowserManager
   def reset_session
     return unless started?
 
-    # browser.reset は Context を作り直して cookie 等をクリアする（Ferrum 標準API）
-    @browser.reset
-    @browser.network.clear(:traffic)
+    # contexts.reset は Context を作り直して cookie 等をクリアする（Ferrum 標準API）
+    @browser.contexts.reset
+    @browser.network.clear_traffic
   end
 
   # ページにアクセスして安定するまで待機
   # ScrapingRateLimiter を通すことで、相手サイトへの実効QPSをスレッド数に依存させず一定に保つ
-  def visit(url, wait_duration: 1.0)
+  # go_to は読み込みのタイムアウトを黙って無視するため、例外を上げる go_to! を使う（Retryableで再試行させる）
+  def visit(url, wait_interval: 1.0)
     raise 'Browser not started' unless @browser
 
     ScrapingRateLimiter.throttle(url) do
-      @browser.goto(url)
-      @browser.network.wait_for_idle(duration: wait_duration, timeout: @options[:timeout])
+      @browser.go_to!(url)
+      @browser.network.wait_idle(interval: wait_interval, timeout: @options[:timeout])
     end
   end
 
@@ -89,14 +88,14 @@ class BrowserManager
   def current_url
     raise 'Browser not started' unless @browser
 
-    @browser.current_url
+    @browser.url
   end
 
   # ネットワークトラフィックをクリア
   def clear_network_traffic
     raise 'Browser not started' unless @browser
 
-    @browser.network.clear(:traffic)
+    @browser.network.clear_traffic
   end
 
   private

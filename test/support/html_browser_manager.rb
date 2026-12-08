@@ -27,12 +27,23 @@ class HtmlBrowserManager
 
   def browser = self
 
+  # with_browser に渡されたブラウザを直接操作する処理のための、Ferrum::Browser と同じ名前の入口
+  def go_to!(url) = visit(url)
+
+  def network = self
+
+  def wait_idle(interval:); end
+
   def evaluate(_script) = @document.text
 
-  # Ferrum::Node#property("href") は絶対 URL を返す。テストの HTML には絶対 URL を書いておく
+  # Ferrum::Node#property("href") は絶対 URL を返す。テストの HTML には絶対 URL を書いておく。
+  # Ferrum::Node#attribute は文字列を返すが、Nokogiri は属性のオブジェクトを返すので、合わせる
   def css(selector)
     @document.css(selector).each do |node|
-      [node, *node.css('a')].each { |link| link.define_singleton_method(:property) { |name| self[name] } }
+      [node, *node.css('a')].each do |link|
+        link.define_singleton_method(:property) { |name| self[name] }
+        link.define_singleton_method(:attribute) { |name| self[name] }
+      end
     end
   end
 
@@ -45,4 +56,6 @@ class HtmlBrowserManager
   def close
     @closed = true
   end
+
+  def quit = close
 end

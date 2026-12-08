@@ -83,6 +83,8 @@ module Scrapers
 
       assert_equal [{ timeout: 20, process_timeout: 15 }, { persistent: true }], captured_args
       assert_same replacement_manager, scraper.current_browser_manager
+      assert_equal 1, fake_manager.close_calls, '差し替える前のブラウザを残さないこと'
+      assert_equal 0, replacement_manager.close_calls
     end
 
     test 'reset_browser_manager keeps a non-persistent manager non-persistent' do

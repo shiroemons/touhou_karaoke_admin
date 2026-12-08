@@ -4,12 +4,21 @@
 module Retryable
   extend ActiveSupport::Concern
 
-  # リトライ可能なエラーのリスト
+  # 読み取りの途中でページが移動・再描画され、対象の要素や実行環境が使えなくなったときのエラー。
+  # Ferrum は原因ごとに別のクラスを上げるが、どれもページを開き直せば読める。
+  # browser.css などの途中でページが移動しても Ferrum は読み直さないので、ブラウザを読む処理は開くところから再試行する
+  STALE_PAGE_ERRORS = [
+    Ferrum::NodeNotFoundError,
+    Ferrum::NoExecutionContextError,
+    Ferrum::ExecutionContextDestroyedError,
+    Ferrum::ForeignObjectError
+  ].freeze
+
+  # リトライ可能なエラーのリスト（go_to! のタイムアウトは TimeoutError の子クラス）
   RETRYABLE_ERRORS = [
     Ferrum::TimeoutError,
-    Ferrum::PendingConnectionsError,
     Ferrum::StatusError,
-    Ferrum::NodeNotFoundError,
+    *STALE_PAGE_ERRORS,
     Ferrum::DeadBrowserError
   ].freeze
 
