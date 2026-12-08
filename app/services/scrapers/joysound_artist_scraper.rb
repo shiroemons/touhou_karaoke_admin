@@ -30,20 +30,19 @@ module Scrapers
       end
     end
 
+    # 1 組の検索に失敗しても残りのアーティストを続け、失敗した分は実行記録に残す
     def register_music_post_artists(progress: nil)
-      error_artist = []
-      artists = unregistered_music_post_artists
-      reporter = progress_reporter(progress, status: "ミュージックポストアーティスト取得中", label: "ミュージックポストアーティストを検索しています")
-
-      with_browser(timeout: 10, window_size: [1440, 2000]) do |browser|
-        artists.each.with_index(1) do |artist, index|
-          reporter&.advance(current: index - 1, total: artists.count, force: true)
-          register_music_post_artist(browser, artist, error_artist)
-          reporter&.advance(current: index, total: artists.count, force: true)
-        end
+      DisplayArtist.process_with_progress(
+        unregistered_music_post_artists,
+        label: "ミュージックポストアーティスト",
+        progress:,
+        progress_options: { status: "ミュージックポストアーティスト取得中", label: "ミュージックポストアーティストを検索しています" },
+        worker_factory: -> { browser_manager_factory.call({ timeout: 10, window_size: [1440, 2000] }, persistent: true) },
+        worker_teardown: ->(browser_manager) { browser_manager.close },
+        continue_on_error: true
+      ) do |artist, browser_manager|
+        register_music_post_artist(artist, browser_manager)
       end
-    ensure
-      Rails.logger.debug { "未登録アーティスト：#{error_artist}" } if error_artist.present?
     end
 
     def self.progress_percentage(current, total)
@@ -90,30 +89,29 @@ module Scrapers
 
     attr_reader :browser_manager_factory, :display_artist_resolver
 
-    def with_browser(options, &)
-      browser_manager_factory.call(options).with_browser(&)
-    end
-
-    def progress_reporter(progress, status:, label:)
-      return unless progress
-
-      Admin::ProgressReporter.new(progress:, status:, label:)
-    end
-
-    def update_artist_reading(display_artist, browser_manager)
+    # 開くところから読み取りまでを再試行する。永続ブラウザが落ちたら、残りのアーティストのためにも起動し直す
+    def with_page_retry(browser_manager)
       with_retry(
         errors: RETRYABLE_ERRORS + [BaseScraper::PageNotReadyError],
         on_retry: ->(error, _count) { browser_manager.restart if error.is_a?(Ferrum::DeadBrowserError) }
       ) do
         browser_manager.with_browser do |browser|
-          browser_manager.visit(display_artist.url)
-          name_reading = self.class.name_reading(browser, display_artist.name)
+          # 永続ブラウザは開いたページすべての通信を記録し続けるので、開く前に消す
+          browser_manager.clear_network_traffic
+          yield browser
+        end
+      end
+    end
 
-          if name_reading.present?
-            display_artist.update!(name_reading:)
-          elsif !missing_page?(browser)
-            raise BaseScraper::PageNotReadyError, "JOYSOUNDアーティストの読みを読み取れません: #{display_artist.url}"
-          end
+    def update_artist_reading(display_artist, browser_manager)
+      with_page_retry(browser_manager) do |browser|
+        browser_manager.visit(display_artist.url)
+        name_reading = self.class.name_reading(browser, display_artist.name)
+
+        if name_reading.present?
+          display_artist.update!(name_reading:)
+        elsif !missing_page?(browser)
+          raise BaseScraper::PageNotReadyError, "JOYSOUNDアーティストの読みを読み取れません: #{display_artist.url}"
         end
       end
     end
@@ -129,33 +127,19 @@ module Scrapers
       music_post_artists - completed_artists
     end
 
-    def register_music_post_artist(browser, artist, error_artist)
-      rescue_count = 0
-
-      begin
-        browser.go_to!(self.class.search_url(artist))
-        browser.network.wait_idle(interval: 1.0)
+    def register_music_post_artist(artist, browser_manager)
+      with_page_retry(browser_manager) do |browser|
+        browser_manager.visit(self.class.search_url(artist))
 
         if self.class.search_no_data?(browser)
           remove_missing_music_post_artist(artist)
         else
-          upsert_music_post_artist(browser, artist)
+          upsert_music_post_artist(artist, browser_manager)
         end
-      rescue *STALE_PAGE_ERRORS => e
-        rescue_count += 1
-        if rescue_count > 3
-          Admin::OperationLogger.log(level: :error, event: :external_fetch, action: :error, resource: :display_artist, name: artist, retry_count: rescue_count, max_retries: 3, error: e.message)
-          browser.screenshot(path: "tmp/music_post_#{artist.tr('/', '／')}.png")
-          error_artist << artist
-        else
-          browser.network.clear_traffic
-          Admin::OperationLogger.log(level: :warn, event: :external_fetch, action: :retry, resource: :display_artist, name: artist, retry_count: rescue_count, max_retries: 3, error: e.message)
-          retry
-        end
-      rescue JoysoundDisplayArtistResolver::Conflict => e
-        Admin::OperationLogger.log(level: :error, event: :db_update, action: :skip, resource: :display_artist, name: artist, error: e.message)
-        error_artist << artist
       end
+    rescue JoysoundDisplayArtistResolver::Conflict => e
+      # 同名のアーティストの整理は人が判断するので、取得の失敗には数えない
+      Admin::OperationLogger.log(level: :error, event: :db_update, action: :skip, resource: :display_artist, name: artist, error: e.message)
     end
 
     def remove_missing_music_post_artist(artist)
@@ -163,20 +147,19 @@ module Scrapers
       DisplayArtist.find_by(name: artist, karaoke_type: "JOYSOUND(うたスキ)")&.destroy
     end
 
-    def upsert_music_post_artist(browser, artist)
-      artist_link = self.class.search_result_links(browser).find do |link|
-        self.class.search_result_name(link) == artist
-      end
+    def upsert_music_post_artist(artist, browser_manager)
+      browser = browser_manager.browser
+      links = self.class.search_result_links(browser)
+      raise BaseScraper::PageNotReadyError, "JOYSOUNDのアーティスト検索の結果を読み取れません: #{artist}" if links.empty?
+
+      artist_link = links.find { |link| self.class.search_result_name(link) == artist }
       return unless artist_link
 
-      artist_url = self.class.absolute_joysound_url(artist_link.attribute("href").to_s)
-
-      browser.go_to!(artist_url)
-      browser.network.wait_idle(interval: 1.0)
+      browser_manager.visit(self.class.absolute_joysound_url(artist_link.attribute("href").to_s))
       resolution = display_artist_resolver.resolve(
         name: artist,
         karaoke_type: "JOYSOUND(うたスキ)",
-        url: browser.url
+        url: browser_manager.current_url
       )
       display_artist = resolution.artist
       display_artist.name_reading = self.class.name_reading(browser, artist)
