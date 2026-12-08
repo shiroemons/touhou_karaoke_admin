@@ -1,6 +1,14 @@
 default: &default
   adapter: postgresql
   encoding: unicode
+  # 文字の並び順は PostgreSQL 内蔵の C.UTF-8 に固定する。OS のロケールを使うと、起動時の環境（devbox が設定する
+  # PATH_LOCALE の有無など）で並び順が変わり、インデックスが壊れて登録済みの行を見つけられなくなる。
+  # この設定は DB を作るときだけ効く。template0 は、ひな形と違う並び順で作るために要る
+  template: template0
+  locale_provider: builtin
+  locale: C.UTF-8
+  collation: C
+  ctype: C
   pool: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
   username: <%= ENV.fetch("PGUSER", "postgres") %>
   password: <%= ENV.fetch("PGPASSWORD", "postgres") %>

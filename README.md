@@ -173,6 +173,24 @@ BACKUP_FILE=tmp/data/touhou_karaoke_admin-20260811-143000.bak just db-restore
 
 `dbinit`、`db-restore`、`seed-originals` 系、`delete-expired-joysound` のように既存のデータを消すレシピは、実行前に確認を求めます。`db-restore` の確認では、リストアに使うバックアップのファイル名を表示します。Docker 版（`make docker-dbinit` など）も同じく確認します。確認を省くときは `just --yes <recipe>` とします。`--dry-run` で中身を確かめるときも確認が出るため、`just --yes --dry-run <recipe>` とします。
 
+#### 文字の並び順
+
+DB は、文字の並び順を PostgreSQL 内蔵の `C.UTF-8` に固定して作ります（`config/database.yml`）。OS のロケールで作った DB は、PostgreSQL の起動環境によって並び順が変わり、インデックスが壊れることがあります。
+
+今の DB の設定は `just dbconsole` で次の SQL を実行すると分かります。`b | C.UTF-8` なら対応済みです。
+
+```sql
+SELECT datlocprovider, datlocale FROM pg_database WHERE datname = current_database();
+```
+
+`c` と表示されたら、次の手順で作り直します。`just dbinit` は今のデータを消すので、必ず先にバックアップを取ってください。実行待ちのジョブは引き継がれません。
+
+```shell
+just db-backup
+just dbinit
+just db-restore
+```
+
 ### 原作・原曲データ
 
 ```shell
