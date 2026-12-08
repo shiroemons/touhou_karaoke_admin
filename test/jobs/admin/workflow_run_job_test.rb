@@ -220,15 +220,14 @@ module Admin
     test 'a long step keeps the run marked as active' do
       run_id = SecureRandom.uuid
       WorkflowRunProgress.create!(run_id, workflow: WorkflowDefinition.fetch('dam'))
-      seen = []
+      active_id = nil
 
       fake_runner = lambda do |operation_key, progress_id|
         if operation_key == 'fetch_dam_songs'
-          # 手順が始まった時刻より前に戻しておき、手順の途中で進むかを見る
+          # 保持時間より前に戻しておき、手順の途中で進むのを待つ。戻した直後の状態は、見る前に次の更新が入ることがあるので確かめない
           OperationProgress::Record.where(id: run_id).update_all(updated_at: 3.hours.ago) # rubocop:disable Rails/SkipsModelValidations
-          seen << OperationHistory.active_workflow_run&.id
-          sleep 0.3
-          seen << OperationHistory.active_workflow_run&.id
+          deadline = 5.seconds.from_now
+          sleep 0.01 until (active_id = OperationHistory.active_workflow_run&.id) || Time.current > deadline
         end
         OperationProgress.complete!(progress_id, label: "#{operation_key}完了", detail: '変更なし（追加・更新・削除はありません）')
         FakeRunnerResult.new("#{operation_key}完了", nil, nil, nil, { change_summary: { created_count: 0 } })
@@ -242,7 +241,7 @@ module Admin
         WorkflowRunJob.heartbeat_interval = interval
       end
 
-      assert_equal [nil, run_id], seen, '手順の途中で更新時刻が進んでいない'
+      assert_equal run_id, active_id, '手順の途中で更新時刻が進んでいない'
     end
 
     def stub_operation_runner(fake_runner)
