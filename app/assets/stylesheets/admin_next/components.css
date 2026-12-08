@@ -1025,8 +1025,17 @@
     padding: 0.25rem 0.75rem;
   }
 
-  .usage-work {
+  /* 原作を開いた中の原曲（.usage-songs）は、原作と同じ列に置く。棒の列の幅が違うと、原作より長く見える */
+  .usage-work,
+  .usage-songs .usage-song {
     grid-template-columns: 1rem 13rem minmax(0, 4fr) 4rem minmax(0, 9fr);
+  }
+
+  .usage-songs .usage-name {
+    grid-column: 2;
+  }
+
+  .usage-work {
     list-style: none;
   }
 
@@ -1058,11 +1067,11 @@
 
   .usage-songs {
     padding-block-end: 0.5rem;
-    padding-inline-start: 1.75rem;
   }
 
+  /* 左端は、名前の列（行の余白・印の列・すき間の次）にそろえる */
   .usage-songs > p {
-    padding: 0.25rem 0.75rem;
+    padding: 0.25rem 0.75rem 0.25rem 2.5rem;
   }
 
   .usage-heading {
@@ -1130,8 +1139,12 @@
 
   /* マス目が何段にも折り返す幅では、次の段に回して横幅を全部使う */
   @container usage-chart (width < 55rem) {
-    .usage-work {
+    .usage-work,
+    .usage-songs .usage-song {
       grid-template-columns: 1rem 13rem minmax(0, 1fr) 4rem;
+    }
+
+    .usage-work {
       padding-block: 0.5rem;
     }
 
@@ -1142,12 +1155,17 @@
 
   /* スマホ: 棒も名前の下の段に回す */
   @container usage-chart (width < 35rem) {
-    .usage-work {
+    .usage-work,
+    .usage-songs .usage-song {
       grid-template-columns: 1rem minmax(0, 1fr) auto;
+    }
+
+    .usage-work {
       min-block-size: 2.75rem;
     }
 
-    .usage-work > .usage-bar {
+    .usage-work > .usage-bar,
+    .usage-songs .usage-song > .usage-bar {
       grid-column: 2 / -1;
       grid-row: 2;
     }
@@ -1161,10 +1179,6 @@
     .usage-song > .usage-bar {
       grid-column: 1 / -1;
       grid-row: 2;
-    }
-
-    .usage-songs {
-      padding-inline-start: 1rem;
     }
   }
 

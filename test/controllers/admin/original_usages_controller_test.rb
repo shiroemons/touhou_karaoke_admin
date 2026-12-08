@@ -41,6 +41,18 @@ module Admin
       assert_select 'li[data-admin-usage-work="U9"]', 0
     end
 
+    # 原作と、開いた中の原曲の棒は、同じ基準（いちばん多い原作）で描く。違うと、1 曲の棒が原作全体より長く見える
+    test 'the bars of a work and its original songs share one scale' do
+      Prosopite.pause { 2.times { create_song.original_songs = [@first] } }
+
+      get admin_original_usage_path
+
+      bar = ->(row) { css_select("#{row} .usage-bar > span").first['style'] }
+      assert_equal 'inline-size: 100.0%', bar.call('li[data-admin-usage-work="U1"] summary')
+      assert_equal 'inline-size: 75.0%', bar.call('li[data-admin-usage-song="U1-1"]')
+      assert_equal 'inline-size: 50.0%', bar.call('li[data-admin-usage-song="U1-2"]')
+    end
+
     # 画面の数字は、どれも押した先の一覧の件数と一致する
     test 'every number matches the list it links to' do
       paths = [admin_original_usage_path, admin_original_usage_path(by: 'songs'), admin_original_usage_path(by: 'songs', order: 'original')]
@@ -87,13 +99,15 @@ module Admin
       end
     end
 
-    test 'the chart says so when no song is linked to an original song' do
+    # 「オリジナル」だけが紐付いているときも、原曲がまだないとは言わない
+    test 'the chart says so when no song is linked to a touhou original song' do
       SongsOriginalSong.where(original_song_code: [@first, @second].map(&:code)).delete_all
 
       get admin_original_usage_path
 
-      assert_select '[data-admin-usage-empty]'
+      assert_select '[data-admin-usage-empty]', text: '東方の原曲を紐付けた配信曲は、まだありません。'
       assert_select '[data-admin-usage-switch]', 0
+      assert_select '[data-admin-usage-unspecified] a', text: 'オリジナル 1曲'
     end
 
     # 原作と原曲の数だけ問い合わせない

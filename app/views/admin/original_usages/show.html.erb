@@ -21,7 +21,7 @@
     </ul>
 
     <% if @usage.empty? %>
-      <p class="panel panel-section text-muted" data-admin-usage-empty>原曲を紐付けた配信曲がまだありません。</p>
+      <p class="panel panel-section text-muted" data-admin-usage-empty>東方の原曲を紐付けた配信曲は、まだありません。</p>
     <% else %>
       <div class="flex flex-wrap items-center gap-2">
         <%= usage_switch(:by, @selected) %>

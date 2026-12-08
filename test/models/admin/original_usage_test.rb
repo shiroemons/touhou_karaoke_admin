@@ -108,6 +108,16 @@ module Admin
       assert_equal ::Song.count, counts.except(:unused_original_songs).values.sum
     end
 
+    # 重複の印の付いた原曲は、使われていなくても数えない
+    test 'the unused total counts the original songs the chart shows with zero uses' do
+      create_work('W1', %w[W1-1 W1-2 W1-3 W1-4])
+      OriginalSong.find_by!(code: 'W1-4').update!(is_duplicate: true)
+      use_originals('W1-1')
+
+      assert_equal 2, Metrics.fetch(:unused_original_songs).count
+      assert_equal(%w[W1-2 W1-3], codes(works_by_code(OriginalUsage.new).fetch('W1').songs.reject(&:used?)))
+    end
+
     private
 
     def create_work(code, song_codes, **)

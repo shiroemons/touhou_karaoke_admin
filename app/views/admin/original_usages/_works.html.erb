@@ -15,7 +15,7 @@
                   <% end %>
                   <% if work.omitted_count.positive? %><span>重複の原曲 <%= work.omitted_count %>曲は省いています</span><% end %>
                 </p>
-                <ol><%= render partial: "song", collection: usage.arrange(work.songs), locals: { largest: usage.largest_song, with_work: false } %></ol>
+                <ol><%= render partial: "song", collection: usage.arrange(work.songs), locals: { largest: usage.largest_work, with_work: false } %></ol>
               </div>
             </details>
           <% else %>
