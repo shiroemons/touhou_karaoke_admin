@@ -8,7 +8,9 @@ class DamSongTest < ActiveSupport::TestCase
 
     def go_to!(_url); end
 
-    def wait_idle(interval:); end
+    def wait_idle(interval:, timeout: nil); end
+
+    def url = Constants::Karaoke::Dam::SONG_URL
 
     def css(_selector)
       raise Ferrum::NodeNotFoundError, 'missing list'
@@ -47,9 +49,11 @@ class DamSongTest < ActiveSupport::TestCase
     browser = FailingBrowser.new(quit_called: false)
 
     with_singleton_method(Scrapers::DamSongScraper, :sleep, ->(_seconds) {}) do
-      with_singleton_method(Ferrum::Browser, :new, ->(**_options) { browser }) do
-        assert_raises(Ferrum::NodeNotFoundError) do
-          DamSong.fetch_dam_song("#{Constants::Karaoke::Dam::SONG_URL}123456")
+      with_singleton_method(ScrapingRateLimiter, :throttle, ->(_url, &request) { request.call }) do
+        with_singleton_method(Ferrum::Browser, :new, ->(**_options) { browser }) do
+          assert_raises(Ferrum::NodeNotFoundError) do
+            DamSong.fetch_dam_song("#{Constants::Karaoke::Dam::SONG_URL}1234-56")
+          end
         end
       end
     end

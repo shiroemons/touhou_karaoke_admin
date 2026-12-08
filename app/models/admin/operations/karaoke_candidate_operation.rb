@@ -11,7 +11,8 @@ module Admin
         raise OperationRunner::InputError, 'DAMの楽曲URLではありません。' unless url.start_with?(Constants::Karaoke::Dam::SONG_URL)
 
         Admin::ProgressReporter.report(progress:, percentage: 25, status: 'DAM候補追加中', label: '指定URLからDAM候補を取得しています')
-        DamSong.fetch_dam_song(url)
+        raise OperationRunner::InputError, 'DAMに曲のページが見つかりません。配信が終わったか、URLが間違っています。' unless DamSong.fetch_dam_song(url)
+
         Admin::ProgressReporter.report(progress:, percentage: 96, status: 'DAM候補追加中', label: 'DAM候補の保存が完了しました')
         message('DAM候補を追加しました。')
       end

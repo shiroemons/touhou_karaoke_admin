@@ -14,14 +14,17 @@ module Scrapers
       @browser_manager_factory = browser_manager_factory
     end
 
+    # 保存した候補を返す。配信が終わった曲や存在しない曲なら nil を返す
     def fetch_song(song_url)
       raise "Not DAM URL" unless song_url.start_with?(Constants::Karaoke::Dam::SONG_URL)
 
+      browser_manager = browser_manager_factory.call({ timeout: 30 })
       # Chrome が落ちても再試行できるように、起動するところからやり直す
-      with_retry do
-        with_browser(timeout: 30) do |browser|
-          browser.go_to!(song_url)
-          browser.network.wait_idle(interval: 1.0)
+      with_retry(errors: RETRYABLE_ERRORS + [BaseScraper::PageNotReadyError]) do
+        browser_manager.with_browser do |browser|
+          browser_manager.visit(song_url)
+          next if browser_manager.current_url.start_with?(DamScraper::MISSING_PAGE_URL)
+
           upsert_direct_song(song_url, browser)
         end
       end
@@ -85,9 +88,11 @@ module Scrapers
     end
 
     def upsert_direct_song(song_url, browser)
-      song_title = browser.at_css(TITLE_SELECTOR).inner_text
+      song_title = browser.at_css(TITLE_SELECTOR)&.inner_text
       artist_el = browser.at_css(ARTIST_SELECTOR)
-      artist_name = artist_el.inner_text
+      artist_name = artist_el&.inner_text
+      raise BaseScraper::PageNotReadyError, "DAMの曲名と歌手名を読み取れません: #{song_url}" if song_title.blank? || artist_name.blank?
+
       artist_url = URI.join(Constants::Karaoke::Dam::BASE_URL, artist_el.at_css("a").attribute("href")).to_s
       display_artist = DisplayArtist.find_or_initialize_by(karaoke_type: "DAM", url: artist_url) { |artist| artist.name = artist_name }
       dam_song = DamSong.find_or_create_by!(url: song_url) do |song|
@@ -95,6 +100,7 @@ module Scrapers
         song.display_artist = display_artist
       end
       dam_song.update(title: song_title, display_artist:)
+      dam_song
     end
 
     def search_lists
