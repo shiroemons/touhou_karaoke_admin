@@ -45,11 +45,15 @@ module Admin
       assert_not_includes LinkPreview::PLAYER_SANDBOX, 'allow-top-navigation'
     end
 
-    test 'joysound pages are cards without a frame' do
-      song = LinkPreview.for('https://www.joysound.com/web/search/song/1086911')
+    # src は別の窓で開く URL。iframe と同じく、ID から組み直す
+    test 'joysound pages are cards that open the page from the ID only' do
+      song = LinkPreview.for('https://www.joysound.com/web/search/song/1086911?x=1#y')
       artist = LinkPreview.for('https://www.joysound.com/web/search/artist/225045')
 
-      assert_equal([[:card, :joysound_song, '1086911', nil], [:card, :joysound_artist, '225045', nil]], [song, artist].map { |preview| [preview.kind, preview.service, preview.id, preview.src] })
+      assert_equal([[:card, :joysound_song, '1086911', 'https://www.joysound.com/web/search/song/1086911'],
+                    [:card, :joysound_artist, '225045', 'https://www.joysound.com/web/search/artist/225045']],
+                   [song, artist].map { |preview| [preview.kind, preview.service, preview.id, preview.src] })
+      assert_not_includes LinkPreview::FRAME_HOSTS, 'www.joysound.com'
     end
 
     # 元の URL の余分な部分は、src に入らない

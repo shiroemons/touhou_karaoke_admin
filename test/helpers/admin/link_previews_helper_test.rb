@@ -58,11 +58,15 @@ module Admin
       assert_equal [nil, nil, '--page-width: 640'], styles
     end
 
-    test 'a joysound link asks our own server for a card' do
+    test 'a joysound link asks our own server for a card and opens the page in a small window' do
       render html: admin_external_link('https://www.joysound.com/web/search/artist/225045')
 
       assert_select 'template iframe', 0
-      assert_select 'template turbo-frame#admin-joysound-preview-artist-225045[src=?]', admin_joysound_preview_path(kind: 'artist', id: '225045')
+      assert_select 'template > turbo-frame#admin-joysound-preview-artist-225045[src=?]', admin_joysound_preview_path(kind: 'artist', id: '225045')
+      # 読めなかったときも押せるよう、枠の外に置く
+      assert_select 'template turbo-frame button', 0
+      assert_select 'template button[type="button"][data-action="link-preview#openWindow"][data-link-preview-url-param=?]',
+                    'https://www.joysound.com/web/search/artist/225045', text: '小さい窓で開く'
     end
 
     test 'the copy button names the link it copies' do

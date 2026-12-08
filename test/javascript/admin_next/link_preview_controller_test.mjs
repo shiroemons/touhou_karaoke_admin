@@ -6,7 +6,7 @@ import { mock, test } from "node:test"
 // Stimulus の Controller は代役にする（ここで確かめるのは、開く・閉じる・残す判断だけ）
 const source = (await readFile(new URL("../../../app/javascript/admin_next/controllers/link_preview_controller.js", import.meta.url), "utf8"))
   .replace(/^import \{ Controller \} from "@hotwired\/stimulus"\n/, "class Controller {}\n")
-const { default: LinkPreviewController, OPEN_DELAY, SWITCH_DELAY, CLOSE_DELAY, CLOSE_DELAY_APART } =
+const { default: LinkPreviewController, OPEN_DELAY, SWITCH_DELAY, CLOSE_DELAY, CLOSE_DELAY_APART, WINDOW_FEATURES } =
   await import(`data:text/javascript;base64,${Buffer.from(source).toString("base64")}`)
 
 const originalDocument = globalThis.document
@@ -317,6 +317,23 @@ test("待っている間にリンクが消えたら開かない。popover のな
   old.element.showPopover = undefined
   openWith(old, buildLink("YouTube"))
   assert.deepEqual(old.content.children, [])
+})
+
+test("別の窓で開いたら閉じて、戻ってきても同じリンクでは開き直さない", (t) => {
+  const opened = []
+  globalThis.window = { open: (...args) => { opened.push(args) } }
+  t.after(() => { delete globalThis.window })
+  const preview = build()
+  const link = buildLink("JOYSOUND")
+  openWith(preview, link)
+
+  preview.controller.openWindow({ params: { url: "https://www.joysound.com/web/search/song/1" } })
+  assert.deepEqual(opened, [["https://www.joysound.com/web/search/song/1", "_blank", WINDOW_FEATURES]])
+  assert.match(WINDOW_FEATURES, /\bnoopener\b/)
+  assert.equal(preview.element.open, false)
+
+  openWith(preview, link)
+  assert.equal(preview.element.open, false)
 })
 
 test("ページを読み終わったら、「読み込み中…」を隠す印を付ける", () => {

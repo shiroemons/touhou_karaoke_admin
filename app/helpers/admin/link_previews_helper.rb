@@ -27,7 +27,7 @@ module Admin
         iframe = admin_preview_iframe(preview, title:, src: preview.src, data: { action: 'load->link-preview#loaded' })
         # 見るだけなので、箱ごと操作できなくする（中のリンクで別のページへ移れてしまう）
         tag.div(iframe, class: 'preview-page', inert: true)
-      when :card then admin_joysound_frame(preview)
+      when :card then safe_join([admin_joysound_frame(preview), admin_small_window_button(preview)])
       end
     end
 
@@ -65,6 +65,13 @@ module Admin
 
     def admin_joysound_frame_id(kind, id)
       "admin-joysound-preview-#{kind}-#{id}"
+    end
+
+    # 読み込み中や読めなかったときも押せるよう、枠（turbo-frame）の外に置く
+    def admin_small_window_button(preview)
+      label = safe_join([admin_icon('external-link'), '小さい窓で開く'])
+      data = { action: 'link-preview#openWindow', link_preview_url_param: preview.src }
+      tag.div(tag.button(label, type: 'button', class: 'btn btn-xs btn-plain', data:), class: 'px-2 pb-1')
     end
 
     # 外部リンクと、その URL をコピーするボタン。name は「YouTube」など
