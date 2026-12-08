@@ -42,6 +42,7 @@
       "echo '東方カラオケ検索管理サイト - devbox環境'",
       "mkdir -p \"$BUNDLE_PATH\" \"$GEM_HOME\" \"$BOOTSNAP_CACHE_DIR\"",
       "export PATH=\"$GEM_HOME/bin:$PATH\"",
+      "if [ -f .devbox/ports.env ]; then export PGPORT=\"$(sh script/devbox-ports pg-port)\"; fi",
       "if [ \"$(uname -s)\" = \"Darwin\" ] && [ -x \"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome\" ]; then export CHROME_PATH=\"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome\"; elif command -v chromium > /dev/null; then export CHROME_PATH=\"$(command -v chromium)\"; fi",
       "if ! gem list bundler -i -v \"$BUNDLER_VERSION\" > /dev/null; then gem install bundler -v \"$BUNDLER_VERSION\" --no-document; fi"
     ],

@@ -13,7 +13,7 @@ PATH に `just` がない（mise を有効化していない）シェルでは�
 
 既存のデータを消すレシピ（`dbinit`、`db-restore`、`seed-originals` 系、`delete-expired-joysound` と、その `docker-*` 版）は実行前に確認を求める。非対話のシェルで確認に失敗したら、そこで止めてユーザーに報告する。ユーザーがこの会話でその操作をはっきり頼んだとき以外は、`--yes` を付けて確認を飛ばさない。
 
-http://localhost:3000 でアクセス可能。
+http://localhost:3000 でアクセス可能。3000（Rails）や 5432（PostgreSQL）が使用中なら空いているポートに自動で切り替わるため、実際のポートは `just status` で確認する。
 
 ## 技術スタック
 

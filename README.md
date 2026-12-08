@@ -134,6 +134,12 @@ just versions # Ruby / Rails / Node / Yarn / PostgreSQL / Bundler のバージ�
 
 `just up` 後、通常は管理画面を http://localhost:3000/admin、ヘルスチェックを http://localhost:3000/up で開けます。3000番ポートが使用中の場合は、空いているポート（例: 3001）を自動選択し、起動先URLを表示します。現在のポートは `just status` でも確認できます。ポートを指定する場合は `DEVBOX_RAILS_PORT=3100 just up` とします。
 
+PostgreSQL も同じように、5432番ポートが使用中なら空いているポート（例: 5433）で起動します。`just migrate` や `just console` などのレシピは、起動中のポートへ自動でつながります。ポートを指定する場合は `DEVBOX_PG_PORT=5500 just up` とします。どちらのポートも、`just down` で停止して次に起動するときに元の番号が空いていれば、元の番号に戻ります。
+
+`just up` より前に開いた devbox シェルでは、`PGPORT` が古いままです。PostgreSQL のポートが切り替わったときは、シェルに入り直すか、`bin/rails` を直接使わずに `just` のレシピを使ってください。
+
+Docker 環境のポートは自動では切り替わりません。使用中の場合は `WEB_PORT=3001 POSTGRES_PORT=5433 make docker-up` のように指定します。
+
 Rails サーバーだけを起動したい場合は次を使います。
 
 ```shell

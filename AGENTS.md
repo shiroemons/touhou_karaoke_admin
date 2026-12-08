@@ -11,7 +11,7 @@ Database migrations, schema, seeds, and TSV fixtures live in `db/`. Import/expor
 Use `devbox` as the default local environment and `just` as the canonical project command runner. Run Rails, test, lint, migration, and job commands through the recipes in the `justfile` (run `just` to list them). The Makefile remains as a compatibility wrapper. If `just` is not on `PATH` (mise is not activated in the shell), run `mise exec -- just <recipe>` or `make <recipe>` instead.
 
 - `just setup`: install dependencies and prepare the database.
-- `just up`: start PostgreSQL, Rails, Solid Queue, and asset watchers.
+- `just up`: start PostgreSQL, Rails, Solid Queue, and asset watchers. If port 3000 or 5432 is in use, an available port is selected automatically; check the actual ports with `just status`.
 - `just server`: run only the Rails server, normally at `http://localhost:3000`; if the port is in use, an available port is selected automatically.
 - `just jobs`: run the Solid Queue worker for async admin operations.
 - `just migrate`: apply database migrations.

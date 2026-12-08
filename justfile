@@ -14,6 +14,12 @@ set shell := ["bash", "-eo", "pipefail", "-c"]
 set script-interpreter := ["bash", "-eo", "pipefail"]
 
 devbox_ports := "sh script/devbox-ports"
+
+# 起動中の PostgreSQL のポートを devbox の中のコマンドに渡す。devbox.json の init_hook も同じ値を設定するが、
+# devbox shell の中から呼ぶと init_hook は動かないため、レシピでは devbox run を直接書かずにこの変数を使う。
+pg_port := `sh script/devbox-ports pg-port`
+devbox_run := "devbox run --env PGPORT=" + pg_port
+
 pg_pid_file := ".devbox/virtenv/postgresql_19/data/postmaster.pid"
 just := quote(just_executable()) + " --justfile " + quote(justfile())
 
@@ -37,7 +43,7 @@ help:
 # devbox環境を初期化
 [group('セットアップ')]
 setup:
-    devbox run setup
+    {{ devbox_run }} setup
 
 # Git hooksを設定
 [group('セットアップ')]
@@ -56,7 +62,7 @@ shell:
 versions:
     # 表示するだけなので、途中のコマンドが失敗しても up / recover を止めない（旧 Task と同じ）
     set +o pipefail
-    devbox run -- bash -c 'echo "Ruby: $(ruby --version)"; echo "Rails: $(bin/rails --version 2>/dev/null || echo N/A)"; echo "Node: $(node --version)"; echo "Yarn: $(yarn --version)"; echo "PostgreSQL: $(psql --version)"; echo "Bundler: $(bundler --version 2>/dev/null)"' 2>&1 \
+    {{ devbox_run }} -- bash -c 'echo "Ruby: $(ruby --version)"; echo "Rails: $(bin/rails --version 2>/dev/null || echo N/A)"; echo "Node: $(node --version)"; echo "Yarn: $(yarn --version)"; echo "PostgreSQL: $(psql --version)"; echo "Bundler: $(bundler --version 2>/dev/null)"' 2>&1 \
       | grep -v '東方カラオケ' \
       | grep -v 'warning:' \
       | grep -v '/nix/store' \
@@ -84,6 +90,7 @@ up: && versions status
       fi
       if ! devbox services up \
         --env "PORT=$RAILS_PORT" \
+        --env "PGPORT=$PG_PORT" \
         --env "DEVBOX_PC_PORT_NUM=$DEVBOX_PC_PORT_NUM" \
         -b --pcport "$DEVBOX_PC_PORT_NUM"; then
         {{ devbox_ports }} clear
@@ -106,6 +113,7 @@ tui:
     fi
     devbox services up \
       --env "PORT=$RAILS_PORT" \
+      --env "PGPORT=$PG_PORT" \
       --env "DEVBOX_PC_PORT_NUM=$DEVBOX_PC_PORT_NUM" \
       --pcport "$DEVBOX_PC_PORT_NUM"
 
@@ -152,11 +160,11 @@ status:
     else
       echo "Rails:      Not running (expected http://localhost:${RAILS_PORT}/up)"
     fi
-    if devbox run -- pg_isready -h /tmp -p 5432 >/dev/null 2>&1; then
-      if {{ devbox_ports }} owns 5432; then
-        echo "PostgreSQL: Ready (/tmp:5432)"
+    if {{ devbox_run }} -- pg_isready -h /tmp -p "$PG_PORT" >/dev/null 2>&1; then
+      if {{ devbox_ports }} owns "$PG_PORT"; then
+        echo "PostgreSQL: Ready (/tmp:${PG_PORT})"
       else
-        echo "PostgreSQL: Not running (5432 は別のプロジェクトのプロセスが使用中)"
+        echo "PostgreSQL: Not running (port ${PG_PORT} は別のプロジェクトのプロセスが使用中)"
       fi
     else
       echo "PostgreSQL: Not running"
@@ -185,9 +193,9 @@ health:
     eval "$ports"
     echo ""
     echo "=== listening ports ==="
-    lsof -iTCP -sTCP:LISTEN -P 2>/dev/null | grep -E ":(${RAILS_PORT}|${DEVBOX_PC_PORT_NUM}|5432)" || true
+    lsof -iTCP -sTCP:LISTEN -P 2>/dev/null | grep -E ":(${RAILS_PORT}|${DEVBOX_PC_PORT_NUM}|${PG_PORT})" || true
     if ! curl -fsS "http://127.0.0.1:${RAILS_PORT}/up" >/dev/null 2>&1; then
-      if (lsof -tiTCP:"$RAILS_PORT" -sTCP:LISTEN >/dev/null 2>&1 || lsof -tiTCP:5432 -sTCP:LISTEN >/dev/null 2>&1); then
+      if (lsof -tiTCP:"$RAILS_PORT" -sTCP:LISTEN >/dev/null 2>&1 || lsof -tiTCP:"$PG_PORT" -sTCP:LISTEN >/dev/null 2>&1); then
         echo ""
         echo "WARNING: 想定ポートが使用中ですが、サービスがReadyではありません。just recover で再起動できます。"
       fi
@@ -201,7 +209,7 @@ health:
 [group('サービス管理')]
 [script]
 kill-orphan-ports:
-    # 3000・Railsのポート・5432・Process Composeのポートで待ち受けるプロセスのうち、
+    # 3000・Railsのポート・5432・PostgreSQLのポート・Process Composeのポートで待ち受けるプロセスのうち、
     # このリポジトリのものだけが対象。同じポートを使う兄弟リポジトリなどのプロセスは対象外と表示する。
     pids="$({{ devbox_ports }} own-pids)"
     if [ -z "$pids" ]; then
@@ -233,208 +241,208 @@ server:
     ports="$({{ devbox_ports }} new)"
     eval "$ports"
     echo "Railsを http://localhost:${RAILS_PORT} で起動します"
-    exec devbox run --env "PORT=$RAILS_PORT" server
+    exec {{ devbox_run }} --env "PORT=$RAILS_PORT" server
 
 # Solid Queue workerを起動
 [group('サービス管理')]
 [no-exit-message]
 jobs:
-    devbox run jobs
+    {{ devbox_run }} jobs
 
 # Railsコンソールを起動
 [group('Rails')]
 [no-exit-message]
 console:
-    devbox run console
+    {{ devbox_run }} console
 
 # サンドボックスモードのRailsコンソールを起動
 [group('Rails')]
 [no-exit-message]
 console-sandbox:
-    devbox run console:sandbox
+    {{ devbox_run }} console:sandbox
 
 # bundle installを実行
 [group('Rails')]
 bundle:
-    devbox run bundle
+    {{ devbox_run }} bundle
 
 # DBをdropしてsetup（既存のデータは消える）
 [confirm("開発DBを drop して作り直します。既存のデータは消えます。続けますか？ [y/N]")]
 [group('DB')]
 dbinit:
-    devbox run db:init
+    {{ devbox_run }} db:init
 
 # DBコンソールを起動
 [group('DB')]
 [no-exit-message]
 dbconsole:
-    devbox run db:console
+    {{ devbox_run }} db:console
 
 # マイグレーションを実行
 [group('DB')]
 migrate:
-    devbox run db:migrate
+    {{ devbox_run }} db:migrate
 
 # 最後のマイグレーションをやり直し
 [group('DB')]
 migrate-redo:
-    devbox run db:migrate:redo
+    {{ devbox_run }} db:migrate:redo
 
 # マイグレーションをロールバック
 [group('DB')]
 rollback:
-    devbox run db:rollback
+    {{ devbox_run }} db:rollback
 
 # db:seedを実行
 [group('DB')]
 dbseed:
-    devbox run db:seed
+    {{ devbox_run }} db:seed
 
 # 開発DBを圧縮形式で日付付きバックアップ
 [group('DB')]
 db-backup:
-    devbox run db:backup
+    {{ devbox_run }} db:backup
 
 # 開発DBをバックアップで上書きリストア（BACKUP_FILEで対象を指定できる。今のデータは消える）
 [confirm("開発DBを " + restore_target + " の内容で上書きします。今のデータは消えます。続けますか？ [y/N]")]
 [group('DB')]
 db-restore:
-    devbox run db:restore
+    {{ devbox_run }} db:restore
 
 # 原作・原曲データをupsert
 [group('原作・原曲データ')]
 update-originals-all:
-    devbox run update:originals
+    {{ devbox_run }} update:originals
 
 # 原作データをtruncateして再投入
 [confirm("原作データを truncate して入れ直します。続けますか？ [y/N]")]
 [group('原作・原曲データ')]
 seed-originals:
-    devbox run seed:originals
+    {{ devbox_run }} seed:originals
 
 # 原曲データをtruncateして再投入
 [confirm("原曲データを truncate して入れ直します。続けますか？ [y/N]")]
 [group('原作・原曲データ')]
 seed-original-songs:
-    devbox run seed:original_songs
+    {{ devbox_run }} seed:original_songs
 
 # 原作・原曲データをtruncateして再投入
 [confirm("原作・原曲データを truncate して入れ直します。続けますか？ [y/N]")]
 [group('原作・原曲データ')]
 seed-originals-all:
-    devbox run seed:originals:all
+    {{ devbox_run }} seed:originals:all
 
 # Minitestを実行
 [group('テスト・Lint')]
 minitest:
-    devbox run test
+    {{ devbox_run }} test
 
 # JavaScriptテストを実行
 [group('テスト・Lint')]
 js-test:
-    devbox run -- yarn test:js
+    {{ devbox_run }} -- yarn test:js
 
 # Minitest後にCSS/JSアセットをビルド
 [group('テスト・Lint')]
 minitest-assets: minitest
-    devbox run test:assets
+    {{ devbox_run }} test:assets
 
 # RuboCopを実行
 [group('テスト・Lint')]
 rubocop:
-    devbox run rubocop
+    {{ devbox_run }} rubocop
 
 # RuboCopの安全な自動修正
 [group('テスト・Lint')]
 rubocop-correct:
-    devbox run rubocop:fix
+    {{ devbox_run }} rubocop:fix
 
 # RuboCopの全自動修正
 [group('テスト・Lint')]
 rubocop-correct-all:
-    devbox run rubocop:fix:all
+    {{ devbox_run }} rubocop:fix:all
 
 # JavaScriptアセットをビルド
 [group('アセット')]
 build:
-    devbox run -- yarn build
+    {{ devbox_run }} -- yarn build
 
 # Tailwind CSSをビルド
 [group('アセット')]
 build-css:
-    devbox run -- yarn build:css
+    {{ devbox_run }} -- yarn build:css
 
 # Playwright CLIを起動
 [group('アセット')]
 [no-exit-message]
 playwright-cli:
-    devbox run -- yarn playwright-cli
+    {{ devbox_run }} -- yarn playwright-cli
 
 # Algolia向けJSONを出力
 [group('データ入出力・保守')]
 export-for-algolia:
-    devbox run export:algolia
+    {{ devbox_run }} export:algolia
 
 # Algoliaとの差分を確認
 [group('データ入出力・保守')]
 check-algolia:
-    devbox run check:algolia
+    {{ devbox_run }} check:algolia
 
 # カラオケ楽曲をエクスポート
 [group('データ入出力・保守')]
 export-karaoke-songs:
-    devbox run export:karaoke
+    {{ devbox_run }} export:karaoke
 
 # カラオケ楽曲をインポート
 [group('データ入出力・保守')]
 import-karaoke-songs:
-    devbox run import:karaoke
+    {{ devbox_run }} import:karaoke
 
 # 表示用アーティストをエクスポート
 [group('データ入出力・保守')]
 export-display-artists:
-    devbox run export:artists
+    {{ devbox_run }} export:artists
 
 # 表示用アーティストをインポート
 [group('データ入出力・保守')]
 import-display-artists:
-    devbox run import:artists
+    {{ devbox_run }} import:artists
 
 # 東方楽曲データをインポート
 [group('データ入出力・保守')]
 import-touhou-music:
-    devbox run import:touhou
+    {{ devbox_run }} import:touhou
 
 # 東方楽曲データを軽量インポート
 [group('データ入出力・保守')]
 import-touhou-music-slim:
-    devbox run import:touhou:slim
+    {{ devbox_run }} import:touhou:slim
 
 # 統計情報を生成
 [group('データ入出力・保守')]
 stats:
-    devbox run stats
+    {{ devbox_run }} stats
 
 # unique indexを妨げる重複を報告
 [group('データ入出力・保守')]
 data-duplicate-report:
-    devbox run data:duplicates
+    {{ devbox_run }} data:duplicates
 
 # データを変更せず重複行の影響を報告
 [group('データ入出力・保守')]
 data-duplicate-impact-report:
-    devbox run -- bin/rails data_integrity:duplicate_impact_report
+    {{ devbox_run }} -- bin/rails data_integrity:duplicate_impact_report
 
 # 配信期限切れのJOYSOUNDレコードを確認
 [group('JOYSOUND ミュージックポスト保守')]
 check-expired-joysound:
-    devbox run check:joysound
+    {{ devbox_run }} check:joysound
 
 # 配信期限切れのJOYSOUNDレコードをAlgoliaから削除
 [confirm("配信期限切れの JOYSOUND レコードを Algolia から削除します。続けますか？ [y/N]")]
 [group('JOYSOUND ミュージックポスト保守')]
 delete-expired-joysound:
-    devbox run delete:joysound
+    {{ devbox_run }} delete:joysound
 
 # Railsの /up を待ち、最後に health を表示する（recover / recover-force から使う）
 [private]

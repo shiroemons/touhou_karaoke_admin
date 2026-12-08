@@ -21,11 +21,16 @@ class JustfileConsistencyTest < ActiveSupport::TestCase
   end
 
   test 'justfile が呼ぶ devbox のスクリプトが devbox.json にある' do
-    # `devbox run -- <command>` はスクリプトを通らないので除く。`--env` 付きの呼び出し（server）は拾う
-    called = justfile.scan(/devbox run (?:--env \S+ )*(?!--)([a-z][\w:]*)/).flatten.uniq
+    # `{{ devbox_run }} -- <command>` はスクリプトを通らないので除く。`--env` 付きの呼び出し（server）は拾う
+    called = justfile.scan(/\{\{ devbox_run \}\} (?:--env \S+ )*(?!--)([a-z][\w:]*)/).flatten.uniq
 
     assert_not_empty called
     assert_empty called - devbox.dig('shell', 'scripts').keys
+  end
+
+  # devbox run を直接書くと、ポートを切り替えたときに 5432 で動く別プロジェクトの PostgreSQL につながる
+  test 'レシピは devbox run を直接書かず、PGPORT を渡す devbox_run を使う' do
+    assert_empty justfile.lines.grep(/^\s+.*\bdevbox run\b/)
   end
 
   test 'db-restore の確認文に出すバックアップを devbox.json の db:restore と同じ規則で選ぶ' do
