@@ -9,8 +9,7 @@ module Admin
     end
 
     def initialize(artists, actor_name:)
-      # 同じアーティストを選んだ 2 つの保存が、互いに待ち合わないよう、押さえる順番をそろえる
-      @artists = artists.order(:id).to_a
+      @artists = artists.to_a
       @actor_name = actor_name
     end
 
@@ -38,6 +37,9 @@ module Admin
 
     def save(selection)
       DisplayArtist.transaction do
+        # 先に全員を ID の順で押さえてから、サークルを作る。詳細の付け替え（アーティスト → サークル）と順番が逆だったり、
+        # 2 つの保存で押さえる順番が違ったりすると、互いに待ち合って片方が失敗する
+        DisplayArtist.where(id: artists).order(:id).lock.pluck(:id)
         created = selection.create_new!(actor_name:)
         circles = selection.existing + created
         added_count = artists.count { |artist| DisplayArtistCircles.new(artist, actor_name:).add(circles, created:) }

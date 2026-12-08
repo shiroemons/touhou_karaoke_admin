@@ -1,5 +1,5 @@
 // 管理画面の JS の入口。Turbo と Stimulus だけを読み込む（確認ダイアログは data-turbo-confirm。rails-ujs の data-confirm は効かない）
-import { config } from "@hotwired/turbo"
+import { config, session } from "@hotwired/turbo"
 import { Application } from "@hotwired/stimulus"
 import { confirmWithDialog } from "./admin_next/lib/confirm"
 import BulkEditController from "./admin_next/controllers/bulk_edit_controller"
@@ -21,6 +21,11 @@ import ToastsController from "./admin_next/controllers/toasts_controller"
 // data-turbo-confirm は、ブラウザの confirm ではなく画面の <dialog> で確かめる
 config.forms.confirm = (message, form, submitter) =>
   confirmWithDialog(document.getElementById("admin-confirm"), message, form, submitter)
+
+// 保存したあとの読み直し（turbo-stream の refresh）を、すぐ始める。既定では 150ms 待ち、その間に URL が変わると読み直しをやめるので、
+// 一覧の続きの読み込みが重なると、保存したのに表が古いまま残る。待つのは何度も届く refresh をまとめるためで、
+// ここでは保存ごとに 1 回しか届かない
+session.pageRefreshDebouncePeriod = 0
 
 const application = Application.start()
 application.register("bulk-edit", BulkEditController)

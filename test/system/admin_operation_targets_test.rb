@@ -28,4 +28,13 @@ class AdminOperationTargetsTest < ApplicationSystemTestCase
     assert_current_path admin_display_artists_path
     assert_equal [@artists.last], @circle.display_artists.to_a
   end
+
+  test 'enter on a checkbox does not run the operation' do
+    visit operation_admin_display_artists_path(operation: 'link_leading_name_circles')
+    find_field('豚乙女 feat.ランコ').send_keys(:enter)
+    find_field('豚乙女 feat.ランコ').send_keys(:space)
+
+    assert_button '実行する（2件）'
+    assert_empty @circle.display_artists
+  end
 end

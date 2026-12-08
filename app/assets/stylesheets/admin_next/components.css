@@ -520,6 +520,12 @@
       padding-inline: 1.5rem;
     }
 
+    /* 中身の高さが変わるダイアログ（検索の候補が出入りする）。中央に置くと、打つたびに検索欄が上下に動くので、上の端を止める */
+    .edit-dialog-top {
+      margin-block: 10vh auto;
+      max-height: calc(90vh - 1rem);
+    }
+
     .app-main {
       padding: 1rem 1.5rem 2.5rem;
     }
@@ -812,6 +818,17 @@
     padding: 0.5rem 0.75rem;
     position: sticky;
     z-index: 10;
+  }
+
+  /* Enter で開けることは、キーボードで行を選んでいるときだけ見せる */
+  .selection-hint {
+    color: var(--color-muted);
+    display: none;
+    font-size: var(--text-xs);
+  }
+
+  :has(.select-cell :focus-visible) > .selection-bar .selection-hint {
+    display: inline;
   }
 
   .record-table tbody tr:has(> .select-cell :checked) {

@@ -44,6 +44,14 @@ export default class extends Controller {
     this.inputTarget.blur()
   }
 
+  // ダイアログで保存したあとの読み直し（morph）は、検索窓をサーバーの描いた語に戻そうとする。
+  // 打っている最中の語と、打ってまだ送っていない語は残す（消えると、残りの文字だけで検索してしまう）
+  keepTyped(event) {
+    if (event.detail.attributeName !== "value") return
+
+    if (document.activeElement === this.inputTarget || this.inputTarget.value.trim() !== this.submitted) event.preventDefault()
+  }
+
   // 「/」で検索窓へ（一覧ページにはヘッダーの検索窓がないので、ここで拾う。検索窓のない一覧はヘッダーの検索窓に任せる）
   shortcut(event) {
     if (!this.hasInputTarget || !shouldFocusSearch(event)) return

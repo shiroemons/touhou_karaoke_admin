@@ -4,8 +4,12 @@
 <% content_for :list_search, true if searchable %>
 <%# search-input は検索窓のない一覧でも付ける（枠を作り直したあとのフォーカスを戻すため） %>
 <%# 並べ方は list-layout が決める（スマホは上から順、md 以上は結果の枠の中の件数と絞り込みを、枠の外の見出しと検索の隣に置く） %>
-<%# 行を選ぶチェックは結果の枠の中、まとめて行うことのバーとダイアログは外にあるので、両方を包む要素で受け持つ %>
-<%= tag.div data: ({ controller: "checklist selection-dialog", action: "change->checklist#update turbo:morph@document->checklist#update" } if @resource.list.bulk) do %>
+<%# 行を選ぶチェックは結果の枠の中、まとめて行うことのバーとダイアログは外にあるので、両方を包む要素で受け持つ。
+    選択を消すのは、付け終わったとき（selection-dialog:done）と、行が入れ替わったときだけ。読み直し（morph）では消さない %>
+<% bulk_actions = "change->checklist#update turbo:morph@document->checklist#update turbo:before-morph-attribute->checklist#keepChecks " \
+                  "keydown.enter->checklist#holdEnter keydown.enter->selection-dialog#openFromRow " \
+                  "selection-dialog:done->checklist#clear" %>
+<%= tag.div data: ({ controller: "checklist selection-dialog", action: bulk_actions } if @resource.list.bulk) do %>
   <div class="page-stack list-layout" data-controller="search-input" data-action="turbo:before-fetch-request@document->search-input#syncQuery keydown@document->search-input#shortcut">
     <% if @resource.list.tabs.any? %>
       <%# 同じ仲間の一覧への切り替え。状態を持たないただのリンクなので、タブの役割（tablist）は付けない %>
@@ -42,7 +46,7 @@
           <%= search_field_tag :q, @list.q, id: "admin-search-q", placeholder: @resource.list.search_placeholder, autocomplete: "off",
                                aria: { label: "#{@resource.label}を検索（#{@resource.list.search_placeholder}）", keyshortcuts: "/" },
                                data: { search_input_target: "input",
-                                       action: "input->search-input#input compositionstart->search-input#compositionStart compositionend->search-input#compositionEnd keydown->search-input#keydown keydown.esc->search-input#blur" } %>
+                                       action: "input->search-input#input compositionstart->search-input#compositionStart compositionend->search-input#compositionEnd keydown->search-input#keydown keydown.esc->search-input#blur turbo:before-morph-attribute->search-input#keepTyped" } %>
         </label>
         <%# 打てば結果が変わるので、ふだんは見せない。読み上げとキーボードのために残し、Tab で来たときは検索窓の右端に見せる %>
         <button type="submit" class="btn btn-xs btn-plain absolute end-1.5 top-1/2 -translate-y-1/2 not-focus-visible:sr-only">検索</button>

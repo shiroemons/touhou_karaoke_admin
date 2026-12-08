@@ -15,7 +15,7 @@ class AdminBulkCirclesTest < ApplicationSystemTestCase
     end
 
     within('dialog#admin-bulk-dialog[open]') do
-      assert_text '2件のアーティストに付けます。'
+      assert_text '付けるアーティスト（2件）'
       assert_selector 'li', text: 'まとめて検証 一'
       assert_no_selector 'li', text: 'まとめて検証 三'
 
@@ -57,10 +57,104 @@ class AdminBulkCirclesTest < ApplicationSystemTestCase
     assert_no_selector 'tr[data-admin-record] input:checked'
   end
 
+  # 保存したあとの読み直し（morph）は少し遅れて届く。その間に始めた次の作業を消さない
+  test 'a page refresh keeps the rows chosen, the dialog open and the text being typed' do
+    artist, other = %w[一 二].map { |name| create_display_artist(name: "まとめて検証 #{name}") }
+    visit admin_display_artists_path
+
+    choose_row(artist)
+    refresh_page
+    assert_selector '.selection-bar', text: '1件を選択中'
+    assert_selector "tr[data-admin-record='#{artist.id}'] input:checked"
+
+    within('.selection-bar') { click_on 'サークルを付ける' }
+    assert_selector 'dialog#admin-bulk-dialog[open]'
+    refresh_page
+    within('dialog#admin-bulk-dialog[open]') { click_on 'キャンセル' }
+    # ダイアログが中途半端に閉じると、ページ全体が押せなくなる
+    choose_row(other)
+    assert_selector '.selection-bar', text: '2件を選択中'
+
+    page.execute_script("const q = document.querySelector('#admin-search-q'); q.focus(); q.value = 'まとめ'")
+    refresh_page
+    assert_field 'admin-search-q', with: 'まとめ'
+  end
+
+  test 'a lost connection and a server error are told in the dialog, and nothing chosen is lost' do
+    artist = create_display_artist(name: 'まとめて検証 一')
+    Circle.create!(name: 'まとめて検証のサークル')
+    visit admin_display_artists_path(q: 'まとめて検証')
+    choose_row(artist)
+    within('.selection-bar') { click_on 'サークルを付ける' }
+    within('dialog#admin-bulk-dialog[open]') do
+      find('[role=option]', text: 'まとめて検証のサークル').click
+
+      ["Promise.reject(new TypeError('offline'))", "Promise.resolve(new Response('<h1>error</h1>', { status: 500, headers: { 'Content-Type': 'text/html' } }))"].each do |response|
+        fail_next_post(response)
+        click_on 'サークルを付ける'
+        assert_selector '#admin-bulk-error', text: '付けられたか確かめられませんでした。'
+        assert_selector '[data-circle-picker-chip]', text: 'まとめて検証のサークル'
+        assert_button 'キャンセル', disabled: false
+      end
+
+      click_on 'サークルを付ける'
+    end
+
+    assert_selector '[data-admin-toast]', text: '1件のアーティストに「まとめて検証のサークル」を付けました。'
+    assert_equal ['まとめて検証のサークル'], artist.reload.circles.map(&:name)
+  end
+
+  # チェックの上の Enter は、ブラウザに任せるとフォームを送ってしまう
+  test 'enter on a row checkbox opens the dialog instead of sending the form' do
+    artist = create_display_artist(name: 'まとめて検証 一')
+    visit admin_display_artists_path(q: 'まとめて検証')
+    checkbox = find("tr[data-admin-record='#{artist.id}'] .select-cell input")
+    page.execute_script("document.addEventListener('submit', () => { document.documentElement.dataset.submitted = 'true' }, true)")
+
+    checkbox.send_keys(:enter)
+    assert_no_selector 'dialog#admin-bulk-dialog[open]'
+
+    checkbox.send_keys(:space)
+    assert_selector '.selection-bar', text: '1件を選択中'
+    checkbox.send_keys(:enter)
+    within('dialog#admin-bulk-dialog[open]') do
+      assert_selector '#admin-bulk-error', exact_text: '', visible: :all
+      click_on 'キャンセル'
+    end
+    assert_no_selector 'html[data-submitted]'
+
+    # 選択を解除すると、バーにあったフォーカスは最後に選んだ行へ戻る
+    click_on '選択解除'
+    assert_equal artist.id, page.evaluate_script('document.activeElement.value')
+    assert_empty artist.reload.circles
+  end
+
   private
 
   # 行を押すと詳細へ移るので、チェックのセルだけが選択になることも確かめている
   def choose_row(artist)
     find("tr[data-admin-record='#{artist.id}'] .select-cell label").click
+  end
+
+  # ダイアログで保存したあとに、サーバーが返すのと同じ読み直し
+  def refresh_page
+    page.execute_script(<<~JS)
+      delete document.documentElement.dataset.morphed
+      document.addEventListener('turbo:morph', () => { document.documentElement.dataset.morphed = 'true' }, { once: true })
+      document.body.insertAdjacentHTML('beforeend', '<turbo-stream action="refresh" method="morph" scroll="preserve"></turbo-stream>')
+    JS
+    assert_selector 'html[data-morphed]'
+  end
+
+  def fail_next_post(response)
+    page.execute_script(<<~JS)
+      const original = window.fetch
+      window.fetch = (url, options = {}) => {
+        if ((options.method || 'GET').toUpperCase() === 'GET') return original(url, options)
+
+        window.fetch = original
+        return #{response}
+      }
+    JS
   end
 end

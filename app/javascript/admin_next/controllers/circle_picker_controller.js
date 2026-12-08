@@ -254,6 +254,15 @@ export default class extends Controller {
     this.announce(`「${name}」を外しました。`)
   }
 
+  // 選んだサークルと打ちかけの語を空にする（一覧でまとめて付けたあと。次に選ぶ行に、前のサークルを付けない）
+  clear() {
+    this.chipsTarget.replaceChildren()
+    this.inputTarget.value = ""
+    this.close()
+    this.updateSubmitLabel()
+    this.announce("")
+  }
+
   open() {
     this.optionsTarget.hidden = false
     this.inputTarget.setAttribute("aria-expanded", "true")

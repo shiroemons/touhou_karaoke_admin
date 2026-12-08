@@ -5,7 +5,7 @@
 <%= render "admin/records/targets/#{operation.key}_note", targets: %>
 <% if targets.any? %>
   <%= form_with url: admin_operation_path(resource, nil, operation.key), method: :post, class: "checklist", autocomplete: "off",
-                data: { controller: "checklist", action: "change->checklist#update turbo:before-morph-attribute->checklist#keepChecks turbo:morph@document->checklist#update" } do %>
+                data: { controller: "checklist", action: "change->checklist#update keydown.enter->checklist#holdEnter turbo:before-morph-attribute->checklist#keepChecks turbo:morph@document->checklist#update" } do %>
     <%= render "admin/records/targets/#{operation.key}", targets: %>
     <div class="checklist-actions">
       <%= button_tag type: :submit, class: "btn btn-primary", data: { checklist_target: "submit" } do %>

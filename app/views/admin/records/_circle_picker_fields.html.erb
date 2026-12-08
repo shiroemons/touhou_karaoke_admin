@@ -1,7 +1,7 @@
 <%# サークルを検索して選ぶ欄（circle-picker のフォームの中に置く）。フォーカスしただけで名前順の候補が出て、なければその場で新しく足せる。
     値はチップの中の隠し値で送る：登録済みは circles[ids][]、新しいサークルは circles[new_names][]。
-    locals: (circles:, options_class:, autofocus: false)。options_class は候補の一覧の置き方（ダイアログの中では、重ねると切れるので流れの中に置く） %>
-<ul class="flex flex-wrap gap-1.5 empty:hidden" aria-label="選んだサークル" data-circle-picker-target="chips"><% circles.each do |circle| %><%= render "admin/records/details/circle_chip", id: circle.id, name: circle.name %><% end %></ul>
+    locals: (circles:, options_class:, chips_class: "empty:hidden", autofocus: false)。options_class は候補の一覧の置き方（ダイアログの中では、重ねると切れるので流れの中に置く） %>
+<ul class="flex flex-wrap gap-1.5 <%= local_assigns.fetch(:chips_class, "empty:hidden") %>" aria-label="選んだサークル" data-circle-picker-target="chips"><% circles.each do |circle| %><%= render "admin/records/details/circle_chip", id: circle.id, name: circle.name %><% end %></ul>
 <label class="text-sm font-medium" for="admin-circle-search">サークルを検索して追加（見つからなければ、新しく追加できます）</label>
 <div class="relative">
   <input type="text" id="admin-circle-search" class="input w-full" autocomplete="off" placeholder="サークルを検索"<%= " autofocus" if local_assigns[:autofocus] %>

@@ -338,6 +338,50 @@ module Admin
       assert_select 'turbo-stream[action="update"][target="admin-bulk-error"]', text: /付けるサークルを、候補から選んでください。/
     end
 
+    test 'a bulk change that changes nothing says so' do
+      artist = create_display_artist
+      artist.circles << (circle = Circle.create!(name: '前からのサークル'))
+
+      assert_no_difference [-> { DisplayArtistsCircle.count }, -> { ChangeLog.count }] do
+        post bulk_circles_admin_display_artists_path, params: { record_ids: [artist.id], circles: { ids: [circle.id] } }, as: :turbo_stream
+      end
+
+      assert_select '[data-toasts-message]', text: '変更はありませんでした。選んだ1件には、もう「前からのサークル」が付いています。'
+    end
+
+    test 'a bulk change with circles in a wrong shape is refused, not an error' do
+      artist = create_display_artist
+
+      ['x', ['x']].each do |circles|
+        Prosopite.pause { post bulk_circles_admin_display_artists_path, params: { record_ids: [artist.id], circles: } }
+        assert_response :unprocessable_content
+      end
+      assert_empty artist.reload.circles
+    end
+
+    test 'a bulk change is denied when the policy refuses the update' do
+      artist = create_display_artist
+      circle = Circle.create!(name: '付けられないサークル')
+
+      with_denied_policy(DisplayArtistPolicy, :update?) do
+        assert_no_difference [-> { DisplayArtistsCircle.count }, -> { ChangeLog.count }] do
+          post bulk_circles_admin_display_artists_path, params: { record_ids: [artist.id], circles: { ids: [circle.id] } }, as: :turbo_stream
+        end
+      end
+      assert_redirected_to admin_root_path
+    end
+
+    test 'a bulk change does not create a circle when the circle policy refuses to' do
+      artist = create_display_artist
+
+      with_denied_policy(CirclePolicy, :create?) do
+        assert_no_difference [-> { Circle.count }, -> { DisplayArtistsCircle.count }] do
+          post bulk_circles_admin_display_artists_path, params: { record_ids: [artist.id], circles: { new_names: ['作れないサークル'] } }, as: :turbo_stream
+        end
+      end
+      assert_redirected_to admin_root_path
+    end
+
     test 'the leading-name circle page lists every candidate checked, for any registered circle' do
       lost_word = create_display_artist(name: '東方LostWord feat.ランコ', karaoke_type: 'JOYSOUND')
       buta = create_display_artist(name: '豚乙女 × ランコ')
@@ -614,6 +658,16 @@ module Admin
         DisplayArtistPolicy.alias_method :update?, :original_update?
         DisplayArtistPolicy.remove_method :original_update?
       end
+    end
+
+    private
+
+    def with_denied_policy(policy, query)
+      original = policy.instance_method(query)
+      policy.define_method(query) { false }
+      yield
+    ensure
+      policy.define_method(query, original)
     end
   end
 end

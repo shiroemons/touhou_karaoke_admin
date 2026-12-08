@@ -1,26 +1,35 @@
-<%# 一覧で選んだアーティストに、サークルをまとめて付ける。1 件でも選ぶと下にバーを出し、ダイアログで付けるサークルを選ぶ。
+<%# 一覧で選んだアーティストに、サークルをまとめて付ける。1 件でも選ぶと下にバーを出し、ダイアログで付けるサークルを選ぶ
+    （行のチェックの上で Enter を押しても開く）。
     選んだ行の ID は、行のチェックがこのフォームにつながっているので（form 属性）、そのまま一緒に送られる。
-    閉じても選んだサークルは残す（開き直せば続きから選べるので、閉じる前の確認は要らない） %>
+    付ける前に閉じても、選んだサークルは残す（開き直せば続きから選べるので、閉じる前の確認は要らない） %>
 <div class="selection-bar" role="region" aria-label="選んだアーティスト" hidden data-checklist-target="bar">
   <p class="font-medium" role="status"><span class="tabular-nums" data-checklist-target="count">0</span>件を選択中</p>
-  <button type="button" class="btn btn-sm btn-primary" data-action="selection-dialog#open">サークルを付ける</button>
+  <button type="button" class="btn btn-sm btn-primary" aria-keyshortcuts="Enter" data-action="selection-dialog#open">サークルを付ける</button>
   <button type="button" class="btn btn-sm btn-ghost" data-action="checklist#clear">選択解除</button>
+  <span class="selection-hint" aria-hidden="true"><kbd class="kbd kbd-sm">Enter</kbd> でも開けます</span>
 </div>
 
-<dialog id="admin-bulk-dialog" class="edit-dialog" aria-labelledby="admin-bulk-title" aria-describedby="admin-bulk-note"
-        data-selection-dialog-target="dialog" data-action="keydown->selection-dialog#keydown">
-  <button type="button" class="btn btn-ghost btn-sm btn-square edit-dialog-close" aria-label="閉じる" data-action="selection-dialog#close"><%= admin_icon("x") %></button>
+<dialog id="admin-bulk-dialog" class="edit-dialog edit-dialog-top" aria-labelledby="admin-bulk-title" aria-describedby="admin-bulk-note"
+        data-selection-dialog-target="dialog"
+        data-action="keydown->selection-dialog#keydown cancel->selection-dialog#cancel turbo:before-morph-element->selection-dialog#keepWhileOpen">
+  <button type="button" class="btn btn-ghost btn-sm btn-square edit-dialog-close" aria-label="閉じる"
+          data-action="selection-dialog#close" data-selection-dialog-target="closer"><%= admin_icon("x") %></button>
   <h1 id="admin-bulk-title" class="pe-10 text-xl font-bold">サークルをまとめて付ける</h1>
-  <p id="admin-bulk-note" class="mt-1 text-sm text-muted"><span class="tabular-nums" data-checklist-target="count">0</span>件のアーティストに付けます。いま付いているサークルは、そのまま残ります。</p>
-  <ul class="mt-3 max-h-32 overflow-y-auto rounded-box border border-base-300 px-3 py-2 text-sm" tabindex="0" aria-label="付けるアーティスト" data-selection-dialog-target="names"></ul>
+  <p id="admin-bulk-note" class="mt-1 text-sm text-muted">いま付いているサークルは、そのまま残ります。</p>
+  <h2 id="admin-bulk-names" class="mt-4 text-sm font-medium">付けるアーティスト（<span class="tabular-nums" data-checklist-target="count">0</span>件）</h2>
+  <ul class="mt-1 max-h-32 overflow-y-auto rounded-box border border-base-300 px-3 py-2 text-sm" tabindex="0" aria-labelledby="admin-bulk-names" data-selection-dialog-target="names"></ul>
   <%= form_with url: bulk_circles_admin_display_artists_path, method: :post, id: Admin::RecordsHelper::BULK_FORM, class: "mt-4 grid gap-2",
                 data: { controller: "circle-picker", circle_picker_options_url_value: options_admin_circles_path, selection_dialog_target: "form",
-                        action: "turbo:submit-start->selection-dialog#clearError turbo:submit-end->selection-dialog#submitEnded" } do %>
-    <%= render "admin/records/circle_picker_fields", circles: [], options_class: "max-h-60", autofocus: true %>
+                        action: "turbo:submit-start->selection-dialog#submitStarted turbo:before-fetch-response->selection-dialog#holdErrorPage " \
+                                "turbo:submit-end->selection-dialog#submitEnded selection-dialog:done->circle-picker#clear" } do %>
+    <h2 class="text-sm font-medium">付けるサークル</h2>
+    <%# 選んでいない間も 1 行分の高さを取る（1 つ目を選んだときに、検索欄が動かないように） %>
+    <%= render "admin/records/circle_picker_fields", circles: [], options_class: "max-h-60", autofocus: true,
+                                                     chips_class: "min-h-8 items-center empty:before:text-sm empty:before:text-muted empty:before:content-['まだ選んでいません']" %>
     <p id="<%= Admin::RecordsHelper::BULK_ERROR %>" class="text-sm text-error empty:hidden" role="alert" data-selection-dialog-target="error"></p>
     <div class="edit-dialog-actions">
       <button type="submit" class="btn btn-primary" data-circle-picker-target="submit" data-turbo-submits-with="付けています…">サークルを付ける</button>
-      <button type="button" class="btn btn-ghost" data-action="selection-dialog#close">キャンセル</button>
+      <button type="button" class="btn btn-ghost" data-action="selection-dialog#close" data-selection-dialog-target="closer">キャンセル</button>
     </div>
   <% end %>
 </dialog>

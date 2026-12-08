@@ -32,7 +32,9 @@ module Admin
     # 送るのは一覧のダイアログ（admin/records/bulk/_circles）だけ。できたら一覧をその場で読み直し、できなければダイアログの中に理由を出す
     def bulk_circles
       authorize DisplayArtist, :update?
-      input = params.fetch(:circles, {}).permit(ids: [], new_names: [])
+      # サークルを 1 つも選んでいなければ circles は来ない。形の違う値も、選んでいないものとして断る
+      circles = params[:circles]
+      input = circles.respond_to?(:permit) ? circles.permit(ids: [], new_names: []) : {}
       authorize Circle, :create? if input[:new_names].present?
 
       artists = policy_scope(DisplayArtist).where(id: Array(params[:record_ids]).grep(String))
@@ -46,6 +48,8 @@ module Admin
 
     def bulk_circles_notice(result)
       names = result.circle_names.map { |name| "「#{name}」" }.join
+      return "変更はありませんでした。選んだ#{result.unchanged_count}件には、もう#{names}が付いています。" if result.added_count.zero?
+
       unchanged = "#{result.unchanged_count}件は、もう付いていたので、そのままです。" if result.unchanged_count.positive?
       "#{result.added_count}件のアーティストに#{names}を付けました。#{unchanged}"
     end

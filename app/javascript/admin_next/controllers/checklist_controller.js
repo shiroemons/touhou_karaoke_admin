@@ -23,8 +23,12 @@ export default class extends Controller {
     this.check(target.checked)
   }
 
+  // バーを隠すと、中のボタンにあったフォーカスが消える。続きから選べるように、最後に選んだ行へ移す
   clear() {
+    const last = this.itemTargets.findLast((item) => item.checked)
+    const focused = this.barTargets.some((bar) => bar.contains(document.activeElement))
     this.check(false)
+    if (focused) last?.focus({ preventScroll: true })
   }
 
   check(checked) {
@@ -50,6 +54,11 @@ export default class extends Controller {
     this.countTargets.forEach((count) => { count.textContent = selected.toLocaleString() })
     this.submitTargets.forEach((submit) => { submit.disabled = selected === 0 })
     this.barTargets.forEach((bar) => { bar.hidden = selected === 0 })
+  }
+
+  // チェックの上で Enter を押すと、ブラウザはフォームを送る。切り替えるつもりの Enter で、実行させない
+  holdEnter(event) {
+    if (event.target.type === "checkbox") event.preventDefault()
   }
 
   // 読み直し（morph）は、チェックをサーバーの描いた形（最初の状態）に戻そうとする。選び直したチェックは残す
