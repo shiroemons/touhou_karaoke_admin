@@ -31,6 +31,8 @@ export default class extends Controller {
     if (pointerType !== "mouse") return
 
     this.hovered = this.placeOf(target)
+    // マウスで別のリンクに移ったら、キーボードでいたリンクは忘れる（マウスが離れたときに、そちらが開いてしまう）
+    if (this.hovered && this.hovered !== this.element && this.hovered !== this.focused) this.focused = undefined
     this.update()
   }
 

@@ -305,6 +305,27 @@ test("キーボードで移ると開き、離れると閉じる。押して付�
   assert.equal(preview.element.open, false)
 })
 
+test("キーボードで開いたまま、マウスが空白を通っても残す。別のリンクに乗せたら切り替え、離れても戻らない", () => {
+  const preview = build()
+  const link = buildLink("YouTube")
+  link.focusVisible = true
+  preview.controller.focus({ target: link })
+  mock.timers.tick(OPEN_DELAY)
+
+  preview.hover(elsewhere)
+  mock.timers.tick(CLOSE_DELAY * 5)
+  assert.equal(preview.label.textContent, "YouTube")
+  assert.equal(preview.element.open, true)
+
+  preview.hover(buildLink("Spotify"))
+  mock.timers.tick(SWITCH_DELAY)
+  assert.equal(preview.label.textContent, "Spotify")
+
+  preview.hover(elsewhere)
+  mock.timers.tick(OPEN_DELAY * 2)
+  assert.equal(preview.element.open, false)
+})
+
 test("待っている間にリンクが消えたら開かない。popover のないブラウザでも開かない", () => {
   const preview = build()
   const link = buildLink("YouTube")
