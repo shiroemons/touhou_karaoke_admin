@@ -344,7 +344,7 @@ module Scrapers
 
     def destroy_orphan_display_artist(display_artist)
       display_artist.reload
-      return unless display_artist.auto_deletable?
+      return unless display_artist.songs.none? && display_artist.dam_songs.none? && display_artist.circles.none?
 
       display_artist.destroy!
       Admin::OperationLogger.log(

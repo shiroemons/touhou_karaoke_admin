@@ -305,20 +305,6 @@ module Scrapers
       assert_equal artist_url, song.display_artist.url
     end
 
-    # 並列の取り込みで余ったアーティストは消す。登録のときに付いたサークルは、残す理由にしない
-    test 'deletes a leftover artist with only the automatic circle, and keeps one with a manual circle' do
-      Circle.create!(name: '東方LostWord')
-      leftover = create_display_artist(name: '東方LostWord feat.ランコ')
-      manual = create_display_artist(circles: [Circle.create!(name: '手で付けたサークル')])
-      scraper = JoysoundScraper.new(browser_manager: ForbiddenBrowserManager.new)
-
-      scraper.send(:destroy_orphan_display_artist, leftover)
-      scraper.send(:destroy_orphan_display_artist, manual)
-
-      assert_not DisplayArtist.exists?(leftover.id)
-      assert DisplayArtist.exists?(manual.id)
-    end
-
     test 'raises when a Music Post URL belongs to another song' do
       karaoke_type = 'JOYSOUND(うたスキ)'
       other_song = create_song(karaoke_type:, display_artist: create_display_artist(karaoke_type:))

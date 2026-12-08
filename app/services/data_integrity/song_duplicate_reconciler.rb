@@ -101,7 +101,7 @@ module DataIntegrity
           merge_song!(canonical, duplicate)
           duplicate_artist = duplicate.display_artist
           duplicate.destroy!
-          next unless duplicate_artist.reload.auto_deletable?
+          next unless orphan_artist?(duplicate_artist)
 
           duplicate_artist.destroy!
           deleted_artist_ids << duplicate_artist.id
@@ -149,7 +149,7 @@ module DataIntegrity
       duplicate_artist = duplicate.display_artist
 
       return { status: :unsafe, reason: 'アーティスト名または種別が一致しません' } unless canonical_artist.name == duplicate_artist.name && canonical_artist.karaoke_type == duplicate_artist.karaoke_type
-      return { status: :unsafe, reason: '重複側アーティストに他の関連データがあります' } if canonical_artist.id != duplicate_artist.id && !duplicate_artist.auto_deletable?(excluding_song_id: duplicate.id)
+      return { status: :unsafe, reason: '重複側アーティストに他の関連データがあります' } if canonical_artist.id != duplicate_artist.id && duplicate_artist_has_other_references?(duplicate_artist, duplicate.id)
 
       return { status: :safe, action: :unchanged, artist: canonical_artist, new_url: nil } if canonical_artist.url == duplicate_artist.url
 
@@ -268,6 +268,11 @@ module DataIntegrity
       duplicate_detail.update!(song: canonical)
     end
 
+    def orphan_artist?(artist)
+      artist.reload
+      artist.songs.none? && artist.dam_songs.none? && artist.circles.none?
+    end
+
     def planned_result(key:, canonical:, duplicates:, artist_resolutions:)
       karaoke_type, url, title = key
 
@@ -283,7 +288,7 @@ module DataIntegrity
         artists_updated: 0,
         artists_to_update: artist_resolutions.count { |resolution| resolution[:action] == :would_update_url },
         orphan_artists_deleted: 0,
-        orphan_artists_to_delete: duplicates.count { |duplicate| duplicate.display_artist.auto_deletable?(excluding_song_id: duplicate.id) },
+        orphan_artists_to_delete: duplicates.count { |duplicate| orphan_artist_candidate?(duplicate.display_artist, excluding_song_id: duplicate.id) },
         artist_url_updates: artist_resolutions.filter_map { |resolution| resolution_summary(resolution[:resolution]) },
         reason: :safe_to_reconcile
       }
@@ -331,6 +336,14 @@ module DataIntegrity
         reason:,
         error:
       }
+    end
+
+    def orphan_artist_candidate?(artist, excluding_song_id:)
+      artist.songs.where.not(id: excluding_song_id).none? && artist.dam_songs.none? && artist.circles.none?
+    end
+
+    def duplicate_artist_has_other_references?(artist, excluding_song_id)
+      !orphan_artist_candidate?(artist, excluding_song_id:)
     end
 
     def resolution_summary(resolution)

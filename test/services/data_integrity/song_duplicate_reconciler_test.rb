@@ -72,29 +72,14 @@ module DataIntegrity
       assert_equal records.fetch(:old_url), records.fetch(:canonical).display_artist.reload.url
     end
 
-    # 登録のときに付いたサークルを手で付けたものと数えると、重複がいつまでも保留になる
-    test 'reconciles a duplicate whose artist has only the automatic circle' do
-      Circle.create!(name: '東方LostWord')
-      records = build_duplicate_records(name: '東方LostWord feat.ランコ')
-      assert_equal 1, records.fetch(:duplicate_artist).circles.count
-
-      result = SongDuplicateReconciler.new(
-        scope: Song.where(id: [records.fetch(:canonical).id, records.fetch(:duplicate).id]),
-        dry_run: false,
-        artist_resolver: resolver_for(records.fetch(:old_url), records.fetch(:new_url))
-      ).call
-
-      assert_equal 1, result.fetch(:orphan_artists_deleted), result.inspect
-      assert_not DisplayArtist.exists?(records.fetch(:duplicate_artist).id)
-    end
-
     private
 
-    def build_duplicate_records(name: "重複整理アーティスト #{SecureRandom.hex(4)}")
+    def build_duplicate_records
       title = "重複整理テスト #{SecureRandom.hex(4)}"
       song_url = ''
       old_url = "https://example.com/joysound/artists/#{SecureRandom.hex(8)}"
       new_url = "https://example.com/joysound/artists/#{SecureRandom.hex(8)}"
+      name = "重複整理アーティスト #{SecureRandom.hex(4)}"
       canonical_artist = create_display_artist(karaoke_type: KARAOKE_TYPE, name:, url: old_url)
       duplicate_artist = DisplayArtist.new(karaoke_type: KARAOKE_TYPE, name:, url: new_url)
       duplicate_artist.save!(validate: false)
