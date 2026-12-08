@@ -40,6 +40,8 @@ class HtmlBrowserManager
 
   def find(selector) = css(selector).first
 
+  def at_css(selector) = find(selector)
+
   def close
     @closed = true
   end

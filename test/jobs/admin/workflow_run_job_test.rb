@@ -82,6 +82,24 @@ module Admin
       assert_equal 1, calls['fetch_dam_touhou_songs']
     end
 
+    test 'each lane counts only the changes of its own karaoke type' do
+      run_id = SecureRandom.uuid
+      WorkflowRunProgress.create!(run_id, workflow: WorkflowDefinition.fetch('full'))
+      karaoke_types = Concurrent::Map.new
+
+      fake_runner = lambda do |operation_key, progress_id, karaoke_type|
+        karaoke_types[operation_key] = karaoke_type
+        OperationProgress.complete!(progress_id, label: "#{operation_key}完了", detail: '変更なし（追加・更新・削除はありません）')
+        FakeRunnerResult.new("#{operation_key}完了", nil, nil, nil, { change_summary: { created_count: 0 } })
+      end
+
+      stub_operation_runner(fake_runner) { WorkflowRunJob.perform_now(workflow_key: 'full', progress_id: run_id) }
+
+      assert_equal 'DAM', karaoke_types['fetch_dam_touhou_songs']
+      assert_equal 'JOYSOUND', karaoke_types['fetch_joysound_touhou_songs']
+      assert_equal 'JOYSOUND(うたスキ)', karaoke_types['fetch_music_post']
+    end
+
     test 'logs workflow and step context' do
       run_id = SecureRandom.uuid
       workflow = WorkflowDefinition.fetch('dam')
@@ -229,10 +247,11 @@ module Admin
 
     def stub_operation_runner(fake_runner)
       original_new = OperationRunner.method(:new)
-      OperationRunner.define_singleton_method(:new) do |operation:, params:, **_unused|
+      OperationRunner.define_singleton_method(:new) do |operation:, params:, karaoke_type: nil, **_unused|
         runner = Object.new
         runner.define_singleton_method(:run) do
-          fake_runner.call(operation.key, params[:operation_progress_id])
+          arguments = [operation.key, params[:operation_progress_id], karaoke_type]
+          fake_runner.call(*arguments.first(fake_runner.arity))
         end
         runner
       end
