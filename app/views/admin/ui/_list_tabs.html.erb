@@ -1,0 +1,10 @@
+<%# 同じ仲間の画面への切り替え（組は Admin::Navigation::TABS）。状態を持たないただのリンクなので、タブの役割（tablist）は付けない %>
+<% tabs = Admin::Navigation.tabs(controller_name) %>
+<% if tabs.any? %>
+  <nav class="tabs tabs-border list-tabs" aria-label="<%= tabs.first.label %>の切り替え" data-admin-list-tabs>
+    <% tabs.each do |tab| %>
+      <% current = tab.controller == controller_name %>
+      <%= link_to tab.label, public_send(tab.path_helper), class: ["tab", ("tab-active" if current)], aria: { current: ("page" if current) } %>
+    <% end %>
+  </nav>
+<% end %>

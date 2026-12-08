@@ -20,7 +20,6 @@ module Admin
       def original_song_list
         list(
           search_placeholder: '原曲名',
-          tabs: %i[original_song original],
           columns: [
             column(:title, label: '原曲', priority: :primary, sort: :title, cell: :original_song_name, width: :narrow),
             column(:songs_used, label: '使用曲数', priority: :primary, cell: :original_song_songs_count, align: :end, width: :code),

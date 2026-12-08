@@ -175,10 +175,10 @@ module Admin
       assert_select '[data-admin-active-condition="原曲: 参照の原曲"]'
     end
 
-    # 原作・配信機種（全件・検索窓なし）や、原曲＋原作のタブは S5 で使う。ここでは配信曲の定義を差し替えて口の動きを固める
-    test 'a list without a search box keeps the header search, and tabs mark the current list' do
+    # 検索窓のない一覧（原作・配信機種）の動き。配信曲の定義を差し替えて確かめる
+    test 'a list without a search box keeps the header search' do
       song = Admin::ResourceRegistry.fetch(:song)
-      variant = song.with(list: song.list.with(searchable: false, tabs: %i[song]))
+      variant = song.with(list: song.list.with(searchable: false))
       fetch = Admin::ResourceRegistry.method(:fetch)
 
       begin
@@ -192,7 +192,7 @@ module Admin
       assert_select 'form#admin-search', 0
       assert_select '[data-controller="global-search"]'
       assert_select '[data-controller="search-input"] turbo-frame#admin-results'
-      assert_select 'nav[data-admin-list-tabs] a[aria-current="page"]', text: '配信曲'
+      assert_select 'nav[data-admin-list-tabs]', 0
     end
 
     test 'a page beyond the last one shows the last page' do

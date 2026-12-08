@@ -28,7 +28,6 @@ module Admin
           # 原作は 100 件ほどなので全件を 1 ページに出し、検索窓もページ送りも置かない（ヘッダーの検索窓は残る）
           searchable: false,
           per_page: 200,
-          tabs: %i[original_song original],
           columns: [
             column(:title, label: '原作', priority: :primary, sort: :title, cell: :original_name, width: :main),
             column(:original_songs_total, label: '原曲数', cell: :original_original_songs_count, align: :end, width: :code),

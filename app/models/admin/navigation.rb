@@ -35,6 +35,20 @@ module Admin
                 ])
     ].freeze
 
+    # 左メニューの 1 項目に入る、同じ仲間の画面への切り替え（一覧の上のタブ）。一覧でない画面も並べられるよう、リソースではなくここで持つ
+    Tab = Data.define(:label, :path_helper, :controller)
+
+    TABS = [
+      [
+        Tab.new(label: '原曲', path_helper: :admin_original_songs_path, controller: 'original_songs'),
+        Tab.new(label: '原作', path_helper: :admin_originals_path, controller: 'originals')
+      ],
+      [
+        Tab.new(label: 'DAM候補', path_helper: :admin_dam_songs_path, controller: 'dam_songs'),
+        Tab.new(label: 'DAMアーティストURL', path_helper: :admin_dam_artist_urls_path, controller: 'dam_artist_urls')
+      ]
+    ].freeze
+
     module_function
 
     def items
@@ -43,6 +57,11 @@ module Admin
 
     def current_item(controller_name)
       items.find { |item| item.controllers.include?(controller_name.to_s) }
+    end
+
+    # その画面が入っているタブの組（なければ空）
+    def tabs(controller_name)
+      TABS.find { |tabs| tabs.any? { |tab| tab.controller == controller_name.to_s } } || []
     end
   end
 end
