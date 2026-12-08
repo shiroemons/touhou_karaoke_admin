@@ -6,6 +6,12 @@ require 'tmpdir'
 # lsof はスタブに置き換え、OWN_PORT で待ち受けるプロセスだけがこのリポジトリのものとして見えるようにする。
 # それ以外の待ち受けは lsof に出ないため、他ユーザーのプロセスがポートを使っている状況と同じになる。
 class DevboxPortsTest < ActiveSupport::TestCase
+  # 並列に走るテスト同士でポートがぶつからないように、テストごとに 10 番号の区画を 1 つ使う。スクリプトは使用中の
+  # ポートの次の番号を選ぶので、OS に空きポートを選ばせると、切り替え先が隣のテストのポートと重なることがある。
+  # 範囲は、OS が自動で割り当てる番号（macOS は 49152 から、Linux は 32768 から）より下にする
+  PORT_BLOCK_SIZE = 10
+  PORT_BLOCKS = (20_000...30_000).step(PORT_BLOCK_SIZE).to_a.freeze
+
   LSOF_STUB = <<~SH.freeze
     #!/bin/sh
     case "$*" in
@@ -20,10 +26,15 @@ class DevboxPortsTest < ActiveSupport::TestCase
     @state_file = File.join(@dir, 'ports.env')
     File.write(File.join(@dir, 'lsof'), LSOF_STUB)
     File.chmod(0o755, File.join(@dir, 'lsof'))
-    @rails_port, @pg_port, @pc_port = free_ports(3)
+    @port_block = reserve_port_block
+    first_port = @port_block.addr[1]
+    @rails_port = first_port + 1
+    @pg_port = first_port + 2
+    @pc_port = first_port + 3
   end
 
   teardown do
+    @port_block&.close
     FileUtils.remove_entry(@dir)
   end
 
@@ -111,10 +122,25 @@ class DevboxPortsTest < ActiveSupport::TestCase
     server&.close
   end
 
-  def free_ports(count)
-    servers = Array.new(count) { TCPServer.new('127.0.0.1', 0) }
-    servers.map { |server| server.addr[1] }
-  ensure
-    servers&.each(&:close)
+  # 区画の先頭の番号で待ち受けている間は、ほかのテストがその区画を使えない。残りの番号をテストで使う
+  def reserve_port_block
+    PORT_BLOCKS.shuffle.each do |first_port|
+      server = TCPServer.new('127.0.0.1', first_port)
+      return server if (1...PORT_BLOCK_SIZE).none? { |offset| listening?(first_port + offset) }
+
+      server.close
+    rescue Errno::EADDRINUSE
+      next
+    end
+    flunk 'テストに使えるポートの区画がありません'
+  end
+
+  def listening?(port)
+    ['127.0.0.1', '::1'].any? do |host|
+      TCPSocket.new(host, port).close
+      true
+    rescue SystemCallError
+      false
+    end
   end
 end

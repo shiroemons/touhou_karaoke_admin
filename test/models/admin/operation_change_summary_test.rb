@@ -23,7 +23,7 @@ module Admin
     test 'counts only the changes of the given karaoke type' do
       dam, joysound, all = ['DAM', 'JOYSOUND', nil].map { |karaoke_type| OperationChangeSummary.new(karaoke_type:) }
       baselines = Prosopite.pause { [dam, joysound, all].index_with(&:snapshot) }
-      started_at = 1.second.ago
+      started_at = Time.current # 過去にずらすと、直前に投入された fixtures まで追加として数える
 
       create_song(display_artist: create_display_artist(karaoke_type: 'JOYSOUND'), karaoke_type: 'JOYSOUND')
       JoysoundSong.create!(display_title: '候補／歌手', url: 'https://example.com/joysound/candidate')
