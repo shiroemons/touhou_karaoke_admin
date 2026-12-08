@@ -161,6 +161,18 @@ module Scrapers
       ], browser_manager.calls
     end
 
+    test 'permits a composer regardless of spaces and character width' do
+      scraper = JoysoundScraper.new(browser_manager: ForbiddenBrowserManager.new)
+      url = 'https://www.joysound.com/web/search/song/1'
+
+      ['ZUN', 'ZUN (上海アリス幻樂団)', 'ZUN（上海アリス幻樂団）', 'ＺＵＮ', 'ZUN, あきやまうに'].each do |composer|
+        assert scraper.send(:should_scrape?, composer, url), "#{composer} は対象"
+      end
+      ['ARM', 'コンプ', 'ZUNDA', '', nil].each do |composer|
+        assert_not scraper.send(:should_scrape?, composer, url), "#{composer.inspect} は対象外"
+      end
+    end
+
     test 'reuses an existing song when only the artist url changed' do
       karaoke_type = 'JOYSOUND(うたスキ)'
       old_artist_url = 'https://example.com/joysound/artists/old'

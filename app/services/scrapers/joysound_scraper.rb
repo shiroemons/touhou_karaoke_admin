@@ -120,7 +120,16 @@ module Scrapers
     end
 
     def should_scrape?(composer, url)
-      composer.in?(Constants::Karaoke::PERMITTED_COMPOSERS) || Constants::Karaoke::JOYSOUND_ALLOWLIST.include?(url)
+      permitted_composer?(composer) || Constants::Karaoke::JOYSOUND_ALLOWLIST.include?(url)
+    end
+
+    # 同じ作曲者でも「ZUN(上海アリス幻樂団)」「ZUN (上海アリス幻樂団)」のように、空白や全角・半角の表記が曲ごとに揺れる
+    def permitted_composer?(composer)
+      normalize_composer(composer).in?(Constants::Karaoke::PERMITTED_COMPOSERS.map { |name| normalize_composer(name) })
+    end
+
+    def normalize_composer(name)
+      name.to_s.unicode_normalize(:nfkc).gsub(/[[:space:]]/, "")
     end
 
     def scrape_artist_and_songs
