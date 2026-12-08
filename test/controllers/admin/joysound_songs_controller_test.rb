@@ -238,6 +238,21 @@ module Admin
       assert_equal url, captured_url
     end
 
+    test 'a JOYSOUND URL without a song page fails the progress instead of reporting an added candidate' do
+      progress_id = SecureRandom.uuid
+
+      with_stubbed_class_method(JoysoundSong, :fetch_joysound_song_direct, ->(url:) {}) do
+        perform_enqueued_jobs do
+          post operation_admin_joysound_songs_path(operation: 'fetch_joysound_detail'),
+               params: { operation_progress_id: progress_id, operation_fields: { joysound_url: "#{Constants::Karaoke::Joysound::SEARCH_URL}/song/1" } }
+        end
+      end
+
+      progress = OperationProgress.read(progress_id)
+      assert_equal 'failed', progress[:state]
+      assert_equal 'JOYSOUNDに曲のページが見つかりません。URLを確認してください。', progress[:detail]
+    end
+
     test 'a URL that is not JOYSOUND fails the progress without reaching the scraper' do
       progress_id = SecureRandom.uuid
 
