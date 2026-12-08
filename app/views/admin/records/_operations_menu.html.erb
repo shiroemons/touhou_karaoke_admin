@@ -2,8 +2,8 @@
 <% operations = resource.operations.select { |operation| operation.scope == :collection } %>
 <% if operations.any? %>
   <details class="dropdown dropdown-end" data-admin-operations-menu data-controller="dropdown" data-action="keydown.esc->dropdown#escape">
-    <summary class="btn btn-sm btn-outline">操作<%= admin_icon("chevron-down") %></summary>
-    <div class="dropdown-content z-10 mt-1 w-72 rounded-box border border-base-300 bg-base-100 p-2 shadow-sm">
+    <summary class="btn btn-sm btn-plain">操作<%= admin_icon("chevron-down") %></summary>
+    <div class="dropdown-content z-10 mt-1 w-72 rounded-box border border-base-300 bg-base-100 p-2 shadow-raised">
       <% operations.group_by(&:group).each do |group, items| %>
         <p class="px-3 pt-2 text-xs font-semibold text-muted"><%= group %></p>
         <ul class="menu w-full p-0">

@@ -44,7 +44,7 @@
                  data-circle-picker-target="input"
                  data-action="focus->circle-picker#search input->circle-picker#search keydown->circle-picker#keydown blur->circle-picker#close">
           <ul id="admin-circle-options" role="listbox" aria-label="サークルの候補" hidden
-              class="absolute inset-x-0 top-full z-50 mt-1 grid max-h-72 overflow-y-auto rounded-lg border border-base-300 bg-base-100 p-1.5 shadow-lg"
+              class="absolute inset-x-0 top-full z-50 mt-1 grid max-h-72 overflow-y-auto rounded-lg border border-base-300 bg-base-100 p-1.5 shadow-raised"
               data-circle-picker-target="options" data-action="mousedown->circle-picker#keepFocus click->circle-picker#choose"></ul>
         </div>
         <p id="admin-circle-status" class="min-h-4 text-xs text-muted" role="status" aria-live="polite" data-circle-picker-target="status"></p>
@@ -53,7 +53,7 @@
     <% end %>
     <% if circles.any? %>
       <details data-admin-circles-form>
-        <summary class="btn btn-sm w-fit [&::-webkit-details-marker]:hidden"><%= admin_icon("pencil") %>サークルを変更</summary>
+        <summary class="btn btn-sm btn-plain w-fit [&::-webkit-details-marker]:hidden"><%= admin_icon("pencil") %>サークルを変更</summary>
         <%= circles_form %>
       </details>
     <% else %>
@@ -70,7 +70,7 @@
     <% end %>
   </div>
   <% if recent_songs.any? %>
-    <ul class="grid gap-1">
+    <ul class="kind-rows grid gap-1">
       <% recent_songs.each do |song| %>
         <li class="flex min-w-0 items-center gap-2">
           <%= admin_kind_badge(song.karaoke_type) %>

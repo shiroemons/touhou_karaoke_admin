@@ -47,5 +47,29 @@ module Admin
         assert_select '.page-width-switch', 0, path
       end
     end
+
+    test 'the theme follows the system by default and every page has the menu' do
+      [admin_root_path, admin_songs_path, admin_karaoke_song_bulk_edit_path].each do |path|
+        Prosopite.pause { get path }
+
+        assert_select 'html[data-color-scheme="system"]', 1, path
+        assert_select 'details[data-admin-theme-menu][data-preference-cookie-value="touhou_karaoke_admin_color_scheme"]' \
+                      '[data-preference-selector-value="html"][data-preference-attribute-value="data-color-scheme"]', 1, path do
+          assert_select 'summary[aria-label="テーマ"]'
+          assert_select '[role="group"] button', 3
+          assert_select 'button[aria-pressed="true"][data-preference-choice-param="system"]', text: 'OSに合わせる'
+        end
+      end
+    end
+
+    test 'the chosen theme is on the page from the start, and an unknown one follows the system' do
+      { 'dark' => 'dark', 'light' => 'light', 'sepia' => 'system' }.each do |stored, theme|
+        cookies['touhou_karaoke_admin_color_scheme'] = stored
+        Prosopite.pause { get admin_songs_path }
+
+        assert_select "html[data-color-scheme=\"#{theme}\"]", 1, stored
+        assert_select "[data-admin-theme-menu] button[aria-pressed=\"true\"][data-preference-choice-param=\"#{theme}\"]", 1, stored
+      end
+    end
   end
 end

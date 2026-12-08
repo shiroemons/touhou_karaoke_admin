@@ -16,12 +16,12 @@
       <div class="join" role="group" aria-label="<%= resource.list.segment.label %>">
         <% segment.each do |option| %>
           <%= admin_list_button(resource, option.params, pressed: option.active, label: option.label,
-                                class: ["btn btn-sm join-item", (option.active ? "btn-primary" : "btn-plain")], data: { admin_segment: option.label }) %>
+                                class: ["btn btn-sm join-item", (option.active ? "btn-neutral" : "btn-plain")], data: { admin_segment: option.label }) %>
         <% end %>
       </div>
     <% end %>
     <% list.chips.each do |chip| %>
-      <%= admin_list_button(resource, chip.params, pressed: chip.active, class: ["btn btn-sm rounded-full", (chip.active ? "btn-primary" : "btn-plain")],
+      <%= admin_list_button(resource, chip.params, pressed: chip.active, class: ["btn btn-sm rounded-full", (chip.active ? "btn-neutral" : "btn-plain")],
                                                    data: { admin_chip: chip.label }) do %>
         <%= chip.label %><% if chip.count %><span class="tabular-nums"><%= number_with_delimiter(chip.count) %></span><% end %>
       <% end %>
@@ -30,8 +30,8 @@
       <%# md 未満は「＋条件」の位置によっては横にはみ出すので、画面の下から出るシートにする（見出しと閉じるボタン付き） %>
       <details class="dropdown" data-admin-more-filters data-controller="dropdown" data-action="keydown.esc->dropdown#escape">
         <summary class="btn btn-sm btn-ghost">＋条件</summary>
-        <div class="dropdown-content z-10 mt-1 w-64 rounded-box border border-base-300 bg-base-100 p-1 shadow-sm
-                    max-md:fixed max-md:inset-x-2 max-md:top-auto max-md:bottom-2 max-md:mt-0 max-md:w-auto max-md:shadow-lg">
+        <div class="dropdown-content z-10 mt-1 w-64 rounded-box border border-base-300 bg-base-100 p-1 shadow-raised
+                    max-md:fixed max-md:inset-x-2 max-md:top-auto max-md:bottom-2 max-md:mt-0 max-md:w-auto">
           <div class="flex items-center justify-between gap-2 px-3 py-1 md:hidden">
             <p class="text-sm font-semibold">条件を足す</p>
             <button type="button" class="btn btn-ghost btn-square btn-sm" aria-label="閉じる" data-action="dropdown#close"><%= admin_icon("x") %></button>
@@ -48,7 +48,7 @@
 
   <div class="flex flex-wrap items-center gap-2 text-sm">
     <% list.active_conditions.each do |condition| %>
-      <%= admin_list_button(resource, condition.params, keep_query: false, class: "badge badge-outline gap-1 whitespace-nowrap", aria: { label: "#{condition.label} を外す" },
+      <%= admin_list_button(resource, condition.params, keep_query: false, class: "badge badge-outline condition-chip gap-1 whitespace-nowrap", aria: { label: "#{condition.label} を外す" },
                                                         data: { admin_active_condition: condition.label }) do %>
         <%= condition.label %><%= admin_icon("x") %>
       <% end %>
@@ -103,9 +103,9 @@
       <p class="font-medium">条件に一致する<%= resource.label %>はありません。</p>
       <%# 絞り込みがあれば、それだけを外して検索語は残す（検索語がいちばんの手がかりなので）。検索語だけなら検索語を外す %>
       <% if list.filters.any? %>
-        <%= admin_list_button(resource, list.cleared_params.merge(q: list.q).compact, label: "絞り込みを外す", class: "btn btn-sm", data: { admin_clear: "filters" }) %>
+        <%= admin_list_button(resource, list.cleared_params.merge(q: list.q).compact, label: "絞り込みを外す", class: "btn btn-sm btn-plain", data: { admin_clear: "filters" }) %>
       <% elsif list.q %>
-        <%= admin_list_button(resource, list.cleared_params, keep_query: false, label: "検索語を外す", class: "btn btn-sm", data: { admin_clear: "query" }) %>
+        <%= admin_list_button(resource, list.cleared_params, keep_query: false, label: "検索語を外す", class: "btn btn-sm btn-plain", data: { admin_clear: "query" }) %>
       <% end %>
       <% if list.q && resource.list.empty_links.any? %>
         <p class="flex flex-wrap justify-center gap-x-4 gap-y-1 text-sm">

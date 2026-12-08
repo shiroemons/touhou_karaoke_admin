@@ -14,47 +14,78 @@
 @source "../../helpers/admin/records_helper.rb";
 @source "../../javascript/admin_next";
 
+/* 色は touhou_music_discover の管理画面にそろえる。並びも同じにし、行末に向こうの名前（--adm-*）を書く。
+   daisyUI が読む色と、Tailwind が text-muted などを作る色は、置く場所が分かれる */
 @plugin "daisyui" {
-  themes: corporate --default;
+  themes: false;
 }
 
-/* primary は濃紺のインク（赤は種別と失敗の色なので、操作の色には使わない）。状態の色は 700 番台で文字としても読める濃さにする */
+/* 1 つのテーマに light-dark() でライトとダークの値を持つ（どちらになるかは html の color-scheme で決まる）。
+   daisyUI 既定のテーマは読まないので、色と大きさを全部書く（書かない色は、値がなくなる）。
+   青は主ボタン・残りの件数・フォーカスの線だけに使い、選択中は ink の反転にする。赤は種別と失敗の色なので、操作の色には使わない */
 @plugin "daisyui/theme" {
-  name: "corporate";
+  name: "admin";
   default: true;
-  --color-primary: #0f172a;
-  --color-primary-content: #ffffff;
-  --color-success: #15803d;
-  --color-success-content: #ffffff;
-  --color-warning: #b45309;
-  --color-warning-content: #ffffff;
-  --color-error: #b91c1c;
-  --color-error-content: #ffffff;
-  --radius-field: 0.375rem;
-  --radius-box: 0.75rem;
+  color-scheme: "light dark";
+  --color-base-100: light-dark(#ffffff, #17181b); /* --adm-surface（パネル） */
+  --color-base-200: light-dark(#efefec, #1e2024); /* --adm-sunken（見出し行・ホバー・素のバッジ） */
+  --color-base-300: light-dark(#e3e3df, #2a2d32); /* --adm-line */
+  --color-base-content: light-dark(#1b1c1e, #e8e9eb); /* --adm-ink */
+  --color-neutral: light-dark(#1b1c1e, #e8e9eb); /* --adm-ink（選択中の反転の地） */
+  --color-neutral-content: light-dark(#ffffff, #101113);
+  --color-primary: light-dark(#1f5fbf, #5b9bf0); /* --adm-accent */
+  --color-primary-content: light-dark(#ffffff, #0b1220); /* --adm-on-accent（ダークの青に白は 2.84:1 で読めない） */
+  --color-warning: light-dark(#8a5a00, #f2b13b); /* --adm-warn */
+  --color-warning-content: light-dark(#ffffff, #0b1220);
+  --color-error: light-dark(#c42f30, #ff7b7c); /* --adm-crit */
+  --color-error-content: light-dark(#ffffff, #0b1220);
+  --color-success: light-dark(#0a7a1e, #3cc15a); /* --adm-ok */
+  --color-success-content: light-dark(#ffffff, #0b1220);
+  /* 画面では使わない。daisyUI が参照しても浮かないよう、primary と同じにする */
+  --color-secondary: light-dark(#1f5fbf, #5b9bf0);
+  --color-secondary-content: light-dark(#ffffff, #0b1220);
+  --color-accent: light-dark(#1f5fbf, #5b9bf0);
+  --color-accent-content: light-dark(#ffffff, #0b1220);
+  --color-info: light-dark(#1f5fbf, #5b9bf0);
+  --color-info-content: light-dark(#ffffff, #0b1220);
   --radius-selector: 0.375rem;
+  --radius-field: 0.375rem; /* --adm-r-md */
+  --radius-box: 0.5rem; /* --adm-r-lg */
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
 }
 
 @theme {
-  /* 種別の色。DAM は黒（オーナーのイメージで、公開側の検索サイトの DAM と同じ）。JOYSOUND はサイトのヘッダー、
-     うたスキはミュージックポストのロゴの公式の赤。うたスキは JOYSOUND の一部なので同じ赤の系統で、色では分けない。
-     種別は必ず名前（DAM / JOY / うたスキ）と一緒に出す */
-  --color-dam: #000000;
+  /* ページ・サイドバー・ヘッダーの地。base-200 と分ける（兼ねると、ダークで素のボタンやバッジが地より沈む） */
+  --color-canvas: light-dark(#f6f6f4, #101113); /* --adm-canvas */
+  /* 入力欄・白いボタン・札の枠。daisyUI の input の枠と同じ濃さ */
+  --color-control: color-mix(in oklab, var(--color-base-content) 20%, transparent); /* --adm-line-2 の役 */
+  --color-ink: var(--color-base-content); /* --adm-ink */
+  /* 補足の文字（text-muted）と、入力欄の案内文。どちらの地でも 4.5:1 以上になる濃さ */
+  --color-muted: light-dark(#565a60, #a3a7ad); /* --adm-ink-2 */
+  --color-placeholder: light-dark(#666a70, #8a8e95); /* --adm-ink-3 */
+  --color-row-hover: var(--color-base-200); /* --adm-sunken */
+  /* 種別の色（向こうの --adm-svc-* の役）。点と棒だけに使い、文字には使わない（赤い文字はホバーした行とダークで 4.5:1 を切る）。
+     DAM は黒（オーナーのイメージで、公開側の検索サイトの DAM と同じ）で、ダークの地には溶けるので白に反転する。
+     JOYSOUND はサイトのヘッダー、うたスキはミュージックポストのロゴの公式の赤。うたスキは JOYSOUND の一部なので
+     同じ赤の系統で、色では分けない。種別は必ず名前（DAM / JOY / うたスキ）と一緒に出す */
+  --color-dam: light-dark(#000000, #e8e9eb);
   --color-joy: #d80c18;
   --color-utasuki: #de2126;
-  --color-ink: #0f172a;
-  /* 補足の文字色（text-muted）。白地で 4.5:1 以上になる濃さ */
-  --color-muted: color-mix(in oklab, var(--color-base-content) 72%, transparent);
-  /* 白いパネルの上の、押せる行のホバー。ページの背景（base-200）と同じ色にすると、行が背景に抜けて見えるので、それより薄くする */
-  --color-row-hover: color-mix(in oklab, var(--color-ink) 5%, var(--color-base-100));
+  /* ダイアログの幕と、横に流れる表の端の影。ink から作ると、ダークで白くなる */
+  --color-scrim: rgb(0 0 0 / 45%);
+  --color-edge-shadow: light-dark(rgb(0 0 0 / 15%), rgb(0 0 0 / 50%));
+  /* 影は浮くもの（メニュー・候補・ダイアログ・通知）だけに付ける */
+  --shadow-raised: 0 8px 24px rgb(0 0 0 / 12%); /* --adm-shadow-pop */
   --radius-pill: 999px;
   /* 文字は 12/14/16/20/24/32 だけを使う（Tailwind の 3xl を 32px にそろえる） */
   --text-3xl: 2rem;
   --text-3xl--line-height: 1.25;
-  --shadow-raised: 0 1px 2px rgb(15 23 42 / 6%), 0 4px 12px rgb(15 23 42 / 6%);
-  --sidebar-width: 14rem;
-  --header-height: 3rem;
+  --header-height: 3rem; /* --adm-top-h */
+  --sidebar-width: 13rem; /* --adm-side-w */
   /* 中央に置くときのページの幅。配信曲の列の合計（89rem）と、表の枠線が収まる */
   --page-width: 90rem;
 }
-

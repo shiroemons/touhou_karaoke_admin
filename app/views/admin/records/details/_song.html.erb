@@ -23,13 +23,13 @@
       <% end %>
     </ul>
   <% else %>
-    <p><%= admin_status_badge(:failed, label: "未紐付け") %></p>
+    <p><%= admin_status_badge(:partial, label: "未紐付け") %></p>
   <% end %>
   <%# 原曲は、一括編集と同じピッカーで候補から選ぶ（名前を正確に打たなくてよい）。原曲はマスタなので、その場で新しくは作らない。
       いちばん多い仕事は未紐付けの曲に付けることなので、未紐付けなら最初から開いておく。付いている曲を直すときは「原曲を変更」で開く %>
   <% if policy(record).update? %>
     <details data-admin-original-songs-form<%= " open" if original_songs.empty? %>>
-      <summary class="btn btn-sm w-fit [&::-webkit-details-marker]:hidden"><%= admin_icon("pencil") %>原曲を変更</summary>
+      <summary class="btn btn-sm btn-plain w-fit [&::-webkit-details-marker]:hidden"><%= admin_icon("pencil") %>原曲を変更</summary>
       <%= form_with url: original_songs_admin_song_path(record), method: :patch, class: "mt-3 grid max-w-xl gap-2", data: { controller: "original-song-picker" } do %>
         <label class="text-sm font-medium" for="admin-original-song-search">原曲を検索して追加（チップを押すと外します）</label>
         <%= render "admin/ui/original_song_picker",
@@ -55,7 +55,7 @@
         1 機種を 1 つのグレーのタグにして名前の途中で折り返さない。頭の「JOYSOUND」などは省かない（名前を書き換えると、
         公式との突き合わせで誤りを見落とす）。並びは配信機種の表示順（だいたい新しい順）。
         タグは種別の色にしない：1 曲の機種は同じ系統なので同じ色が並ぶだけで、上の種別バッジ（● JOY）と見分けられなくなり、
-        原曲の「未紐付け」の赤も埋もれる %>
+        原曲の「未紐付け」も埋もれる %>
     <% delivery_models = record.karaoke_delivery_models.to_a %>
     <dt class="text-muted">配信機種<% if delivery_models.any? %>（<%= delivery_models.size %>）<% end %></dt>
     <dd>

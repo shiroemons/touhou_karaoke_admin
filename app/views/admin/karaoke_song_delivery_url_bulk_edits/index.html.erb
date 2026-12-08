@@ -24,7 +24,7 @@
   <%# 入力欄が横に広いので PC 専用。スマホでは配信曲一覧へ案内する %>
   <div class="panel panel-section grid gap-3 md:hidden" data-admin-delivery-url-editing-mobile>
     <p class="text-sm">配信URL編集は PC で開いてください。</p>
-    <%= link_to "配信曲一覧へ", admin_songs_path, class: "btn btn-sm w-fit" %>
+    <%= link_to "配信曲一覧へ", admin_songs_path, class: "btn btn-sm btn-plain w-fit" %>
   </div>
 
   <div class="hidden min-w-0 gap-4 md:grid">
@@ -49,7 +49,7 @@
             <% ([[nil, "全種別"]] + karaoke_song_delivery_url_karaoke_type_options.map { |type| [type, Admin::Badges.kind(type).label] }).each do |value, label| %>
               <% active = value == @karaoke_type %>
               <%= button_tag label, type: :submit, name: :karaoke_type, value: value.to_s,
-                                    class: ["btn btn-sm join-item", (active ? "btn-primary" : "btn-plain")],
+                                    class: ["btn btn-sm join-item", (active ? "btn-neutral" : "btn-plain")],
                                     aria: { pressed: active }, data: { admin_kind_segment: value.to_s } %>
             <% end %>
           </div>

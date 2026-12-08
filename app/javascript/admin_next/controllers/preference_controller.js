@@ -18,7 +18,7 @@ export default class extends Controller {
     this.buttonTargets.forEach((button) => {
       const pressed = button.dataset.preferenceChoiceParam === choice
       button.setAttribute("aria-pressed", pressed)
-      button.classList.toggle("btn-primary", pressed)
+      button.classList.toggle("btn-neutral", pressed)
       button.classList.toggle("btn-plain", !pressed)
     })
   }

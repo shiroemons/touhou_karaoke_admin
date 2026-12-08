@@ -337,7 +337,7 @@ module Admin
 
       get admin_song_path(song)
 
-      assert_select '[data-admin-detail-originals="0"] [data-admin-status="failed"]', text: /未紐付け/
+      assert_select '[data-admin-detail-originals="0"] [data-admin-status="partial"]', text: /未紐付け/
       assert_select '[data-admin-original-songs-form][open] [data-admin-original-song-picker] input[type="hidden"][name="original_songs"][value=""]'
     end
 
@@ -362,7 +362,7 @@ module Admin
 
       get admin_song_path(song)
 
-      assert_select '[data-admin-detail-originals="0"] [data-admin-status="failed"]', text: /未紐付け/
+      assert_select '[data-admin-detail-originals="0"] [data-admin-status="partial"]', text: /未紐付け/
       assert_select '[data-admin-detail-services="0"] dt', false
       assert_select '[data-admin-detail-services="0"]', text: /未設定/
       # 未設定の欄からも、そのまま設定へ進める

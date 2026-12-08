@@ -28,7 +28,7 @@
     <% end %>
   </div>
   <% if recent_songs.any? %>
-    <ul class="grid gap-1">
+    <ul class="kind-rows grid gap-1">
       <% recent_songs.each do |song| %>
         <li class="flex min-w-0 items-center gap-2">
           <%= admin_kind_badge(song.karaoke_type) %>

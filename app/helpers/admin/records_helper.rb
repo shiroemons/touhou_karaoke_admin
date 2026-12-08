@@ -63,7 +63,7 @@ module Admin
     # 文言はリソースの定義（edit_label）から作る（開いたダイアログの見出しと同じ文言にする）
     def admin_edit_link(resource, record)
       link_to safe_join([admin_icon('pencil'), resource.edit_button_label]), edit_admin_resource_path(resource, record),
-              class: 'btn btn-sm', data: { turbo_frame: EDIT_DIALOG_FRAME, admin_edit_link: true }
+              class: 'btn btn-sm btn-plain', data: { turbo_frame: EDIT_DIALOG_FRAME, admin_edit_link: true }
     end
 
     def admin_list_link(label, resource, params, **)

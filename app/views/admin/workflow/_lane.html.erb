@@ -16,7 +16,7 @@
     </p>
     <%# スマホでは最後の行に幅いっぱいで置く（外部サイトにアクセスする操作なので、状態のバッジのすぐ隣で押し間違えないように。
         エラーや配信期限の行は、状態の行から離れないようにボタンより上に出す） %>
-    <%= button_to "このレーンだけ実行", admin_run_workflow_path(lane.key), class: "btn btn-sm btn-outline w-full md:w-auto", form_class: "order-1 basis-full md:order-none md:basis-auto",
+    <%= button_to "このレーンだけ実行", admin_run_workflow_path(lane.key), class: "btn btn-sm btn-plain w-full md:w-auto", form_class: "order-1 basis-full md:order-none md:basis-auto",
                   disabled: running,
                   data: { turbo_confirm: "#{lane.label}のレーンだけ実行しますか？",
                           admin_confirm_detail: "#{lane.steps.map(&:label).join(" → ")} の #{lane.steps.size} 手順を順に実行します。外部サイトにアクセスし、DB を更新します。" } %>

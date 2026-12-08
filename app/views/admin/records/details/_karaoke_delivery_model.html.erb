@@ -29,7 +29,7 @@
     <div class="flex flex-wrap gap-2">
       <% [["move_to_top", "先頭へ", "chevrons-up", first], ["move_higher", "上へ", "chevron-up", first],
           ["move_lower", "下へ", "chevron-down", last], ["move_to_bottom", "末尾へ", "chevrons-down", last]].each do |key, label, icon, disabled| %>
-        <%= button_to admin_operation_path(resource, record, key), method: :post, disabled:, class: "btn btn-sm", form: { data: { admin_reorder: key } } do %>
+        <%= button_to admin_operation_path(resource, record, key), method: :post, disabled:, class: "btn btn-sm btn-plain", form: { data: { admin_reorder: key } } do %>
           <%= admin_icon(icon) %><%= label %>
         <% end %>
       <% end %>

@@ -4,7 +4,7 @@
      <%= tag.attributes(data: { controller: "preference", preference_cookie_value: admin_preference_cookie(:page_width), preference_choice_value: current,
                                 preference_selector_value: "#admin-main", preference_attribute_value: "data-page-width" }) %>>
   <% { "center" => %w[中央 align-horizontal-space-around], "full" => %w[全幅 move-horizontal] }.each do |choice, (label, icon)| %>
-    <%= tag.button(type: "button", class: "btn btn-sm join-item #{choice == current ? 'btn-primary' : 'btn-plain'}", aria: { pressed: choice == current },
+    <%= tag.button(type: "button", class: "btn btn-sm join-item #{choice == current ? 'btn-neutral' : 'btn-plain'}", aria: { pressed: choice == current },
                    data: { preference_target: "button", action: "preference#choose", preference_choice_param: choice }) do %>
       <%= admin_icon(icon) %><%= label %>
     <% end %>

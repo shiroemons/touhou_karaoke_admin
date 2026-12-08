@@ -49,5 +49,5 @@ test("選ぶと cookie に残し、対象の属性と、ボタンの押下状態
   assert.equal(main.attributes["data-page-width"], "full")
   const [center, full] = controller.buttonTargets
   assert.deepEqual([center.attributes["aria-pressed"], [...center.classes]], ["false", ["btn-plain"]])
-  assert.deepEqual([full.attributes["aria-pressed"], [...full.classes]], ["true", ["btn-primary"]])
+  assert.deepEqual([full.attributes["aria-pressed"], [...full.classes]], ["true", ["btn-neutral"]])
 })

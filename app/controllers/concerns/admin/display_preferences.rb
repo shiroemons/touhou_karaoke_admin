@@ -13,7 +13,9 @@ module Admin
       # ページの幅: 読みやすい幅で中央に置く／画面いっぱい
       page_width: %w[center full],
       # 一覧の続きの出し方: ページを送る／下まで読むと続きを読み込む
-      list_paging: %w[pages continuous]
+      list_paging: %w[pages continuous],
+      # テーマ: OS に合わせる／ライト／ダーク
+      color_scheme: %w[system light dark]
     }.freeze
 
     included do

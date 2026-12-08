@@ -15,7 +15,7 @@
   <%# 紐付けは表の入力が広いので PC 専用。スマホでは配信曲の詳細の「原曲」（原曲ピッカー）へ案内する %>
   <div class="panel panel-section grid gap-3 md:hidden" data-admin-original-linking-mobile>
     <p class="text-sm">原曲紐付けは PC で開いてください。スマホでは配信曲の詳細の「原曲」で、候補から選んで紐付けられます。</p>
-    <%= link_to "原曲未紐付けの配信曲一覧へ", missing_list_path, class: "btn btn-sm w-fit" %>
+    <%= link_to "原曲未紐付けの配信曲一覧へ", missing_list_path, class: "btn btn-sm btn-plain w-fit" %>
   </div>
 
   <div class="hidden min-w-0 gap-4 md:grid">
@@ -34,7 +34,7 @@
         <% karaoke_song_bulk_edit_status_options.each do |value, label| %>
           <% active = value == @status %>
           <%= link_to label, admin_karaoke_song_bulk_edit_path(status: value, q: @query.presence),
-                      class: ["btn btn-sm join-item", (active ? "btn-primary" : "btn-plain")],
+                      class: ["btn btn-sm join-item", (active ? "btn-neutral" : "btn-plain")],
                       aria: { current: ("true" if active) }, data: { admin_status: value } %>
         <% end %>
       </div>
