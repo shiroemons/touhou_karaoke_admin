@@ -16,7 +16,7 @@
     "@tailwindcss/cli": "^4.3.5",
     "daisyui": "^5.8.3",
     "esbuild": "^0.28.2",
-    "lucide-static": "^1.88.0",
+    "lucide-static": "^1.89.0",
     "tailwindcss": "^4.3.5"
   },
   "scripts": {
