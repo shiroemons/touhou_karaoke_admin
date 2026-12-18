@@ -13,6 +13,9 @@
 
 <section class="panel panel-section grid gap-3" aria-labelledby="admin-detail-originals" data-admin-detail-originals="<%= original_songs.size %>">
   <h2 id="admin-detail-originals" class="font-semibold">原曲</h2>
+  <% if @match_count.to_i.positive? %>
+    <%= link_to "#{original_songs.empty? ? '他機種から補完' : '他機種と照合'}（#{@match_count}件）", admin_song_reconciliations_path(song_id: record.id), class: "btn btn-sm btn-plain w-fit" %>
+  <% end %>
   <% if original_songs.any? %>
     <ul class="grid gap-1">
       <% original_songs.each do |original_song| %>

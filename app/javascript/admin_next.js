@@ -17,6 +17,7 @@ import OriginalSongPickerController from "./admin_next/controllers/original_song
 import PlayersController from "./admin_next/controllers/players_controller"
 import PreferenceController from "./admin_next/controllers/preference_controller"
 import ProgressPollController from "./admin_next/controllers/progress_poll_controller"
+import ReconciliationController from "./admin_next/controllers/reconciliation_controller"
 import SearchInputController from "./admin_next/controllers/search_input_controller"
 import SelectionDialogController from "./admin_next/controllers/selection_dialog_controller"
 import ToastsController from "./admin_next/controllers/toasts_controller"
@@ -46,6 +47,7 @@ application.register("original-song-picker", OriginalSongPickerController)
 application.register("players", PlayersController)
 application.register("preference", PreferenceController)
 application.register("progress-poll", ProgressPollController)
+application.register("reconciliation", ReconciliationController)
 application.register("search-input", SearchInputController)
 application.register("selection-dialog", SelectionDialogController)
 application.register("toasts", ToastsController)

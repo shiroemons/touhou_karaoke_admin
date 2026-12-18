@@ -517,6 +517,10 @@
   }
 
   @media (width >= 48rem) {
+    .edit-dialog:has(#reconciliation-preview) {
+      width: 52rem;
+    }
+
     .app-header {
       padding-inline: 1.5rem;
     }

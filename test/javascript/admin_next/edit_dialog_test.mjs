@@ -265,7 +265,11 @@ test("submitEnded は、保存できたときだけ閉じる", () => {
   assert.equal(element.open, true)
   assert.equal(controller.initial, snapshot("開いたとき"))
 
-  controller.submitEnded({ detail: { success: true } })
+  controller.submitEnded({ target: { hasAttribute: name => name === "data-dialog-preview" }, detail: { success: true } })
+  assert.equal(element.open, true)
+  assert.equal(controller.initial, snapshot("開いたとき"))
+
+  controller.submitEnded({ target: { hasAttribute: () => false }, detail: { success: true } })
   assert.equal(element.open, false)
   assert.equal(controller.initial, undefined)
 })

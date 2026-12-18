@@ -1,0 +1,47 @@
+<section class="panel panel-section grid min-w-0 gap-4">
+  <h2 class="font-semibold">原曲の違い</h2>
+  <% @pair.entries.each do |entry| %>
+    <div class="grid gap-1 text-sm">
+      <h3 class="font-semibold"><%= entry.song.karaoke_type %>のみ</h3>
+      <% unique = entry.codes - @pair.common %>
+      <% if unique.empty? %><p class="text-muted">なし</p><% end %>
+      <% unique.each do |code| %><%= render "original", original: @plan.originals.fetch(code) %><% end %>
+    </div>
+  <% end %>
+  <details class="text-sm">
+    <summary class="cursor-pointer font-semibold">共通の原曲（<%= @pair.common.size %>曲）</summary>
+    <div class="mt-2 grid gap-1">
+      <% @pair.common.each do |code| %><%= render "original", original: @plan.originals.fetch(code) %><% end %>
+    </div>
+  </details>
+</section>
+<fieldset class="panel panel-section grid min-w-0 gap-3">
+  <legend class="sr-only">統一方法</legend>
+  <h2 class="font-semibold">統一方法を選択</h2>
+  <% { dam: "DAMに合わせる（JOYSOUNDを変更）", joy: "JOYSOUNDに合わせる（DAMを変更）", custom: "原曲を選び直して両方に反映" }.each do |mode, label| %>
+    <label class="flex items-start gap-2 text-sm">
+      <%= radio_button_tag :mode, mode, false, required: true, class: "radio radio-sm" %><%= label %>
+    </label>
+  <% end %>
+  <div class="hidden min-w-0 gap-3 border-t border-base-300 pt-3 [fieldset:has([value=custom]:checked)_&]:grid">
+    <p class="text-sm text-muted">両方に残す原曲を選んでください。最初は共通の原曲だけを選択しています。</p>
+    <% @pair.codes.each do |code| %>
+      <label class="flex items-start gap-2 text-sm">
+        <%= check_box_tag "codes[]", code, @pair.common.include?(code), id: nil, class: "checkbox checkbox-sm" %>
+        <%= render "original", original: @plan.originals.fetch(code) %>
+      </label>
+    <% end %>
+    <details>
+      <summary class="cursor-pointer text-sm font-semibold">原曲マスタから追加</summary>
+      <input type="search" aria-label="追加する原曲を検索" placeholder="原曲名・原作名・コードで検索" class="input mt-2 w-full" data-action="input->reconciliation#filter">
+      <div class="mt-2 max-h-64 overflow-y-auto" data-reconciliation-target="options">
+        <% @extra_originals.each do |original| %>
+          <label class="flex items-start gap-2 py-1 text-sm">
+            <%= check_box_tag "codes[]", original.code, false, id: nil, class: "checkbox checkbox-sm" %>
+            <%= render "original", original: %>
+          </label>
+        <% end %>
+      </div>
+    </details>
+  </div>
+</fieldset>

@@ -1,0 +1,13 @@
+<div class="page-stack max-w-4xl">
+  <h1 id="admin-edit-dialog-title" class="pe-10 text-xl font-bold"><%= admin_page_title("更新できませんでした") %></h1>
+  <div class="mb-4 flex flex-wrap gap-2">
+    <% if @dialog %>
+      <button class="btn btn-plain" type="button" data-action="edit-dialog#close">閉じる</button>
+    <% else %>
+      <%= link_to "候補一覧に戻る", admin_song_reconciliations_path(@filters), class: "btn btn-plain" %>
+    <% end %>
+    <% if @pair_params && response.status != 409 %>
+      <%= link_to "選び直す", new_admin_song_reconciliation_path(@pair_params), class: "btn btn-primary" %>
+    <% end %>
+  </div>
+</div>

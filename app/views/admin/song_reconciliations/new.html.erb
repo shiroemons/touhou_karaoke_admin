@@ -1,0 +1,51 @@
+<% title = admin_page_title(@pair.urls_only? ? "URLのみ補完" : @pair.target ? "他機種から補完" : "原曲を比較・統一") %>
+<div class="page-stack max-w-4xl" data-controller="reconciliation">
+  <% if @dialog %>
+    <h1 id="admin-edit-dialog-title" class="pe-10 text-xl font-bold" tabindex="-1" autofocus><%= title %></h1>
+  <% else %>
+    <h1 class="text-xl font-bold"><%= title %></h1>
+  <% end %>
+  <%= render "pair" %>
+  <% if @plan.eligible? %>
+    <%= form_with url: preview_admin_song_reconciliations_path(@pair_params), data: { turbo: @dialog, dialog_preview: @dialog || nil, reconciliation_target: "editor", controller: "checklist", action: "change->checklist#update change->reconciliation#updateOriginals" }, class: "grid min-w-0 gap-4" do %>
+      <%= hidden_field_tag :token, @comparison, id: nil %>
+      <% if @pair.urls_only? %>
+        <%= hidden_field_tag :mode, "urls" %>
+      <% elsif @pair.target %>
+        <%= hidden_field_tag :mode, "copy" %>
+        <fieldset class="panel panel-section grid min-w-0 gap-3">
+          <legend class="sr-only">コピーする原曲</legend>
+          <h2 class="font-semibold">コピーする原曲</h2>
+          <% @pair.source.codes.each do |code| %>
+            <label class="flex items-start gap-2 text-sm">
+              <%= check_box_tag "codes[]", code, true, id: nil, class: "checkbox checkbox-sm" %>
+              <%= render "original", original: @plan.originals.fetch(code) %>
+            </label>
+          <% end %>
+        </fieldset>
+      <% else %>
+        <%= render "unify" %>
+      <% end %>
+      <% unless @pair.urls_only? %>
+        <p class="text-sm font-semibold text-error" role="alert" data-reconciliation-target="originalWarning" hidden>原曲を1曲以上選んでください。</p>
+      <% end %>
+      <%= render "urls" %>
+      <div class="<%= @dialog ? 'edit-dialog-actions justify-between' : 'flex flex-wrap justify-between gap-2' %>">
+        <% if @dialog %>
+          <button type="button" class="btn btn-ghost" data-action="edit-dialog#close" data-edit-dialog-target="closer">キャンセル</button>
+        <% else %>
+          <%= link_to "保留して戻る", @return_path, class: "btn btn-ghost" %>
+        <% end %>
+        <button type="submit" class="btn btn-primary" <% if @pair.urls_only? %>data-checklist-target="submit"<% end %>>変更内容を確認</button>
+      </div>
+    <% end %>
+    <% if @dialog %><div id="reconciliation-preview" class="contents"></div><% end %>
+  <% else %>
+    <p class="alert alert-warning">原曲マスタにないコード、重複原曲、オリジナル、その他を含むため、配信曲の詳細から手動で確認してください。</p>
+    <% if @dialog %>
+      <button type="button" class="btn btn-ghost mb-4 w-fit" data-action="edit-dialog#close">閉じる</button>
+    <% else %>
+      <%= link_to "戻る", @return_path, class: "btn btn-ghost w-fit" %>
+    <% end %>
+  <% end %>
+</div>

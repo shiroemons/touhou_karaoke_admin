@@ -8,6 +8,11 @@ module Admin
     # silently dropping `show`/`edit`/`update`/etc. from its `only:` list.
     before_action :set_record_for_original_songs, only: :original_songs
 
+    def show
+      @match_count = SongReconciliationQuery.new(policy_scope(Song)).for_songs([@record]).size
+      super
+    end
+
     def original_songs
       authorize @record, :update?
 
