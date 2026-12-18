@@ -19,6 +19,10 @@ Rails.application.routes.draw do
     resources :song_reconciliations, only: %i[index new create] do
       post :preview, on: :collection
     end
+    resource :song_reconciliation_batch, path: 'song_reconciliations/batch', only: :create do
+      post :preview
+      post :reselect
+    end
     # サーバーが外のページを読むので、決まった種類と数字の ID だけを受ける
     get "joysound_preview/:kind/:id", to: "joysound_previews#show", as: :joysound_preview,
                                       constraints: { kind: /song|artist/, id: /\d{1,10}/ }
