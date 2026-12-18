@@ -1,0 +1,29 @@
+<section class="panel panel-section grid min-w-0 gap-3">
+  <div class="flex flex-wrap items-center gap-2">
+    <h2 id="admin-edit-dialog-record" class="font-semibold break-words"><%= @pair.dam.circles.map(&:name).join(" / ") %></h2>
+    <%= render "confidence", pair: @pair %>
+  </div>
+  <% if @pair.reference? %>
+    <p class="text-sm font-semibold text-warning">別の歌唱者やアレンジの可能性があります。両方の配信ページで曲名・参加者・収録版を確認してください。</p>
+  <% end %>
+  <div class="grid gap-4 md:grid-cols-2">
+    <% @pair.entries.each do |entry| %>
+      <% song = entry.song %>
+      <div class="grid min-w-0 content-start gap-1 break-words">
+        <p class="flex flex-wrap items-center gap-2 text-sm">
+          <%= admin_kind_badge(song.karaoke_type) %>
+          <% if @pair.target %><strong><%= entry == @pair.target ? "コピー先" : "コピー元" %></strong><% end %>
+          <span class="text-muted"><%= song.song_number %></span>
+        </p>
+        <%= link_to song.title, admin_song_path(song), class: "link font-semibold", target: "_blank", rel: "noopener" %>
+        <p class="text-sm"><%= song.display_artist.name %></p>
+        <p class="text-sm text-muted">
+          <%= entry.codes.empty? ? "原曲未設定" : "原曲 #{entry.codes.size}曲" %>
+          <% if song.url.match?(%r{\Ahttps?://}i) %>
+            <%= link_to "配信ページを開く", song.url, class: "link ml-2", target: "_blank", rel: "noopener" %>
+          <% end %>
+        </p>
+      </div>
+    <% end %>
+  </div>
+</section>

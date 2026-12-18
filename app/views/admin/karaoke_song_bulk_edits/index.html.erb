@@ -9,7 +9,10 @@
       <h1 class="text-xl font-bold"><%= title %></h1>
       <p class="hidden text-sm text-muted md:block" data-admin-list-count="<%= @total_count %>">対象 <strong class="tabular-nums text-base-content"><%= number_with_delimiter(@total_count) %></strong> 件</p>
     </div>
-    <%= link_to safe_join([admin_icon("arrow-left"), "配信曲一覧"]), missing_list_path, class: "btn btn-sm btn-ghost hidden md:inline-flex" %>
+    <div class="flex flex-wrap gap-2">
+      <%= link_to "他機種と照合", admin_song_reconciliations_path, class: "btn btn-sm btn-plain" %>
+      <%= link_to safe_join([admin_icon("arrow-left"), "配信曲一覧"]), missing_list_path, class: "btn btn-sm btn-ghost hidden md:inline-flex" %>
+    </div>
   </div>
 
   <%# 紐付けは表の入力が広いので PC 専用。スマホでは配信曲の詳細の「原曲」（原曲ピッカー）へ案内する %>
@@ -183,6 +186,9 @@
                         <span class="sr-only">コピー</span>
                       </button>
                     </div>
+                    <% if @match_counts[song.id] %>
+                      <%= link_to "他機種と照合（#{@match_counts[song.id]}件）", admin_song_reconciliations_path(song_id: song.id), class: "btn btn-xs btn-plain mt-1" %>
+                    <% end %>
                   </td>
                   <td>
                     <%= render "admin/ui/original_song_picker",

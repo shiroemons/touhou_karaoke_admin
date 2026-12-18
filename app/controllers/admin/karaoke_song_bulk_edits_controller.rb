@@ -64,6 +64,7 @@ module Admin
       @total_count = window.total_count
       @total_pages = window.total_pages
       @songs = window.paginate(query.filtered_scope).load
+      @match_counts = SongReconciliationQuery.new(policy_scope(Song)).for_songs(@songs).flat_map { |pair| pair.ids.values }.tally
     end
 
     def song_resource

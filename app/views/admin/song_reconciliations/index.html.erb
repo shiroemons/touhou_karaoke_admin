@@ -1,0 +1,162 @@
+<% title = admin_page_title("他機種と照合") %>
+<% content_for :list_search, true %>
+<div id="reconciliation-list" class="min-w-0 max-w-5xl" data-admin-reconciliations data-controller="reconciliation-batch">
+<div class="page-stack" data-batch-list>
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <h1 class="text-xl font-bold"><%= title %></h1>
+    <div class="flex flex-wrap items-center gap-2">
+      <%= link_to "除外した組（#{@excluded_count}）", admin_song_reconciliation_exclusions_path, class: "btn btn-sm btn-ghost" %>
+      <%= link_to "原曲紐付け", admin_karaoke_song_bulk_edit_path, class: "btn btn-sm btn-plain" %>
+    </div>
+  </div>
+  <% if @origin %>
+    <p class="break-words text-sm">
+      <%= link_to @origin.title, admin_song_path(@origin), class: "link" %> の候補
+      <%= link_to "全曲に戻す", admin_song_reconciliations_path(kind: @kind), class: "btn btn-xs btn-ghost" %>
+    </p>
+  <% end %>
+  <div class="grid gap-3">
+    <nav class="grid grid-cols-3 gap-1 sm:flex sm:flex-wrap sm:gap-2" aria-label="照合の種類">
+      <% { "missing" => ["未設定を補完", "#{@missing_count}曲"], "different" => ["原曲の不一致", "#{@different_count}組"], "urls" => ["URLのみ補完", "#{@urls_count}組"] }.each do |kind, (label, total)| %>
+        <%= link_to admin_song_reconciliations_path(@filters.except(:page, :confidence).merge(kind:)), class: ["btn btn-sm gap-0 max-sm:h-auto max-sm:flex-col max-sm:px-1 max-sm:py-1", @kind == kind ? "btn-neutral" : "btn-plain"], aria: { current: ("page" if @kind == kind) } do %>
+          <%= label %><span>（<%= total %>）</span>
+        <% end %>
+      <% end %>
+    </nav>
+    <p class="text-sm text-muted"><%= @kind == "urls" ? "原曲が一致する組の空欄にだけURLを追加します。" : "同じサークルのDAMとJOYSOUNDを比較します。信頼度は曲名の一致度です。" %></p>
+    <%= form_with url: admin_song_reconciliations_path, method: :get, class: "flex flex-wrap gap-2", html: { role: "search" } do %>
+      <% @filters.except(:q, :page).each do |key, value| %><%= hidden_field_tag key, value %><% end %>
+      <%= search_field_tag :q, @filters[:q], placeholder: "曲名・アーティスト・サークル・曲番号", aria: { label: "照合候補を検索" }, class: "input min-w-48 flex-1" %>
+      <button type="submit" class="btn btn-plain">検索</button>
+      <% if @filters[:q] %><%= link_to "クリア", admin_song_reconciliations_path(@filters.except(:q, :page)), class: "btn btn-ghost" %><% end %>
+    <% end %>
+    <nav class="grid auto-cols-fr grid-flow-col gap-1 sm:flex sm:flex-wrap sm:gap-2" aria-label="信頼度で絞り込み">
+      <% { nil => "すべて" }.merge(Admin::SongTitleMatcher::LEVELS).each do |level, label| %>
+        <% count = level ? @confidence_counts.fetch(level, 0) : @confidence_counts.values.sum %>
+        <% active = @filters[:confidence] == level %>
+        <% next if count.zero? && level && !active %>
+        <%= link_to admin_song_reconciliations_path(@filters.except(:page, :confidence).merge(confidence: level).compact),
+                    class: ["btn btn-xs gap-0 rounded-full max-sm:h-auto max-sm:flex-col max-sm:px-0", active ? "btn-neutral" : "btn-plain"], aria: { current: ("true" if active) } do %>
+          <%= label %><span>（<%= count %>組）</span>
+        <% end %>
+      <% end %>
+    </nav>
+  </div>
+  <% if @groups.empty? %>
+    <div class="panel panel-section grid gap-2">
+      <p>該当する候補がありません。</p>
+      <%= link_to "配信曲一覧で原曲を確認", admin_songs_path, class: "link w-fit" %>
+    </div>
+  <% end %>
+  <%= form_with url: preview_admin_song_reconciliation_batch_path, class: "grid min-w-0 gap-3", data: { turbo: false, batch_selection: true, action: "change->reconciliation-batch#update submit->reconciliation-batch#validate" } do %>
+  <%= hidden_field_tag :token, @batch_token %>
+  <% if @batch_keys.any? && @kind != "different" %>
+    <div class="flex flex-wrap items-center justify-between gap-2 text-sm" data-batch-controls hidden>
+      <label class="flex min-h-11 cursor-pointer items-center gap-3 ps-3 max-sm:text-xs">
+        <input type="checkbox" class="checkbox shrink-0" data-batch-all data-action="reconciliation-batch#toggleAll">
+        <span>
+          このページの<%= @batch_keys.size %><%= @kind == "missing" ? "曲" : "組" %>を全選択
+          <% individual_count = @groups.size - @batch_keys.size %>
+          <% if individual_count.positive? %>
+            <span class="text-xs text-muted max-sm:block">ほか<%= individual_count %><%= @kind == "missing" ? "曲" : "組" %>は個別に確認</span>
+          <% end %>
+        </span>
+      </label>
+      <button type="button" class="btn btn-sm btn-plain max-sm:px-2" data-batch-high data-action="reconciliation-batch#high">信頼度 高だけを選択</button>
+    </div>
+  <% end %>
+  <% @groups.each do |group| %>
+    <% count = @source_counts[group.first.target&.song&.id] %>
+    <% circles = group.first.dam.circles.map(&:name).join(" / ") %>
+    <section class="panel min-w-0" data-reconciliation-group>
+      <% if count.to_i > 1 %>
+        <h2 class="px-4 pt-3 text-sm font-semibold break-words">
+          <%= circles %>
+          <%= link_to "コピー元が#{count}件・候補を比較", admin_song_reconciliations_path(song_id: group.first.target.song.id), class: "link text-warning" %>
+        </h2>
+      <% end %>
+      <div class="divide-y divide-base-300">
+        <% group.each do |pair| %>
+          <% key = @batch_keys[pair.ids] %>
+          <% direction = pair.urls_only? ? "原曲一致・URLのみ" : pair.target ? "#{pair.source.song.karaoke_type} → #{pair.target.song.karaoke_type}" : "原曲を統一" %>
+          <article class="batch-candidate grid min-w-0 gap-3" data-batch-row data-action="click->reconciliation-batch#toggleCard">
+            <% if key %>
+              <label class="batch-choice" data-batch-controls hidden>
+                <%= check_box_tag "selected[]", key, @restored.key?(key), id: nil, class: "checkbox",
+                                  data: { batch_item: pair.confidence, ids: pair.ids.values.join(" "), batch_urls: @batch_url_columns[key]&.join(" ") } %>
+                一括<span class="sr-only">選択　<%= direction %>　<%= pair.dam.song.title %>　DAM <%= pair.dam.song.song_number %>　JOYSOUND <%= pair.joy.song.song_number %></span>
+              </label>
+            <% end %>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="min-w-0 text-sm font-semibold break-words">
+                <% if count.to_i <= 1 %><h2><%= circles %></h2><% end %>
+                <p class="text-xs text-muted"><%= direction %></p>
+              </div>
+              <%= link_to pair.urls_only? ? "コピーするURLを選ぶ" : pair.target ? "この曲の補完内容を選ぶ" : "この組の統一方法を選ぶ", new_admin_song_reconciliation_path(@filters.merge(pair.ids)),
+                          class: "btn btn-sm btn-plain max-sm:px-1", data: { turbo: true, turbo_frame: Admin::RecordsHelper::EDIT_DIALOG_FRAME }, aria: { haspopup: "dialog" } %>
+            </div>
+            <% if key %>
+              <p class="text-xs text-warning" data-batch-blocked hidden></p>
+            <% elsif pair.urls_only? && pair.ids.values.any? { |id| @url_counts.fetch(id) > 1 } %>
+              <p class="text-sm text-warning">同じ配信曲に複数の候補があります。コピーするURLを個別に選んでください。</p>
+            <% elsif count.to_i <= 1 %>
+              <p class="text-sm text-warning">一括対象外です。原曲の登録内容を個別に確認してください。</p>
+            <% end %>
+            <div class="grid min-w-0 gap-3 md:grid-cols-2">
+              <% pair.entries.each do |entry| %>
+                <div class="grid min-w-0 content-start gap-1 break-words">
+                  <p class="flex flex-wrap items-center gap-2 text-xs text-muted">
+                    <%= admin_kind_badge(entry.song.karaoke_type) %><%= entry.song.song_number %>
+                    <%= entry.codes.empty? ? "未設定" : "原曲 #{entry.codes.size}曲" %>
+                  </p>
+                  <%= link_to entry.song.title, admin_song_path(entry.song), class: "link link-hover w-fit max-w-full font-semibold" %>
+                  <p class="text-sm text-muted"><%= entry.song.display_artist.name %></p>
+                  <% unique = entry.codes - pair.common %>
+                  <% if unique.any? %>
+                    <p class="text-sm"><%= "この機種のみ　" unless pair.target %><%= unique.first(3).map { |code| @originals[code]&.title || code }.join(" / ") %><%= " ほか#{unique.size - 3}曲" if unique.size > 3 %></p>
+                  <% end %>
+                </div>
+              <% end %>
+            </div>
+            <%= render("admin/song_reconciliations/services", pair:) if pair.copy? %>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <%= render "admin/song_reconciliations/confidence", pair: %>
+              <% if (token = @exclusion_tokens[pair.ids]) %>
+                <button class="btn btn-xs btn-ghost text-muted" type="submit" form="exclude-pair" name="token" value="<%= token %>"
+                        data-admin-confirm-detail="DAM <%= pair.dam.song.song_number %>「<%= pair.dam.song.title %>」と JOYSOUND <%= pair.joy.song.song_number %>「<%= pair.joy.song.title %>」の組だけを全管理者の候補から外します。「除外した組」から解除できます。">
+                  <%= admin_icon("eye-off") %>別の楽曲として除外
+                </button>
+              <% end %>
+            </div>
+            <% if key %>
+              <% if pair.copy? %>
+                <details class="text-sm" data-batch-draft hidden>
+                  <summary class="cursor-pointer font-semibold"><%= pair.urls_only? ? "調整済みのURL" : "調整済みの原曲・URL" %></summary>
+                </details>
+              <% else %>
+                <%= render "admin/song_reconciliation_batches/method", pair:, key:, originals: @originals, selection: @restored[key] %>
+              <% end %>
+              <p class="font-semibold text-error" tabindex="-1" data-batch-error hidden></p>
+            <% end %>
+          </article>
+        <% end %>
+      </div>
+    </section>
+  <% end %>
+  <% if @batch_keys.any? %>
+    <%= render "admin/song_reconciliation_batches/bar" %>
+  <% end %>
+  <% end %>
+  <%= form_with url: admin_song_reconciliation_exclusions_path, id: "exclude-pair", class: "contents",
+                data: { turbo: false, controller: "confirm-submit", action: "submit->confirm-submit#submit", turbo_confirm: "別の楽曲として除外しますか？", admin_confirm_label: "除外する" } do %>
+  <% end %>
+  <%= render "admin/song_reconciliation_batches/picker" if @kind == "different" && @batch_keys.any? %>
+  <% if @window.total_pages > 1 %>
+    <nav class="flex items-center justify-center gap-3 text-sm" aria-label="照合候補のページ移動">
+      <% if @window.page > 1 %><%= link_to "前へ", admin_song_reconciliations_path(@filters.merge(page: @window.page - 1)), rel: "prev", class: "btn btn-sm" %><% end %>
+      <%= @window.page %> / <%= @window.total_pages %>
+      <% if @window.page < @window.total_pages %><%= link_to "次へ", admin_song_reconciliations_path(@filters.merge(page: @window.page + 1)), rel: "next", class: "btn btn-sm" %><% end %>
+    </nav>
+  <% end %>
+</div>
+</div>

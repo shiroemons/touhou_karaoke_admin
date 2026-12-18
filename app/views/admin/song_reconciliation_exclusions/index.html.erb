@@ -1,0 +1,33 @@
+<div class="page-stack max-w-4xl">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <h1 class="text-xl font-bold"><%= admin_page_title("除外した組") %></h1>
+    <%= link_to "照合候補に戻る", admin_song_reconciliations_path, class: "btn btn-sm btn-plain" %>
+  </div>
+  <p class="text-sm text-muted">除外はこの2曲の組み合わせにだけ適用されます。解除しても原曲やURLは変わりません。</p>
+  <% if @exclusions.empty? %><p class="panel panel-section">除外した組はありません。</p><% end %>
+  <% @exclusions.each do |exclusion| %>
+    <article class="panel panel-section grid min-w-0 gap-3">
+      <div class="grid min-w-0 gap-3 md:grid-cols-2">
+        <% [exclusion.dam, exclusion.joy].each do |song| %>
+          <div class="min-w-0 break-words">
+            <p class="text-xs text-muted"><%= admin_kind_badge(song.karaoke_type) %> <%= song.song_number %></p>
+            <%= link_to song.title, admin_song_path(song), class: "link font-semibold" %>
+            <p class="text-sm text-muted"><%= song.display_artist.name %></p>
+          </div>
+        <% end %>
+      </div>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <p class="text-sm text-muted"><%= admin_time(exclusion.created_at) %> に除外</p>
+        <%= button_to "除外を解除", admin_song_reconciliation_exclusion_path(exclusion, page: @window.page), method: :delete, class: "btn btn-sm btn-plain",
+                      form: { data: { turbo_confirm: "この組の除外を解除しますか？", admin_confirm_label: "除外を解除", admin_confirm_detail: "#{exclusion.dam.title} ／ #{exclusion.joy.title}" } } %>
+      </div>
+    </article>
+  <% end %>
+  <% if @window.total_pages > 1 %>
+    <nav class="flex items-center justify-center gap-3 text-sm">
+      <% if @window.page > 1 %><%= link_to "前へ", admin_song_reconciliation_exclusions_path(page: @window.page - 1), class: "btn btn-sm" %><% end %>
+      <%= @window.page %> / <%= @window.total_pages %>
+      <% if @window.page < @window.total_pages %><%= link_to "次へ", admin_song_reconciliation_exclusions_path(page: @window.page + 1), class: "btn btn-sm" %><% end %>
+    </nav>
+  <% end %>
+</div>

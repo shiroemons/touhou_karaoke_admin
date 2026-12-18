@@ -1,0 +1,59 @@
+<% title = admin_page_title("変更内容の確認") %>
+<div class="page-stack min-w-0 max-w-4xl" data-reconciliation-target="preview">
+  <% if @dialog %>
+    <h2 class="scroll-mt-4 text-lg font-bold" tabindex="-1"><%= title %></h2>
+  <% else %>
+    <h1 class="text-xl font-bold"><%= title %></h1>
+  <% end %>
+  <p class="text-sm text-muted">まだ保存していません。反映する曲と変更内容を確認してください。</p>
+  <%= render "pair" unless @dialog %>
+  <% @plan.changes.each do |change| %>
+    <section class="panel panel-section grid min-w-0 gap-3" data-reconciliation-change>
+      <h2 class="font-semibold break-words"><%= change.entry.song.karaoke_type %>「<%= change.entry.song.title %>」を変更</h2>
+      <p class="text-sm"><%= @pair.urls_only? ? "原曲は変更なし" : "原曲 #{change.entry.codes.size}曲 → #{change.codes.size}曲" %> ・ URL <%= change.urls.size %>件追加</p>
+      <% { "追加する原曲" => change.added, "外す原曲" => change.removed }.each do |label, codes| %>
+        <% next if codes.empty? %>
+        <div class="grid gap-1 text-sm">
+          <h3 class="<%= label == "外す原曲" ? "font-semibold text-error" : "font-semibold" %>"><%= label %>（<%= codes.size %>曲）</h3>
+          <% codes.each do |code| %><%= render "original", original: @plan.originals.fetch(code) %><% end %>
+        </div>
+      <% end %>
+      <% kept = change.entry.codes & change.codes %>
+      <% if kept.any? && !@pair.urls_only? %>
+        <details class="text-sm">
+          <summary class="cursor-pointer">維持する原曲（<%= kept.size %>曲）</summary>
+          <div class="mt-2 grid gap-1">
+            <% kept.each do |code| %><%= render "original", original: @plan.originals.fetch(code) %><% end %>
+          </div>
+        </details>
+      <% end %>
+      <% change.urls.each do |column, url| %>
+        <p class="min-w-0 break-all text-sm"><%= Admin::KaraokeSongTsvColumns.label(column) %>　未設定 → <%= admin_external_link(url) %></p>
+      <% end %>
+    </section>
+  <% end %>
+  <%= form_with url: admin_song_reconciliations_path(@pair_params), class: @dialog ? "contents" : "grid gap-4", data: { turbo_confirm: "確認した内容を配信曲に反映しますか？", admin_confirm_label: "反映する" } do %>
+    <%= hidden_field_tag :token, @confirmation, id: nil %>
+    <% if @pair.reference? %>
+      <label class="flex items-start gap-2 text-sm font-semibold">
+        <%= check_box_tag :same_song, "1", false, required: true, class: "checkbox checkbox-sm" %>
+        曲名や参加者の違いを確認し、同じ楽曲と判断しました
+      </label>
+    <% end %>
+    <% if @plan.removes? %>
+      <label class="flex items-start gap-2 text-sm font-semibold">
+        <%= check_box_tag :remove, "1", false, required: true, class: "checkbox checkbox-sm" %>
+        表示された原曲の紐付けを外すことを確認しました
+      </label>
+    <% end %>
+    <div class="<%= @dialog ? 'edit-dialog-actions justify-between' : 'flex flex-wrap items-center gap-2' %>">
+      <% if @dialog %>
+        <button type="button" class="btn btn-plain" data-action="reconciliation#revise" data-edit-dialog-target="closer">選び直す</button>
+      <% else %>
+        <%= link_to "保留して戻る", @return_path, class: "btn btn-ghost" %>
+        <%= link_to "選び直す", new_admin_song_reconciliation_path(@pair_params), class: "btn btn-plain" %>
+      <% end %>
+      <button type="submit" class="btn btn-primary" name="confirm" value="1">確認した内容を反映</button>
+    </div>
+  <% end %>
+</div>

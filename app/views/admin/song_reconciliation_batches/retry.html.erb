@@ -1,0 +1,13 @@
+<div class="page-stack max-w-4xl" data-batch-failure>
+  <h1 class="text-xl font-bold"><%= admin_page_title("一括反映を中止しました") %></h1>
+  <% @failed&.each_value do |message| %><p class="break-words"><%= message %></p><% end %>
+  <% if @remaining&.any? %>
+    <%= form_with url: preview_admin_song_reconciliation_batch_path, data: { turbo: false } do %>
+      <%= hidden_field_tag :token, @recovery %>
+      <%= hidden_field_tag :recover, "1" %>
+      <% @remaining.each do |key| %><%= hidden_field_tag "selected[]", key, id: nil %><% end %>
+      <button type="submit" class="btn btn-primary">競合した曲を外して残り<%= @remaining.size %>組を再確認</button>
+    <% end %>
+  <% end %>
+  <%= link_to "候補一覧に戻る", admin_song_reconciliations_path(@filters || {}), class: "btn btn-plain w-fit" %>
+</div>

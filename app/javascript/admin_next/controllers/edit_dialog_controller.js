@@ -85,7 +85,7 @@ export default class extends Controller {
   // 保存できたら閉じる（読み直しはサーバーの refresh がする）。保存できなかったときは、エラーを出したフォームのまま開いておく
   submitEnded(event) {
     this.setSubmitting(false)
-    if (!event.detail.success) return
+    if (!event.detail.success || event.target.hasAttribute("data-dialog-preview")) return
 
     this.initial = undefined
     this.element.close()

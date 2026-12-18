@@ -1,0 +1,67 @@
+<section class="panel panel-section grid min-w-0 gap-3">
+  <h2 class="font-semibold"><%= @pair.urls_only? ? "追加するURL" : "外部リンク" %></h2>
+  <% if @pair.copy? %>
+    <% if @plan.available_urls.any? %>
+      <% if !@pair.urls_only? || @plan.available_urls.size > 1 %>
+        <label class="flex cursor-pointer items-center gap-2 text-sm font-semibold">
+          <input type="checkbox" class="checkbox checkbox-sm" checked data-checklist-target="all" data-action="change->checklist#toggleAll">
+          <span><%= @pair.urls_only? ? "すべて選択" : "空欄のURLもコピー" %>（<span data-checklist-target="count"><%= @plan.available_urls.size %></span>/<%= @plan.available_urls.size %>件）</span>
+        </label>
+      <% end %>
+      <p class="text-sm text-muted"><%= @pair.urls_only? ? "原曲と設定済みのURLは変更しません。" : "設定済みのURLは維持します。原曲だけをコピーする場合はチェックを外してください。" %></p>
+    <% else %>
+      <p class="text-sm text-muted">追加できるURLがないため、原曲だけをコピーします。</p>
+    <% end %>
+  <% else %>
+    <p class="text-sm text-muted">原曲を統一しても外部リンクは変更しません。</p>
+  <% end %>
+  <dl class="grid min-w-0 gap-3 text-sm">
+    <% Admin::RecordsHelper::SONG_SERVICES.each do |column, (_, label)| %>
+      <% url = @plan.available_urls[column.to_s] %>
+      <% next if @pair.urls_only? && !url %>
+      <div class="grid gap-x-3 gap-y-1 sm:grid-cols-[10rem_minmax(0,1fr)]">
+        <dt>
+          <% if url %>
+            <label class="flex items-center gap-2">
+              <%= check_box_tag "columns[]", column, true, id: nil, class: "checkbox checkbox-sm", data: { checklist_target: "item" } %>
+              <%= label %>
+            </label>
+          <% else %>
+            <%= label %>
+          <% end %>
+        </dt>
+        <dd class="min-w-0 break-all">
+          <% if url %>
+            <% if @pair.urls_only? %><strong><%= @plan.url_copies.fetch(column.to_s).target.song.karaoke_type %>に追加　</strong><% end %>
+            <%= admin_external_link(url) %>
+          <% elsif @pair.target %>
+            <% existing = @pair.target.song.public_send(column) %>
+            <% if existing.present? %>
+              設定済み・維持　<%= admin_external_link(existing) %>
+            <% else %>
+              <span class="text-muted"><%= @pair.source.song.public_send(column).blank? ? "コピー元が空欄" : "形式を確認できないため対象外" %></span>
+            <% end %>
+          <% else %>
+            <% @pair.entries.each do |entry| %>
+              <p><span class="text-muted"><%= entry.song.karaoke_type %></span>　<%= admin_external_link(entry.song.public_send(column).presence || "未設定") %></p>
+            <% end %>
+          <% end %>
+        </dd>
+      </div>
+    <% end %>
+  </dl>
+  <% if @pair.urls_only? && @plan.available_urls.size < Admin::RecordsHelper::SONG_SERVICES.size %>
+    <details class="min-w-0 text-sm">
+      <summary class="cursor-pointer py-1">変更しないサービス（<%= Admin::RecordsHelper::SONG_SERVICES.size - @plan.available_urls.size %>件）</summary>
+      <% Admin::RecordsHelper::SONG_SERVICES.each do |column, (_, label)| %>
+        <% next if @plan.available_urls.key?(column.to_s) %>
+        <div class="mt-3 grid gap-1 break-all">
+          <strong><%= label %></strong>
+          <% @pair.entries.each do |entry| %>
+            <p><%= entry.song.karaoke_type %>　<%= admin_external_link(entry.song.public_send(column).presence || "未設定") %></p>
+          <% end %>
+        </div>
+      <% end %>
+    </details>
+  <% end %>
+</section>

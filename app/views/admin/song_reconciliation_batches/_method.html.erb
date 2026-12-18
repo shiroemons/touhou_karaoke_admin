@@ -1,0 +1,27 @@
+<% mode = selection&.fetch("mode") %>
+<% codes = mode == "custom" ? selection.fetch("codes") : pair.common %>
+<fieldset class="grid min-w-0 gap-2 text-sm" data-batch-method hidden disabled>
+  <legend class="mb-1 font-semibold">統一方法を選択</legend>
+  <div class="flex flex-wrap gap-3">
+    <% { "dam" => "DAMに合わせる", "joy" => "JOYSOUNDに合わせる", "custom" => "手動で選ぶ" }.each do |value, label| %>
+      <label class="flex items-center gap-2">
+        <%= radio_button_tag "rows[#{key}][mode]", value, value == mode, id: nil, class: "radio radio-sm" %><%= label %>
+      </label>
+    <% end %>
+  </div>
+  <p class="text-muted" data-batch-direction data-dam="JOYSOUNDを変更" data-joy="DAMを変更"></p>
+  <fieldset class="grid min-w-0 gap-2" data-batch-custom hidden disabled>
+    <legend class="mb-1">両方に残す原曲を選択（共通の原曲を初期選択）</legend>
+    <% (pair.codes | codes).each do |code| %>
+      <% original = originals[code] || @extra_originals.find { |item| item.code == code } %>
+      <% next unless original %>
+      <label class="flex items-start gap-2">
+        <%= check_box_tag "rows[#{key}][codes][]", code, codes.include?(code), id: nil, class: "checkbox checkbox-sm" %>
+        <span><%= pair.common.include?(code) ? "共通" : pair.dam.codes.include?(code) ? "DAMのみ" : pair.joy.codes.include?(code) ? "JOYSOUNDのみ" : "追加" %>
+          <%= render "admin/song_reconciliations/original", original: %></span>
+      </label>
+    <% end %>
+    <div class="grid gap-2" data-batch-extras></div>
+    <button type="button" class="btn btn-sm btn-plain w-fit" data-batch-add="<%= key %>" data-action="reconciliation-batch#openPicker">原曲マスタから追加</button>
+  </fieldset>
+</fieldset>

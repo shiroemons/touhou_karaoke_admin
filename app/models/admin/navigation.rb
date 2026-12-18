@@ -14,7 +14,7 @@ module Admin
       Group.new(label: '作業', collapsible: false, items: [
                   Item.new(key: :workflow, label: '更新', icon: 'refresh-cw', path_helper: :admin_workflow_path, controllers: %w[workflow]),
                   Item.new(key: :original_link, label: '原曲紐付け', icon: 'link', path_helper: :admin_karaoke_song_bulk_edit_path,
-                           controllers: %w[karaoke_song_bulk_edits])
+                           controllers: %w[karaoke_song_bulk_edits song_reconciliations song_reconciliation_batches])
                 ]),
       Group.new(label: 'データ', collapsible: false, items: [
                   Item.new(key: :songs, label: '配信曲', icon: 'mic-vocal', path_helper: :admin_songs_path,

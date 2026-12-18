@@ -1,0 +1,5 @@
+<% color = { "high" => "badge-success", "review" => "badge-warning badge-outline", "reference" => "badge-warning" }.fetch(pair.confidence) %>
+<div class="flex min-w-0 flex-wrap items-center gap-2 text-sm" data-confidence="<%= pair.confidence %>">
+  <span class="badge whitespace-nowrap <%= color %>"><%= Admin::SongTitleMatcher::LEVELS.fetch(pair.confidence) %></span>
+  <span class="text-muted break-words"><%= pair.reason %></span>
+</div>

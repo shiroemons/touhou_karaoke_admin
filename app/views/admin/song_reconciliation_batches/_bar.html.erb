@@ -1,0 +1,31 @@
+<div class="selection-bar batch-bar" role="region" aria-label="選択した楽曲" data-batch-bar hidden>
+  <% if @kind == "missing" %>
+    <% columns = @columns || Song::SERVICE_URL_COLUMNS.map(&:to_s) %>
+    <div class="flex w-full flex-wrap items-center justify-between gap-2 text-sm" data-controller="checklist" data-action="change->checklist#update">
+      <label class="flex min-h-9 cursor-pointer items-center gap-2 font-semibold">
+        <input type="checkbox" class="checkbox checkbox-sm" data-checklist-target="all" data-action="change->checklist#toggleAll">
+        空欄のURLもコピー
+      </label>
+      <details class="open:w-full">
+        <summary class="cursor-pointer py-2 font-medium">サービス別（<span data-checklist-target="count"><%= columns.size %></span>/<%= Song::SERVICE_URL_COLUMNS.size %>）</summary>
+        <div class="grid gap-2">
+          <p class="text-muted">設定済みのURLは維持します。曲ごとの変更は一括確認でできます。</p>
+          <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            <% Admin::RecordsHelper::SONG_SERVICES.each do |column, (_, label)| %>
+              <label class="flex min-h-9 cursor-pointer items-center gap-2">
+                <%= check_box_tag "columns[]", column, columns.include?(column.to_s), id: nil, class: "checkbox checkbox-sm", data: { checklist_target: "item" } %>
+                <%= label %>
+              </label>
+            <% end %>
+          </div>
+        </div>
+      </details>
+    </div>
+  <% end %>
+  <div class="grid text-sm font-semibold sm:flex sm:gap-2" role="status">
+    <span><span data-batch-count>0</span><%= @kind == "missing" ? "曲" : "組" %>選択中</span>
+    <% if @kind != "different" %><span class="text-muted" data-batch-services></span><% end %>
+  </div>
+  <button type="button" class="btn btn-sm btn-ghost" data-action="reconciliation-batch#clear">選択解除</button>
+  <button type="submit" class="btn btn-sm btn-primary ms-auto">一括確認へ</button>
+</div>

@@ -1,0 +1,106 @@
+<% pair = plan.pair %>
+<section id="batch-<%= key %>" class="panel grid min-w-0 gap-2 px-4 py-3 text-sm scroll-mt-20" data-batch-row data-removal="<%= plan.removes? %>">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <h2 class="font-semibold break-words"><%= pair.dam.circles.map(&:name).join(" / ") %></h2>
+    <%= render "admin/song_reconciliations/confidence", pair: %>
+  </div>
+  <div class="grid min-w-0 gap-2 md:grid-cols-2">
+    <% (pair.target ? [pair.source, pair.target] : pair.entries).each do |entry| %>
+      <% song = entry.song %>
+      <% changed = plan.changes.any? { |change| change.entry == entry } %>
+      <div class="grid min-w-0 content-start gap-1 break-words">
+        <p class="flex flex-wrap items-center gap-2 text-xs">
+          <%= admin_kind_badge(song.karaoke_type) %>
+          <span class="text-muted"><%= song.song_number %></span>
+          <span class="badge badge-sm whitespace-nowrap <%= changed ? "badge-primary" : "badge-ghost" %>">
+            <% if pair.target %>
+              <%= changed ? "コピー先" : "コピー元" %>
+            <% elsif changed %>
+              <%= pair.urls_only? ? "URLを追加" : "原曲を変更" %>
+            <% else %>
+              変更なし
+            <% end %>
+          </span>
+        </p>
+        <%= link_to song.title, admin_song_path(song), class: "link w-fit max-w-full font-semibold", target: "_blank", rel: "noopener" %>
+        <p class="text-muted"><%= song.display_artist.name %></p>
+      </div>
+    <% end %>
+  </div>
+  <div class="grid min-w-0 gap-2" data-batch-diff>
+    <% plan.changes.each do |change| %>
+      <div class="grid min-w-0 gap-1 border-t border-base-300 pt-2">
+        <strong><%= change.entry.song.karaoke_type %>　<%= pair.urls_only? ? "原曲は変更なし" : "原曲#{change.entry.codes.size}曲 → #{change.codes.size}曲" %> ・ URL <%= change.urls.size %>件追加</strong>
+        <% change.removed.each do |code| %>
+          <p class="break-words"><strong class="text-error">解除</strong>　<%= render "admin/song_reconciliations/original", original: plan.originals.fetch(code) %></p>
+        <% end %>
+        <% change.added.each do |code| %>
+          <p class="break-words"><strong class="text-success">追加</strong>　<%= render "admin/song_reconciliations/original", original: plan.originals.fetch(code) %></p>
+        <% end %>
+        <% kept = change.codes & change.entry.codes %>
+        <% if kept.any? && !pair.urls_only? %>
+          <details><summary class="cursor-pointer">維持する原曲（<%= kept.size %>曲）</summary>
+            <% kept.each do |code| %><p><%= render "admin/song_reconciliations/original", original: plan.originals.fetch(code) %></p><% end %>
+          </details>
+        <% end %>
+        <% if change.urls.any? %>
+          <details class="min-w-0">
+            <summary class="cursor-pointer break-words">追加URLを表示（<%= change.urls.keys.map { |column| Admin::KaraokeSongTsvColumns.label(column) }.join("・") %>）</summary>
+            <% change.urls.each do |column, url| %>
+              <p class="break-all"><%= Admin::KaraokeSongTsvColumns.label(column) %>　<%= admin_external_link(url) %></p>
+            <% end %>
+          </details>
+        <% end %>
+        <% skipped = plan.skipped_urls(@columns) %>
+        <% if skipped.any? %>
+          <details class="text-muted">
+            <summary class="cursor-pointer">コピー対象外のURL（<%= skipped.values.sum(&:size) %>件）</summary>
+            <% skipped.each do |reason, columns| %>
+              <p><%= reason %>　<%= columns.map { |column| Admin::RecordsHelper::SONG_SERVICES.fetch(column.to_sym).last }.join("・") %></p>
+            <% end %>
+          </details>
+        <% end %>
+      </div>
+    <% end %>
+    <% if pair.reference? %>
+      <label class="flex items-start gap-2 font-semibold text-warning">
+        <%= check_box_tag "same_song[]", key, false, id: nil, required: true, form: "batch-apply", class: "checkbox checkbox-sm" %>
+        曲名・参加者・収録版を確認し、同じ楽曲と判断しました
+      </label>
+    <% end %>
+    <% if plan.removes? %>
+      <label class="flex items-start gap-2 font-semibold">
+        <%= check_box_tag "remove[]", key, false, id: nil, required: true, form: "batch-apply", class: "checkbox checkbox-sm" %>
+        表示された原曲の紐付けを外すことを確認しました
+      </label>
+    <% end %>
+  </div>
+  <div class="flex flex-wrap items-center justify-between gap-2" data-batch-controls hidden>
+    <label class="flex items-center gap-2">
+      <%= check_box_tag "selected[]", key, true, id: nil, class: "checkbox checkbox-sm", data: { batch_item: pair.confidence } %>
+      反映対象に含める<span class="sr-only"><%= pair.dam.song.title %></span>
+    </label>
+    <button type="button" class="btn btn-sm btn-plain" data-batch-adjust data-action="reconciliation-batch#adjust">内容を調整</button>
+  </div>
+  <fieldset class="grid min-w-0 gap-2" data-batch-edit hidden disabled>
+    <% if pair.copy? %>
+      <legend class="mb-1 font-semibold"><%= pair.urls_only? ? "コピーするURL" : "コピーする原曲とURL" %></legend>
+      <%= hidden_field_tag "rows[#{key}][mode]", plan.selection.fetch(:mode), id: nil %>
+      <% (pair.urls_only? ? [] : pair.source.codes).each do |code| %>
+        <label class="flex items-start gap-2">
+          <%= check_box_tag "rows[#{key}][codes][]", code, plan.selection[:codes].include?(code), id: nil, class: "checkbox checkbox-sm" %>
+          <%= render "admin/song_reconciliations/original", original: plan.originals.fetch(code) %>
+        </label>
+      <% end %>
+      <% plan.available_urls.each do |column, url| %>
+        <label class="flex min-w-0 items-start gap-2">
+          <%= check_box_tag "rows[#{key}][columns][]", column, plan.selection[:columns].include?(column), id: nil, class: "checkbox checkbox-sm" %>
+          <span class="min-w-0 break-all"><%= "#{plan.url_copies.fetch(column).target.song.karaoke_type}に追加　" if pair.urls_only? %><%= Admin::KaraokeSongTsvColumns.label(column) %>　<%= url %></span>
+        </label>
+      <% end %>
+    <% else %>
+      <%= render "method", pair:, key:, originals: plan.originals, selection: plan.selection.stringify_keys %>
+    <% end %>
+  </fieldset>
+  <p class="font-semibold text-error" tabindex="-1" data-batch-error hidden></p>
+</section>

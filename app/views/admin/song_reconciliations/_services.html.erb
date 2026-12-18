@@ -1,0 +1,15 @@
+<% copies = pair.url_copies %>
+<% if copies.empty? %>
+  <p class="text-xs text-muted">追加できるURLなし</p>
+<% else %>
+  <% icons = { "youtube_url" => "play", "nicovideo_url" => "tv", "apple_music_url" => "music", "youtube_music_url" => "disc", "spotify_url" => "audio-lines", "line_music_url" => "headphones" } %>
+  <% copies.keys.group_by { |column| copies.fetch(column).target.song.karaoke_type }.each do |target, columns| %>
+    <div class="flex flex-wrap items-center gap-1 text-xs" data-copy-services="<%= columns.size %>">
+      <span class="me-1 font-semibold"><%= "#{target}に" if pair.urls_only? %>URL <%= columns.size %>件</span>
+      <% columns.each do |column| %>
+        <% label = Admin::RecordsHelper::SONG_SERVICES.fetch(column.to_sym).last %>
+        <span class="badge badge-ghost badge-sm gap-1"><%= admin_icon(icons.fetch(column)) %><%= label %></span>
+      <% end %>
+    </div>
+  <% end %>
+<% end %>

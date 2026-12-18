@@ -1,0 +1,48 @@
+<% title = admin_page_title("一括反映の確認") %>
+<% changes = @batch.changes %>
+<% ordered = @batch.plans.sort_by { |_, plan| [plan.removes? ? 0 : 1, plan.pair.reference? ? 0 : 1, plan.pair.confidence == "review" ? 0 : 1] } %>
+<div class="page-stack max-w-5xl" data-batch-review>
+  <h1 class="text-xl font-bold" tabindex="-1"><%= title %></h1>
+  <section class="panel panel-section grid min-w-0 gap-2 text-sm">
+    <p class="font-semibold"><%= @batch.summary %></p>
+    <p class="text-muted">まだ保存していません。更新先は <%= changes.map { |c| c.entry.song.karaoke_type }.tally.map { |name, n| "#{name} #{n}曲" }.join("・") %> です。</p>
+  </section>
+  <% unless @inline %>
+    <%= form_with url: reselect_admin_song_reconciliation_batch_path, id: "batch-reselect", class: "contents", data: { turbo: false, controller: "confirm-submit", action: "submit->confirm-submit#submit", turbo_confirm: "個別の調整を破棄して一覧に戻りますか？", admin_confirm_label: "一覧に戻る" } do %>
+      <%= hidden_field_tag :token, @confirmation, id: nil %>
+    <% end %>
+  <% end %>
+  <%# 送信ボタンは調整フォームの内側にあるため、確定フォーム自身で確認する。 %>
+  <%= form_with url: admin_song_reconciliation_batch_path, id: "batch-apply", class: "contents", data: { turbo: false, controller: "confirm-submit", action: "submit->confirm-submit#submit", turbo_confirm: "確認した#{changes.size}曲に反映しますか？", admin_confirm_detail: @batch.summary, admin_confirm_label: "反映する" } do %>
+    <%= hidden_field_tag :token, @confirmation, id: nil %>
+  <% end %>
+  <%= form_with url: preview_admin_song_reconciliation_batch_path, class: "grid min-w-0 gap-3", data: { turbo: false, controller: ("reconciliation-batch" unless @inline), batch_preview: true, action: "change->reconciliation-batch#update submit->reconciliation-batch#validate" } do %>
+    <%= hidden_field_tag :token, @confirmation, id: nil %>
+    <%= hidden_field_tag :revision, "1" %>
+    <% attention = ordered.count { |_, plan| plan.pair.confidence != "high" } %>
+    <% removals = ordered.count { |_, plan| plan.removes? } %>
+    <div class="flex flex-wrap gap-2" role="group" aria-label="確認する組を絞り込む" <% unless attention.between?(1, ordered.size - 1) || removals.between?(1, ordered.size - 1) %>hidden<% end %>>
+      <% { "all" => ["すべて", ordered.size], "attention" => ["要確認・参考", attention], "removal" => ["原曲の解除あり", removals] }.each do |value, (label, count)| %>
+        <% next if count.zero? %>
+        <button type="button" class="btn btn-sm <%= value == "all" ? "btn-neutral" : "btn-plain" %>" data-batch-filter="<%= value %>" aria-pressed="<%= value == "all" %>" data-action="reconciliation-batch#filter"><%= label %>（<%= count %>）</button>
+      <% end %>
+    </div>
+    <p class="text-sm text-muted" data-batch-filter-note hidden>絞り込みは表示のみです。すべての対象を表示してから反映してください。</p>
+    <% ordered.each do |key, plan| %>
+      <%= render "row", key:, plan: %>
+    <% end %>
+    <div class="selection-bar batch-bar" role="region" aria-label="一括反映の操作" data-batch-bar>
+      <% if @inline %>
+        <button type="button" class="btn btn-sm btn-ghost" data-action="reconciliation-batch#reselect">一覧で選び直す</button>
+      <% else %>
+        <button type="submit" form="batch-reselect" class="btn btn-sm btn-ghost">一覧で選び直す</button>
+      <% end %>
+      <span role="status" class="text-sm" data-batch-pending hidden>変更あり</span>
+      <button type="button" class="btn btn-sm btn-plain" data-batch-next data-action="reconciliation-batch#nextRequired" hidden></button>
+      <button type="button" class="btn btn-sm btn-plain ms-auto" data-batch-reset data-action="reconciliation-batch#showAll" hidden>全<%= ordered.size %>組を表示</button>
+      <button type="submit" class="btn btn-sm btn-primary ms-auto" data-batch-recheck hidden><span data-batch-count></span>組を再確認</button>
+      <button type="submit" form="batch-apply" class="btn btn-sm btn-primary ms-auto" name="confirm" value="1" data-batch-apply disabled>確認した<%= changes.size %>曲に反映</button>
+    </div>
+  <% end %>
+  <%= render "picker" if @kind == "different" %>
+</div>

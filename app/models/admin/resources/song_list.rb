@@ -39,7 +39,10 @@ module Admin
             SQL
           },
           includes: [:display_artist],
-          header_links: [{ label: '配信URL編集', path: :admin_karaoke_song_delivery_url_bulk_edit_path, pc_only: true }],
+          header_links: [
+            { label: '他機種と照合', path: :admin_song_reconciliations_path },
+            { label: '配信URL編集', path: :admin_karaoke_song_delivery_url_bulk_edit_path, pc_only: true }
+          ],
           empty_links: %i[dam_song joysound_song joysound_music_post]
         )
       end
