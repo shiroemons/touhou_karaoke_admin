@@ -3,10 +3,19 @@
 // （押したボタン → フォームの順に探す）。Esc や外側のクリックで閉じたときは returnValue が空なので、キャンセルとして扱う。
 // フォームの「プレビューのみ」にチェックがあるときは、見出しをそのチェックの data-admin-confirm-preview に、
 // 本文を data-admin-confirm-preview-detail に替える
+// close イベントは閉じた直後のクリックより遅れることがある。前の確認が結果を受け取るまで
+// 同じダイアログの returnValue を次の確認と共有しない。
+const pendingAnswers = new WeakMap()
+
 export function confirmWithDialog(dialog, message, form, submitter) {
   const preview = form?.querySelector?.("[data-admin-confirm-preview]:checked")?.dataset
   const title = preview?.adminConfirmPreview ?? message
   if (!dialog) return Promise.resolve(window.confirm(title))
+  const pending = pendingAnswers.get(dialog)
+  if (pending) {
+    if (dialog.open) return Promise.resolve(false)
+    return pending.then(() => confirmWithDialog(dialog, message, form, submitter))
+  }
 
   const read = (name) => submitter?.dataset?.[name] ?? form?.dataset?.[name]
   dialog.querySelector("[data-admin-confirm-title]").textContent = title
@@ -15,14 +24,17 @@ export function confirmWithDialog(dialog, message, form, submitter) {
   dialog.returnValue = ""
   addLightDismissFallback(dialog)
 
-  return new Promise((resolve) => {
+  const answer = new Promise((resolve) => {
     dialog.addEventListener("close", () => {
+      pendingAnswers.delete(dialog)
       const confirmed = dialog.returnValue === "confirm"
       dialog.returnValue = ""
       resolve(confirmed)
     }, { once: true })
     dialog.showModal()
   })
+  pendingAnswers.set(dialog, answer)
+  return answer
 }
 
 // closedby="any"（外側のクリックで閉じる）に対応していないブラウザ（Safari）では、外側のクリックを自分で拾って閉じる。

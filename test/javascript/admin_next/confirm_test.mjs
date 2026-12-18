@@ -19,6 +19,21 @@ const fakeDialog = () => {
   }
 }
 
+test("一括反映をキャンセルして直後に一覧に戻る確認を開いても前の操作を確定しない", async () => {
+  const dialog = fakeDialog()
+  const apply = confirmWithDialog(dialog, "反映しますか？")
+  dialog.open = true
+  assert.equal(await confirmWithDialog(dialog, "二重送信"), false)
+  dialog.open = false
+  const reselect = confirmWithDialog(dialog, "一覧に戻りますか？")
+  assert.equal(dialog.parts.title.textContent, "反映しますか？")
+  dialog.close("cancel")
+  assert.equal(await apply, false)
+  assert.equal(dialog.parts.title.textContent, "一覧に戻りますか？")
+  dialog.close("confirm")
+  assert.equal(await reselect, true)
+})
+
 test("押したボタンの文面でダイアログを開き、実行を選ぶと true", async () => {
   const dialog = fakeDialog()
   const submitter = { dataset: { adminConfirmDetail: "外部サイトにアクセスします。" } }
