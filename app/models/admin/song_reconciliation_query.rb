@@ -64,11 +64,12 @@ module Admin
 
     def pairs(scope = @scope)
       songs = scope.select(:id, :karaoke_type, :title, :song_number, :url, :display_artist_id, :created_at, *Song::SERVICE_URL_COLUMNS)
+      excluded = SongReconciliationExclusion.pluck(:dam_id, :joy_id).to_set
       groups = entries(songs).group_by { |entry| [entry.circles.map(&:id), entry.matcher.key] }
       groups.values.flat_map do |group|
         dam, joy = group.partition { |entry| entry.song.karaoke_type == 'DAM' }
         dam.product(joy).filter_map do |left, right|
-          pair_for(left, right)
+          pair_for(left, right) unless excluded.include?([left.song.id, right.song.id])
         end
       end
     end
@@ -90,7 +91,10 @@ module Admin
         records = @scope.where(id: records.map(&:id)).preload(:original_songs)
       end
       by_id = entries(records).index_by { |entry| entry.song.id }
+      excluded = SongReconciliationExclusion.where(dam_id: keys.map(&:first)).pluck(:dam_id, :joy_id).to_set
       keys.index_with do |dam_id, joy_id|
+        next if excluded.include?([dam_id, joy_id])
+
         dam = by_id[dam_id]
         joy = by_id[joy_id]
         next unless dam&.song&.karaoke_type == 'DAM' && joy&.song&.karaoke_type == 'JOYSOUND'

@@ -18,6 +18,10 @@ class SelectionGuard extends LeaveGuard {
 
   // 確定と一覧の再選択は専用の確認ダイアログを持つ。
   submit(event) {
+    if (event.target.id === "exclude-pair") {
+      event.target.dataset.turboConfirm = this.dirty ? "一括選択を解除し、別の楽曲として除外しますか？" : "別の楽曲として除外しますか？"
+      return
+    }
     if (event.target.closest("#admin-edit-dialog")) {
       if (this.dirty && event.target.hasAttribute("data-turbo-confirm")) {
         event.target.dataset.adminConfirmDetail = "この組だけを反映し、一覧の一括選択を解除します。"
@@ -51,7 +55,7 @@ export default class extends Controller {
     this.guard.initial = ""
     this.guard.start()
     this.onSubmit = event => {
-      if (event.defaultPrevented || !["batch-apply", "batch-reselect"].includes(event.target.id)) return
+      if (event.defaultPrevented || !["batch-apply", "batch-reselect", "exclude-pair"].includes(event.target.id)) return
       if (this.guard.leaving) {
         event.preventDefault()
         return

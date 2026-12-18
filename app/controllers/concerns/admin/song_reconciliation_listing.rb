@@ -27,6 +27,7 @@ module Admin
       # 検索語や起点の曲で他のコピー元が隠れても、一意な候補として扱わない。
       @source_counts = pairs.filter_map { |pair| pair.target&.song&.id }.tally
       @url_counts = pairs.select(&:urls_only?).flat_map { |pair| pair.ids.values }.tally
+      @excluded_count = SongReconciliationExclusion.visible_to(policy_scope(Song)).count
       pairs.select! { |pair| pair.ids.value?(@origin.id) } if @origin
       pairs.select! { |pair| pair.matches?(@filters[:q]) } if @filters[:q]
       @missing_count = pairs.filter_map { |pair| pair.target&.song&.id }.uniq.size
@@ -50,14 +51,19 @@ module Admin
       @originals = SongReconciliation.catalog(pairs.flat_map(&:codes))
       @batch_keys = {}
       @batch_url_columns = {}
+      @exclusion_tokens = {}
       @restored = {}
       rows = {}
-      # 表示後に読み直した別の内容で一括操作を許可しないよう、カードと同じ取得結果に署名する。
+      # 表示後に読み直した別の内容で除外や一括操作を許可しないよう、カードと同じ取得結果に署名する。
       pairs.each_with_index do |pair, index|
         next unless pair.entries.all? { |entry| policy(entry.song).show? }
 
         plan = SongReconciliation.new(pair, catalog: @originals)
         row = { 'ids' => pair.ids.values, 'before' => plan.fingerprint }
+        if pair.entries.all? { |entry| policy(entry.song).update? }
+          data = row.merge('filters' => @filters.stringify_keys)
+          @exclusion_tokens[pair.ids] = verifier.generate(data, purpose: purpose(:exclude), expires_in: 15.minutes)
+        end
         next unless plan.eligible?
         next if pair.target && @source_counts.fetch(pair.target.song.id) > 1
         next if pair.urls_only? && pair.ids.values.any? { |id| @url_counts.fetch(id) > 1 }

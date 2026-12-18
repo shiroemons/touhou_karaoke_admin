@@ -19,6 +19,7 @@ Rails.application.routes.draw do
     resources :song_reconciliations, only: %i[index new create] do
       post :preview, on: :collection
     end
+    resources :song_reconciliation_exclusions, only: %i[index create destroy]
     resource :song_reconciliation_batch, path: 'song_reconciliations/batch', only: :create do
       post :preview
       post :reselect

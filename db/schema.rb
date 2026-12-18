@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_29_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_18_000000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -45,6 +45,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_000000) do
     t.jsonb "result", default: {}, null: false
     t.index ["operation_key", "created_at"], name: "index_admin_operation_progresses_on_key_and_created_at"
     t.index ["updated_at"], name: "index_admin_operation_progresses_on_updated_at"
+  end
+
+  create_table "admin_song_reconciliation_exclusions", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "dam_id", null: false
+    t.uuid "joy_id", null: false
+    t.string "actor_name", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["dam_id", "joy_id"], name: "idx_on_dam_id_joy_id_a4d8c11606", unique: true
+    t.index ["joy_id"], name: "index_admin_song_reconciliation_exclusions_on_joy_id"
   end
 
   create_table "circles", id: :uuid, default: -> { "public.gen_random_uuid()" }, force: :cascade do |t|
@@ -230,6 +240,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_000000) do
     t.index ["song_id"], name: "index_songs_original_songs_on_song_id"
   end
 
+  add_foreign_key "admin_song_reconciliation_exclusions", "songs", column: "dam_id", on_delete: :cascade
+  add_foreign_key "admin_song_reconciliation_exclusions", "songs", column: "joy_id", on_delete: :cascade
   add_foreign_key "dam_songs", "display_artists"
   add_foreign_key "display_artists_circles", "circles"
   add_foreign_key "display_artists_circles", "display_artists"

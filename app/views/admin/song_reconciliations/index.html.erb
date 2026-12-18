@@ -5,6 +5,7 @@
   <div class="flex flex-wrap items-center justify-between gap-2">
     <h1 class="text-xl font-bold"><%= title %></h1>
     <div class="flex flex-wrap items-center gap-2">
+      <%= link_to "除外した組（#{@excluded_count}）", admin_song_reconciliation_exclusions_path, class: "btn btn-sm btn-ghost" %>
       <%= link_to "原曲紐付け", admin_karaoke_song_bulk_edit_path, class: "btn btn-sm btn-plain" %>
     </div>
   </div>
@@ -120,6 +121,12 @@
             <%= render("admin/song_reconciliations/services", pair:) if pair.copy? %>
             <div class="flex flex-wrap items-center justify-between gap-2">
               <%= render "admin/song_reconciliations/confidence", pair: %>
+              <% if (token = @exclusion_tokens[pair.ids]) %>
+                <button class="btn btn-xs btn-ghost text-muted" type="submit" form="exclude-pair" name="token" value="<%= token %>"
+                        data-admin-confirm-detail="DAM <%= pair.dam.song.song_number %>「<%= pair.dam.song.title %>」と JOYSOUND <%= pair.joy.song.song_number %>「<%= pair.joy.song.title %>」の組だけを全管理者の候補から外します。「除外した組」から解除できます。">
+                  <%= admin_icon("eye-off") %>別の楽曲として除外
+                </button>
+              <% end %>
             </div>
             <% if key %>
               <% if pair.copy? %>
@@ -139,6 +146,9 @@
   <% if @batch_keys.any? %>
     <%= render "admin/song_reconciliation_batches/bar" %>
   <% end %>
+  <% end %>
+  <%= form_with url: admin_song_reconciliation_exclusions_path, id: "exclude-pair", class: "contents",
+                data: { turbo: false, controller: "confirm-submit", action: "submit->confirm-submit#submit", turbo_confirm: "別の楽曲として除外しますか？", admin_confirm_label: "除外する" } do %>
   <% end %>
   <%= render "admin/song_reconciliation_batches/picker" if @kind == "different" && @batch_keys.any? %>
   <% if @window.total_pages > 1 %>
